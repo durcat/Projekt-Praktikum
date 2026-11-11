@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+._*
+.AppleDouble
+.LSOverride
+.Spotlight-V100
+.Trashes
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Office-Sperrdateien (entstehen, solange eine Datei in Excel/Word offen ist)
+~$*

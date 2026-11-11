@@ -1,13 +1,16 @@
 """Wertet eine IMU-Messung des XIAO nRF52840 Sense aus (CSV von ble_empfang.py),
 plottet die Rohdaten und spielt die Bewegung des Boards als 3D-Simulation ab.
 
-    python imu_3d_viewer.py                      # nimmt testmessung1.csv
+    python imu_3d_viewer.py                      # nimmt messungpe_1.csv
     python imu_3d_viewer.py messung2.csv
     python imu_3d_viewer.py messung2.csv --gyro-einheit deg
     python imu_3d_viewer.py --weg roh            # Position ohne Driftkorrektur
 
-CSV-Spalten:
-    t_s         Empfangszeit am PC in s (nicht die Messzeit am Board!)
+CSV-Spalten (Firmware v3, bis 833 Hz):
+    t_s         Messzeit in s seit Aufnahmebeginn (aus idx und gemessener Sensorrate)
+    idx         Probennummer vom Sensor-FIFO, Lücken = verlorene Proben
+    Kommentarzeilen '#': Board-Einstellungen, Gyro-Offset, gemessene Rate (odr_gemessen_hz)
+Ältere Formate werden weiter gelesen (v2: n, t_board_ms; v1: t_s = PC-Empfangszeit).
     ax, ay, az  Beschleunigung im Board-Koordinatensystem in m/s^2
                 (Ruhe, flach liegend: az ~ +9.81, misst also die Gegenkraft zur Schwerkraft)
     gx, gy, gz  Drehrate um die Board-Achsen in rad/s
@@ -18,12 +21,24 @@ Bedienung im 3D-Fenster:
     r               rückwärts abspielen
     Pos1 / Ende     an den Anfang / ans Ende springen
     Maus            3D-Ansicht drehen / zoomen
+    v               zurück zur Startansicht (Blick wie beim Messstart)
+
+Damit die 3D-Ansicht so aussieht wie in echt:
+    1. Einmal mit "python ble_empfang.py --achsentest" prüfen, welche Sensorachse
+       zur USB-Buchse zeigt (Board auf die Kante stellen, USB nach oben), und
+       unten bei USB_RICHTUNG eintragen.
+    2. Messung starten, während das Board ruhig liegt (dabei wird das Gyro
+       kalibriert) und du in Richtung der USB-Buchse draufschaust.
+    Die Kamera startet dann genau aus dieser Blickrichtung: was im echten Leben
+    vorne/links/oben ist, ist es auch auf dem Bildschirm. Die Drehung um die
+    Senkrechte (Gieren) ist ohne Magnetometer nur relativ zum Start bekannt.
 
 Verlässlich ist vor allem die Lage (Orientierung). Die Position stammt aus
 doppelter Integration der Beschleunigung und ist nur eine grobe Schätzung,
 siehe entferne_drift().
 """
 import argparse
+import math
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -41,6 +56,14 @@ STANDARD_CSV = Path(__file__).with_name("messungpe_1.csv")
 # Abmessungen XIAO nRF52840 Sense in mm (Platine ohne Bauteile)
 BOARD_L, BOARD_B, BOARD_H = 21.0, 17.5, 3.5
 
+# Wie der IMU-Chip auf der Platine sitzt, in Sensorkoordinaten:
+# Richtung zur USB-Buchse (+x, -x, +y oder -y) und die Normale der Bauteilseite.
+# +z = Bauteilseite folgt aus den Messungen (flach liegend az ~ +9.8).
+# USB_RICHTUNG ist nicht dokumentiert, per ble_empfang.py --achsentest bestimmt
+# (29.10.2026): USB-Buchse nach oben -> "oben zeigt: -x".
+USB_RICHTUNG = "-x"
+BAUTEILSEITE = "+z"
+
 FARBE_X, FARBE_Y, FARBE_Z = "#d62728", "#2ca02c", "#1f77b4"
 
 
@@ -48,17 +71,49 @@ FARBE_X, FARBE_Y, FARBE_Z = "#d62728", "#2ca02c", "#1f77b4"
 # Auswertung
 # ---------------------------------------------------------------------------
 
+def lies_meta(pfad):
+    """'# schluessel,wert,...'-Zeilen aus der CSV als dict (Board-Infos, Offset, Rate)."""
+    meta = {}
+    with open(pfad, encoding="utf-8") as f:
+        for zeile in f:
+            if zeile.startswith("#"):
+                schluessel, _, rest = zeile[1:].strip().partition(",")
+                meta[schluessel] = rest
+    return meta
+
+
 def lade_messung(pfad, gyro_einheit="rad"):
-    df = pd.read_csv(pfad)
+    df = pd.read_csv(pfad, comment="#")  # '#'-Zeilen: Statusmeldungen vom Board
     t = df["t_s"].to_numpy(float)
     acc = df[["ax", "ay", "az"]].to_numpy(float)
     gyr = df[["gx", "gy", "gz"]].to_numpy(float)
     if gyro_einheit == "deg":
         gyr = np.radians(gyr)
 
-    # BLE liefert die Zeilen gebündelt (Verbindungsintervall ~30 ms), die
-    # Empfangszeiten springen deshalb. Das Board misst aber gleichmäßig,
-    # also wird die Zeitachse durch eine Ausgleichsgerade ersetzt.
+    if "idx" in df:
+        # Firmware v3: Probennummer vom Sensor-FIFO, Rate gegen die Board-Uhr gemessen
+        idx = df["idx"].to_numpy()
+        meta = lies_meta(pfad)
+        verloren = int(idx[-1] - idx[0] + 1 - len(idx))
+        if verloren:
+            print(f"Hinweis: {verloren} Proben bei der Übertragung verloren (Lücken in idx), "
+                  f"Zeitachse stimmt trotzdem.")
+        if "odr_gemessen_hz" in meta:
+            t = (idx - idx[0]) / float(meta["odr_gemessen_hz"])
+        return t, t - t[0], acc, gyr
+
+    if "t_board_ms" in df:
+        # Neue Firmware: echte Messzeit vom Board, verlorene Zeilen sieht man am Zähler n
+        t_board = df["t_board_ms"].to_numpy(float) / 1000
+        verloren = int(df["n"].iloc[-1] - df["n"].iloc[0] + 1 - len(df))
+        if verloren:
+            print(f"Hinweis: {verloren} Zeile(n) bei der Übertragung verloren (Lücken im Zähler n).")
+        return t, t_board - t_board[0], acc, gyr
+
+    # Alte Firmware ohne Board-Zeit: BLE liefert die Zeilen gebündelt
+    # (Verbindungsintervall ~30 ms), die Empfangszeiten springen deshalb. Das Board
+    # misst aber gleichmäßig, also wird die Zeitachse durch eine Ausgleichsgerade
+    # ersetzt. Das stimmt nur, wenn keine Zeile verloren ging.
     i = np.arange(len(t))
     steigung, achse = np.polyfit(i, t, 1)
     t_gleich = achse + steigung * i
@@ -66,8 +121,9 @@ def lade_messung(pfad, gyro_einheit="rad"):
     return t, t_gleich, acc, gyr
 
 
-def finde_ruhe(acc, gyr, fenster=7, a_std_max=0.25, w_max=0.15):
+def finde_ruhe(acc, gyr, fs, fenster_s=0.38, a_std_max=0.25, w_max=0.15):
     """Ruhephasen: |a| schwankt kaum und das Board dreht sich (fast) nicht."""
+    fenster = max(3, round(fenster_s * fs))
     a_betrag = np.linalg.norm(acc, axis=1)
     mittel = uniform_filter1d(a_betrag, fenster, mode="nearest")
     std = np.sqrt(np.maximum(uniform_filter1d(a_betrag**2, fenster, mode="nearest") - mittel**2, 0))
@@ -81,31 +137,72 @@ def segmente(maske):
     return list(zip(np.flatnonzero(rand == 1), np.flatnonzero(rand == -1) - 1))
 
 
-def mahony_filter(t, acc, gyr, g_ref, ruhe, kp_bewegung=1.0, kp_ruhe=5.0):
-    """Orientierung (Board -> Welt) aus Gyro, mit der Schwerkraft als Korrektur.
+class LageFilter:
+    """Mahony-Filter: Orientierung (Board -> Welt) aus Gyro, mit der Schwerkraft als Korrektur.
 
     Das Gyro allein driftet, der Beschleunigungssensor allein ist bei Bewegung
-    verfälscht. Der Mahony-Filter integriert das Gyro und zieht die Lage
-    langsam zur gemessenen Schwerkraftrichtung, umso stärker, je näher |a| an g ist.
-    Die Drehung um die senkrechte Achse (Gier) ist ohne Magnetometer nicht
+    verfälscht. Der Filter integriert das Gyro und zieht die Lage langsam zur
+    gemessenen Schwerkraftrichtung, umso stärker, je näher |a| an g ist. Die
+    Drehung um die senkrechte Achse (Gier) ist ohne Magnetometer nicht
     korrigierbar und kann driften.
+
+    Rechnet Probe für Probe mit reinen Python-Floats (bei tausenden Proben pro
+    Sekunde viel schneller als scipy-Rotationen pro Schritt) und kann so auch
+    live mitlaufen. Quaternion intern als (w, x, y, z).
     """
-    n = len(t)
-    a0 = acc[ruhe][:5].mean(axis=0) if ruhe[:5].any() else acc[0]
-    q, _ = Rotation.align_vectors([[0, 0, 1]], [a0 / np.linalg.norm(a0)])
-    lagen = [q]
-    for k in range(1, n):
-        dt = t[k] - t[k - 1]
-        a_betrag = np.linalg.norm(acc[k])
-        w = 0.5 * (gyr[k] + gyr[k - 1])
+
+    def __init__(self, a_start, g_ref=9.81, kp_bewegung=1.0, kp_ruhe=5.0):
+        r, _ = Rotation.align_vectors([[0, 0, 1]], [np.asarray(a_start) / np.linalg.norm(a_start)])
+        x, y, z, w = r.as_quat()
+        self.q = [float(w), float(x), float(y), float(z)]
+        self.g_ref, self.kp_bewegung, self.kp_ruhe = g_ref, kp_bewegung, kp_ruhe
+
+    @property
+    def quat_xyzw(self):
+        w, x, y, z = self.q
+        return x, y, z, w
+
+    def schritt(self, a, omega, dt, ruhe=False):
+        qw, qx, qy, qz = self.q
+        ax, ay, az = a
+        wx, wy, wz = omega
+        a_betrag = math.sqrt(ax * ax + ay * ay + az * az)
         if a_betrag > 1e-6:
-            gewicht = max(0.0, 1.0 - abs(a_betrag - g_ref) / (0.3 * g_ref))
-            kp = kp_ruhe if ruhe[k] else kp_bewegung * gewicht
-            oben_geschaetzt = q.inv().apply([0, 0, 1])
-            w = w + kp * np.cross(acc[k] / a_betrag, oben_geschaetzt)
-        q = q * Rotation.from_rotvec(w * dt)
-        lagen.append(q)
-    return Rotation.concatenate(lagen)
+            gewicht = max(0.0, 1.0 - abs(a_betrag - self.g_ref) / (0.3 * self.g_ref))
+            kp = self.kp_ruhe if ruhe else self.kp_bewegung * gewicht
+            # geschätztes "oben" im Board-System = 3. Zeile der Drehmatrix
+            ox, oy, oz = 2 * (qx * qz - qw * qy), 2 * (qy * qz + qw * qx), 1 - 2 * (qx * qx + qy * qy)
+            ax, ay, az = ax / a_betrag, ay / a_betrag, az / a_betrag
+            wx += kp * (ay * oz - az * oy)
+            wy += kp * (az * ox - ax * oz)
+            wz += kp * (ax * oy - ay * ox)
+        betrag = math.sqrt(wx * wx + wy * wy + wz * wz)
+        if betrag > 1e-12:  # q = q * exp(omega dt / 2)
+            halb = 0.5 * betrag * dt
+            dw, k = math.cos(halb), math.sin(halb) / betrag
+            dx, dy, dz = wx * k, wy * k, wz * k
+            qw, qx, qy, qz = (qw * dw - qx * dx - qy * dy - qz * dz, qw * dx + qx * dw + qy * dz - qz * dy,
+                              qw * dy - qx * dz + qy * dw + qz * dx, qw * dz + qx * dy - qy * dx + qz * dw)
+            norm = math.sqrt(qw * qw + qx * qx + qy * qy + qz * qz)
+            self.q = [qw / norm, qx / norm, qy / norm, qz / norm]
+        return self.q
+
+
+def mahony_filter(t, acc, gyr, g_ref, ruhe, kp_bewegung=1.0, kp_ruhe=5.0):
+    """Ganze Messung durch den LageFilter schicken, liefert scipy-Rotationen."""
+    n = len(t)
+    fs = (n - 1) / (t[-1] - t[0])
+    start = max(5, round(0.25 * fs))  # Startlage aus ~0.25 s Ruhe mitteln
+    a0 = acc[ruhe][:start].mean(axis=0) if ruhe[:start].any() else acc[0]
+    f = LageFilter(a0, g_ref, kp_bewegung, kp_ruhe)
+    t_l, acc_l, gyr_l, ruhe_l = t.tolist(), acc.tolist(), gyr.tolist(), ruhe.tolist()
+    quats = [f.quat_xyzw]
+    for k in range(1, n):
+        g0, g1 = gyr_l[k - 1], gyr_l[k]
+        f.schritt(acc_l[k], (0.5 * (g0[0] + g1[0]), 0.5 * (g0[1] + g1[1]), 0.5 * (g0[2] + g1[2])),
+                  t_l[k] - t_l[k - 1], ruhe_l[k])
+        quats.append(f.quat_xyzw)
+    return Rotation.from_quat(quats)
 
 
 def integriere_weg(t, a_welt, ruhe):
@@ -141,7 +238,7 @@ def entferne_drift(t, pos, ruhe, grenzfrequenz=0.4):
     korrigiert = np.zeros_like(pos)
     for s, e in segmente(~ruhe):
         s0, e1 = max(s - 1, 0), min(e + 2, len(t))
-        if e1 - s0 < 16:  # zu kurz zum Filtern
+        if e1 - s0 < max(16, 0.8 * fs):  # zu kurz zum Filtern
             continue
         seg = sosfiltfilt(sos, pos[s0:e1], axis=0)
         seg -= np.linspace(seg[0], seg[-1], len(seg))
@@ -151,7 +248,8 @@ def entferne_drift(t, pos, ruhe, grenzfrequenz=0.4):
 
 def auswerten(pfad, gyro_einheit="rad", weg="hochpass"):
     t_empf, t, acc, gyr = lade_messung(pfad, gyro_einheit)
-    ruhe = finde_ruhe(acc, gyr)
+    fs = (len(t) - 1) / (t[-1] - t[0])
+    ruhe = finde_ruhe(acc, gyr, fs)
     if not ruhe.any():
         print("Warnung: keine Ruhephase gefunden, Gyro-Offset und g werden nicht kalibriert.")
         bias, g_ref = np.zeros(3), 9.81
@@ -224,6 +322,17 @@ def quader(l, b, h):
     return ecken, flaechen
 
 
+def achse(text):
+    """'+x', '-y', ... -> Einheitsvektor in Sensorkoordinaten."""
+    return (1 if text[0] == "+" else -1) * np.eye(3)["xyz".index(text[1])]
+
+
+def montage():
+    """Drehung vom Platinen-Modell (x = zur USB-Buchse, z = Bauteilseite) in Sensorkoordinaten."""
+    u, z = achse(USB_RICHTUNG), achse(BAUTEILSEITE)
+    return Rotation.from_matrix(np.column_stack([u, np.cross(z, u), z]))
+
+
 class Viewer:
     BILD_MS = 33  # Timer-Intervall
 
@@ -244,16 +353,18 @@ class Viewer:
         self.pos = d["pos"] * 100
         ausdehnung = max(np.ptp(self.pos, axis=0).max(), 5.0)
         self.massstab = 0.25 * ausdehnung / BOARD_L
-        self.ecken, self.flaechen = quader(BOARD_L * self.massstab, BOARD_B * self.massstab,
-                                           BOARD_H * self.massstab)
+        # Modell im Platinen-System bauen und in Sensorkoordinaten drehen
+        ecken, self.flaechen = quader(BOARD_L * self.massstab, BOARD_B * self.massstab,
+                                      BOARD_H * self.massstab)
         usb_l = 4 * self.massstab
-        self.usb_ecken, _ = quader(usb_l, 9 * self.massstab, 3 * self.massstab)
-        self.usb_ecken += [BOARD_L * self.massstab / 2 - usb_l / 2 + usb_l * 0.4, 0,
-                           BOARD_H * self.massstab]
+        usb_ecken, _ = quader(usb_l, 9 * self.massstab, 3 * self.massstab)
+        usb_ecken += [BOARD_L * self.massstab / 2 - usb_l / 2 + usb_l * 0.4, 0, BOARD_H * self.massstab]
+        self.ecken, self.usb_ecken = montage().apply(ecken), montage().apply(usb_ecken)
+        self.usb_vektor = achse(USB_RICHTUNG)
         self.pfeil_l = 0.8 * BOARD_L * self.massstab
-        # Spitze = Ende der Board-x-Achse (USB-Seite), zeigt wie das Board kippt
-        self.spur = self.pos + d["lagen"].apply([self.pfeil_l, 0, 0])
-        self.spur_ohne_pos = d["lagen"].apply([self.pfeil_l, 0, 0])
+        # Spitze = USB-Ende des Boards, zeigt wie das Board kippt
+        self.spur_ohne_pos = d["lagen"].apply(self.usb_vektor * self.pfeil_l)
+        self.spur = self.pos + self.spur_ohne_pos
 
         self._baue_fenster()
         self._zeichne(0)
@@ -271,16 +382,17 @@ class Viewer:
         self.ax3.add_collection3d(self.usb)
         self.pfeile = [self.ax3.plot([], [], [], color=f, lw=2.5)[0] for f in (FARBE_X, FARBE_Y, FARBE_Z)]
         self.weg_linie, = self.ax3.plot([], [], [], color="#ff7f0e", lw=1.8, label="Weg (Mittelpunkt)")
-        self.spur_linie, = self.ax3.plot([], [], [], color="#9467bd", lw=1.2, label="Spur der x-Spitze")
+        self.spur_linie, = self.ax3.plot([], [], [], color="#9467bd", lw=1.2, label="Spur der USB-Spitze")
         self.punkt, = self.ax3.plot([], [], [], "o", color="#ff7f0e", ms=4)
-        self.ax3.plot([], [], color=FARBE_X, lw=2.5, label="Board x (USB)")
-        self.ax3.plot([], [], color=FARBE_Y, lw=2.5, label="Board y")
-        self.ax3.plot([], [], color=FARBE_Z, lw=2.5, label="Board z")
+        for farbe, a in zip((FARBE_X, FARBE_Y, FARBE_Z), "xyz"):
+            usb = f" (USB-Buchse bei {USB_RICHTUNG})" if USB_RICHTUNG[1] == a else ""
+            self.ax3.plot([], [], color=farbe, lw=2.5, label=f"Sensor +{a}{usb}")
         self.ax3.legend(loc="upper left", fontsize=8)
         self.ax3.set_xlabel("x [cm]")
         self.ax3.set_ylabel("y [cm]")
-        self.ax3.set_zlabel("z [cm]")
+        self.ax3.set_zlabel("z [cm] (oben)")
         self._setze_grenzen()
+        self._startansicht()
         self.info = self.ax3.text2D(0.98, 0.98, "", transform=self.ax3.transAxes, ha="right", va="top",
                                     family="monospace", fontsize=9)
 
@@ -325,9 +437,38 @@ class Viewer:
         for label in self.optionen.labels:
             label.set_fontsize(8)
 
+        # Matplotlib belegt Pfeiltasten, r, v und Pos1 schon mit der Toolbar-Navigation
+        # (Zoom zurücksetzen usw.), das würde mit der eigenen Steuerung kollidieren.
+        for name in ("keymap.home", "keymap.back", "keymap.forward"):
+            plt.rcParams[name] = [k for k in plt.rcParams[name] if k not in ("r", "v", "home", "left", "right")]
+
         self.timer = self.fig.canvas.new_timer(interval=self.BILD_MS)
         self.timer.add_callback(self._tick)
         self.fig.canvas.mpl_connect("key_press_event", self._taste)
+
+        # Blitting: Achsen, Beschriftungen und Zeitreihen werden nur bei Bedarf komplett
+        # gezeichnet (Start, Fenstergröße, 3D-Ansicht gedreht) und als Hintergrund
+        # gespeichert. Pro Bild kommen nur die beweglichen Teile darüber, das ist um
+        # ein Vielfaches schneller als jedes Mal das ganze Fenster neu zu zeichnen.
+        regler = [getattr(self.slider, n, None) for n in ("poly", "_handle", "valtext", "vline")]
+        self._animiert = [self.board, self.usb, *self.pfeile, self.weg_linie, self.spur_linie, self.punkt,
+                          self.info, *self.cursor, *[r for r in regler if r is not None]]
+        for a in self._animiert:
+            a.set_animated(True)
+        self.slider.drawon = False  # sonst zeichnet set_val jedes Mal das ganze Fenster
+        self._hintergrund = None
+        self.fig.canvas.mpl_connect("draw_event", self._nach_neuzeichnen)
+
+    def _startansicht(self, _=None):
+        """Kamera von hinten auf das Board, Blick in Richtung USB-Buchse beim Messstart.
+
+        So sitzt man auch in echt vor dem Board: vorne/links/oben am Bildschirm
+        entspricht vorne/links/oben in echt.
+        """
+        u = self.d["lagen"][0].apply(self.usb_vektor)
+        if np.hypot(u[0], u[1]) > 0.3:  # USB zeigt beim Start nicht fast senkrecht
+            self.ax3.view_init(elev=30, azim=np.degrees(np.arctan2(u[1], u[0])) + 180)
+        self.fig.canvas.draw_idle()
 
     def _setze_grenzen(self):
         punkte = np.vstack([self.pos, self.spur]) if self.mit_position else self.spur_ohne_pos
@@ -339,6 +480,30 @@ class Viewer:
         self.ax3.set_box_aspect((1, 1, 1))
 
     # --- Zeichnen ---------------------------------------------------------
+    def _nach_neuzeichnen(self, _event):
+        self._hintergrund = self.fig.canvas.copy_from_bbox(self.fig.bbox)
+        self._zeichne_animiert()
+
+    def _zeichne_animiert(self):
+        for a in self._animiert:
+            if a.get_visible():
+                if hasattr(a, "do_3d_projection"):
+                    a.do_3d_projection()
+                self.fig.draw_artist(a)
+
+    def _blitten(self):
+        if self._hintergrund is None:
+            self.fig.canvas.draw_idle()
+            return
+        self.fig.canvas.restore_region(self._hintergrund)
+        self._zeichne_animiert()
+        self.fig.canvas.blit(self.fig.bbox)
+
+    def _ausgeduennt(self, punkte, k, maximal=3000):
+        """Linie bis Probe k, bei hohen Raten nur jeden x-ten Punkt (3D-Zeichnen ist langsam)."""
+        schritt = max(1, len(punkte) // maximal)
+        return np.vstack([punkte[:k:schritt], punkte[k:k + 1]])
+
     def _zeichne(self, k):
         self.k = k
         lage = self.d["lagen"][k]
@@ -351,12 +516,12 @@ class Viewer:
             ende = mitte + lage.apply(achse * self.pfeil_l)
             pfeil.set_data_3d(*np.c_[mitte, ende])
 
-        weg = self.pos[:k + 1] if self.mit_position else np.zeros((1, 3))
+        weg = self._ausgeduennt(self.pos, k) if self.mit_position else np.zeros((1, 3))
         self.weg_linie.set_data_3d(*weg.T)
         self.weg_linie.set_visible(self.zeige_weg)
         self.punkt.set_data_3d(*weg[-1:].T)
         self.punkt.set_visible(self.zeige_weg)
-        spur = (self.spur if self.mit_position else self.spur_ohne_pos)[:k + 1]
+        spur = self._ausgeduennt(self.spur if self.mit_position else self.spur_ohne_pos, k)
         self.spur_linie.set_data_3d(*spur.T)
         self.spur_linie.set_visible(self.zeige_spur)
 
@@ -373,7 +538,7 @@ class Viewer:
         self._slider_intern = True
         self.slider.set_val(tk)
         self._slider_intern = False
-        self.fig.canvas.draw_idle()
+        self._blitten()
 
     # --- Steuerung --------------------------------------------------------
     def _gehe_zu_zeit(self, zeit):
@@ -437,18 +602,20 @@ class Viewer:
         self.zeige_weg, self.zeige_spur, self.mit_position = self.optionen.get_status()
         if label == "Position verwenden":
             self._setze_grenzen()
+            self.fig.canvas.draw_idle()  # Achsen ändern sich -> Hintergrund neu
         self._zeichne(self.k)
 
     def _taste(self, event):
         aktionen = {" ": self._play_pause, "right": lambda: self._schritt(1), "left": lambda: self._schritt(-1),
-                    "r": self._rueckwaerts, "home": self._an_anfang, "end": self._ans_ende}
+                    "r": self._rueckwaerts, "home": self._an_anfang, "end": self._ans_ende,
+                    "v": self._startansicht}
         if event.key in aktionen:
             aktionen[event.key]()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("csv", nargs="?", default=STANDARD_CSV, help="Messdatei (Standard: testmessung1.csv)")
+    parser.add_argument("csv", nargs="?", default=STANDARD_CSV, help=f"Messdatei (Standard: {STANDARD_CSV.name})")
     parser.add_argument("--gyro-einheit", choices=["rad", "deg"], default="rad",
                         help="Einheit der Gyro-Spalten in der CSV (Standard: rad/s)")
     parser.add_argument("--weg", choices=["hochpass", "roh"], default="hochpass",

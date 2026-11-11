@@ -1,0 +1,15 @@
+# PC-Seite (Mac + Windows), venv "science":
+#   Mac:     ~/venvs/science/bin/python -m pip install -r requirements.txt
+#   Windows: C:\venvs\science\Scripts\python -m pip install -r requirements.txt
+#
+# ble_empfang.py   -> bleak
+# imu_3d_viewer.py -> numpy, pandas, scipy, matplotlib
+#
+# Der Code auf dem Board (Code auf Board/code.py) läuft unter CircuitPython,
+# dessen Bibliotheken gehören in CIRCUITPY/lib und nicht hierher.
+
+numpy>=1.26
+pandas>=2.0
+scipy>=1.11
+matplotlib>=3.8
+bleak>=0.22

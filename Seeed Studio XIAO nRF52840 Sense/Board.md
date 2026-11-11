@@ -1,6 +1,6 @@
 Das Board was wir benutzen ist "Seeed Studio XIAO nRF52840 Sense"
 
-Wir haben einen 3,7V 100mAh Akku 
+Wir haben einen 3,7V 250mAh Akku 
 
 die frage ist wie wir es schaffen das board mit dem 3,7V akku zu powern sodass Bluetooth live funktioniert und auch der 6 Achsen GIRO sensor auch. Außerdem brachen wir die Akkuladefunktion des baords, sodass wir den akku umstecken können um ihn nach nöten durch das board per USBc zu laden.
 
@@ -12,7 +12,7 @@ geht unser vorhaben und wenn ja wie machen wir das (der akku hat nur 1 plus und 
 
 ### Kurz: Ja, das geht – und zwar genau so, wie das Board dafür gebaut ist
 
-Der XIAO nRF52840 Sense hat **eine eingebaute Ladeschaltung für eine einzellige LiPo/Li-Ion-Zelle (3,7 V nominal, 4,2 V voll)** (Lade-IC BQ25101). Unser 3,7 V / 100 mAh Akku passt dazu. Dass der Akku nur Plus und Minus hat, ist normal und reicht aus. Mehr braucht das Board nicht.
+Der XIAO nRF52840 Sense hat **eine eingebaute Ladeschaltung für eine einzellige LiPo/Li-Ion-Zelle (3,7 V nominal, 4,2 V voll)** (Lade-IC BQ25101). Unser 3,7 V / 250 mAh Akku passt dazu. Dass der Akku nur Plus und Minus hat, ist normal und reicht aus. Mehr braucht das Board nicht.
 
 Mit Akku läuft das komplette Board: Der Akku versorgt über den Spannungsregler den nRF52840 (also auch Bluetooth) und den 6-Achsen-IMU (LSM6DS3TR-C, Beschleunigung + Gyroskop). Wird USB-C eingesteckt, versorgt USB das Board und **lädt gleichzeitig den Akku**, ohne dass wir etwas umbauen müssen.
 
@@ -29,9 +29,13 @@ Mit Akku läuft das komplette Board: Der Akku versorgt über den Spannungsregler
 - Akku angeschlossen lassen und USB-C einstecken. Das Board lädt automatisch.
 - Während des Ladens leuchtet die **rote LED neben dem USB-Anschluss**. Ist sie aus, ist der Akku voll.
 - Das Board darf während des Ladens normal weiterlaufen (Bluetooth und IMU funktionieren weiter).
-- **Ladestrom:** Standardmäßig lädt das Board mit **50 mA**. Für unseren 100 mAh Akku ist das ideal (0,5 C, schonend, voll in ca. 2–3 h). Man kann per Software auf 100 mA umschalten (Pin `P0.13` auf LOW), das wäre bei 100 mAh aber schon 1 C. **Empfehlung: bei 50 mA bleiben.**
+- **Ladestrom:** Standardmäßig lädt das Board mit **50 mA**. Für unseren 250 mAh Akku ist das sehr schonend (0,2 C), dauert aber ca. 5–6 h von leer bis voll. Man kann per Software auf 100 mA umschalten (Pin `P0.13` auf LOW), das wären bei 250 mAh 0,4 C, also auch noch unbedenklich, und voll in ca. 3 h. **Empfehlung: 50 mA reicht, 100 mA geht, wenn es schneller gehen muss.**
 
-### Akkuspannung im Code auslesen (optional, z. B. um den Ladestand per Bluetooth mitzuschicken)
+### Akkuspannung im Code auslesen
+
+Ist umgesetzt: `code.py` schickt alle 10 s die Akkuspannung, `ble_empfang.py` zeigt sie beim Verbinden und beim Beenden (Ctrl+C) in Volt und ungefähr in Prozent an (Prozent über eine typische LiPo-Kennlinie, nur ein Richtwert). Während des Ladens liegt die Spannung zu hoch.
+
+- Spannungsteiler 1 MΩ / 510 kΩ, also `U_Akku = U_Pin · 1510/510`.
 
 - Die Akkuspannung liegt über einen Spannungsteiler an Pin `P0.31` (analog lesbar).
 - Dafür muss Pin **`P0.14` (VBAT_ENABLE) auf LOW** gesetzt werden.
@@ -39,7 +43,7 @@ Mit Akku läuft das komplette Board: Der Akku versorgt über den Spannungsregler
 
 ### Wie lange hält der Akku?
 
-Grobe Schätzung, die wir messen sollten: Bluetooth-Verbindung plus IMU-Streaming braucht je nach Senderate und Software (mbed-Core vs. Adafruit-basierter Core) ungefähr **5–15 mA** im Schnitt. Das wären bei 100 mAh **etwa 6–20 Stunden**. Für einen Versuch/Messreihe reicht das. Wer länger braucht, kann die Senderate senken oder den Sleep-Modus nutzen.
+Grobe Schätzung, die wir messen sollten: Bluetooth-Verbindung plus IMU-Streaming braucht je nach Senderate und Software (mbed-Core vs. Adafruit-basierter Core) ungefähr **5–15 mA** im Schnitt. Das wären bei 250 mAh **etwa 15–50 Stunden**. Für einen Versuch/Messreihe reicht das. Wer länger braucht, kann die Senderate senken oder den Sleep-Modus nutzen.
 
 ### Software-Hinweis
 

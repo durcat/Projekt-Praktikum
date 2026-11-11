@@ -1,0 +1,5 @@
+# Repo wird auf Mac und Windows bearbeitet: Startskripte brauchen feste
+# Zeilenenden, sonst laufen sie mit CRLF auf dem Mac nicht (bzw. umgekehrt).
+*.command   text eol=lf
+*.sh        text eol=lf
+*.bat       text eol=crlf
