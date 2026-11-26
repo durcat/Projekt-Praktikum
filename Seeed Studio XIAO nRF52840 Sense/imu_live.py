@@ -57,7 +57,8 @@ from scipy.spatial.transform import Rotation
 from ble_empfang import STATUS_TEXTE
 from imu_3d_viewer import (BOARD_B, BOARD_H, BOARD_L, FARBE_X, FARBE_Y, FARBE_Z, USB_RICHTUNG, LageFilter,
                            achse, montage, quader)
-from imu_stream import ACC_BEREICHE, GYRO_BEREICHE, RATEN, CsvSchreiber, akku_text, starte_im_hintergrund
+from imu_stream import (ACC_BEREICHE, GYRO_BEREICHE, KOPFUEBER, RATEN, CsvSchreiber, akku_text,
+                        starte_im_hintergrund)
 
 FENSTER_S = 5.0     # Zeitreihen rechts: so viele Sekunden zurück
 WEG_S = 120.0       # so viele Sekunden Weg werden gezeichnet
@@ -250,7 +251,8 @@ class LiveAnsicht:
         ecken, self.flaechen = quader(BOARD_L / 10, BOARD_B / 10, BOARD_H / 10)
         usb_ecken, _ = quader(0.4, 0.9, 0.3)
         usb_ecken += [BOARD_L / 20 - 0.2 + 0.16, 0, BOARD_H / 10]
-        self.ecken_basis, self.usb_basis = montage().apply(ecken), montage().apply(usb_ecken)
+        m = montage(KOPFUEBER)
+        self.ecken_basis, self.usb_basis = m.apply(ecken), m.apply(usb_ecken)
         self.usb_vektor = achse(USB_RICHTUNG)
 
         self._baue_fenster()

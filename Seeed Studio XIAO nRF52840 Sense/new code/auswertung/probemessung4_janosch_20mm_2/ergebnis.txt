@@ -1,0 +1,21 @@
+probemessung4_janosch_20mm_2 · Janosch · Eisenstab 20 mm · 2026-11-26 15:23
+M = 99,3 g · a = 13,89 mm · Kielwinkel -2,43° · Messrate 421,7 Hz
+I_1/I_2/I_3 = 102,4 / 1541,5 / 1572,5 g cm² · ρ_x = 339 mm · ρ_y = 19,5 mm
+
+Umkehrzeit gemessen:  Δt_r = t_r − t₀ = 3,38 s ± 0,09 s
+    t₀ = 7,58 s (Loslassen, n_i = +5,24 rad/s),  t_r = 10,96 s
+    nach der Umkehr bis -1,27 rad/s
+Spinmodell Gl. (45):  K = -0,179 ± 0,001,  n₀ = -5,26 rad/s (aus der Energie)
+    1 − p = 0,14,  ε_rms = 0,124 (Gl. 54)
+Gl. (41) direkt (I₃ dn/dt gegen E₀):  K = -0,559
+Modell-K (Kippen, aus Gl. 8a):  -0,581 bei kleiner Amplitude, -0,376 bei 3,9°
+Vorhersage Gl. (46′):  Δt_r = 1,50 s
+    (K bei kleiner Amplitude, 1 − p = 0,041 aus den Energien bei t₀)
+Simulation Gl. (8a) ab t₀:  Δt_r = 2,92 s,  ε_rms = 0,544 (Gl. 54, über 4,4 s)
+Moden (Modell / gemessen):  Kippen 6,83 / 6,38 Hz,  Rollen 2,16 / 2,21 Hz
+Wachstum der Kippschwingung:  γ = +0,995 1/s
+Modell-K bei kleiner Amplitude:  Kippen -0,5812,  Rollen +0,0580
+Rutschgrenze Gl. (22) mit μ = 0,30:  E_ms = 2,131 mJ,  nötige Reibung (99 % der Zeit nach t₀) bis 0,17
+
+Parameter Gl. (9): alpha = 9,041, beta = 1,534, gamma = 8,202, theta = 0,7125, phi = 0,04104, xi_grad = -2,427
+Trägheitstensor: Fusion-Tabelle

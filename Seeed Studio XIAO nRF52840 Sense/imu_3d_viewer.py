@@ -273,7 +273,8 @@ def auswerten(pfad, gyro_einheit="rad", weg="hochpass"):
 
     return dict(t=t, t_empf=t_empf, acc=acc, gyr=gyr_k, ruhe=ruhe, lagen=lagen,
                 euler=lagen.as_euler("xyz", degrees=True), a_welt=a_welt, v=v, pos=pos,
-                g_ref=g_ref, name=Path(pfad).name)
+                g_ref=g_ref, name=Path(pfad).name,
+                kopfueber=lies_meta(pfad).get("einbau", "").startswith("kopfueber"))
 
 
 # ---------------------------------------------------------------------------
@@ -327,9 +328,14 @@ def achse(text):
     return (1 if text[0] == "+" else -1) * np.eye(3)["xyz".index(text[1])]
 
 
-def montage():
-    """Drehung vom Platinen-Modell (x = zur USB-Buchse, z = Bauteilseite) in Sensorkoordinaten."""
+def montage(kopfueber=False):
+    """Drehung vom Platinen-Modell (x = zur USB-Buchse, z = Bauteilseite) in Sensorkoordinaten.
+
+    kopfueber: Daten sind schon um 180° um x gedreht (imu_stream.KOPFUEBER), dann liegt
+    die Bauteilseite in diesen Achsen bei -z, die USB-Richtung (x) bleibt gleich."""
     u, z = achse(USB_RICHTUNG), achse(BAUTEILSEITE)
+    if kopfueber:
+        z = -z
     return Rotation.from_matrix(np.column_stack([u, np.cross(z, u), z]))
 
 
@@ -359,7 +365,8 @@ class Viewer:
         usb_l = 4 * self.massstab
         usb_ecken, _ = quader(usb_l, 9 * self.massstab, 3 * self.massstab)
         usb_ecken += [BOARD_L * self.massstab / 2 - usb_l / 2 + usb_l * 0.4, 0, BOARD_H * self.massstab]
-        self.ecken, self.usb_ecken = montage().apply(ecken), montage().apply(usb_ecken)
+        m = montage(d["kopfueber"])
+        self.ecken, self.usb_ecken = m.apply(ecken), m.apply(usb_ecken)
         self.usb_vektor = achse(USB_RICHTUNG)
         self.pfeil_l = 0.8 * BOARD_L * self.massstab
         # Spitze = USB-Ende des Boards, zeigt wie das Board kippt

@@ -45,6 +45,15 @@ GYRO_MDPS_PRO_LSB = {250: 8.75, 500: 17.5, 1000: 35.0, 2000: 70.0}
 # Kalibrierung, und imu_live.py führt den Offset in Ruhephasen zusätzlich nach.
 EINSCHWINGEN_S = 2.0
 
+# Einbaulage des Sensors (seit 19.11.2026 kopfüber, Bauteilseite nach unten).
+# Kopfüber = 180° um die x-Achse (die USB-Achse) gedreht: x bleibt, y und z kehren sich um.
+# Gyro und Beschleunigung werden direkt nach dem Empfang mit diesen Vorzeichen
+# multipliziert, alle Programme rechnen danach wie gewohnt (flach liegend az ≈ +9,8,
+# z = oben). Es ist eine echte Drehung (det = +1), das Rechtssystem bleibt erhalten.
+# Die Firmware schickt weiter die rohen Sensorwerte, False = Sensor liegt wieder normal.
+KOPFUEBER = True
+ACHSEN_VORZEICHEN = np.array([1.0, -1.0, -1.0]) if KOPFUEBER else np.ones(3)
+
 KOPF = struct.Struct("<BBHIIH")  # Typ, n, seq, idx, t_us, lvl
 TEXT_KOPF = struct.Struct("<BB")
 
@@ -154,8 +163,9 @@ class ImuStrom:
         self.odr, self.acc_g, self.gyro_dps, self.name = odr, acc_g, gyro_dps, name
         self.on_daten = on_daten or (lambda block: None)
         self.on_status = on_status or (lambda text: None)
-        self.acc_faktor = ACC_MG_PRO_LSB[acc_g] * 1e-3 * G
-        self.gyro_faktor = np.radians(GYRO_MDPS_PRO_LSB[gyro_dps] * 1e-3)
+        # Umrechnung Rohwert -> SI, schon mit den Vorzeichen der Einbaulage (KOPFUEBER)
+        self.acc_faktor = ACC_MG_PRO_LSB[acc_g] * 1e-3 * G * ACHSEN_VORZEICHEN
+        self.gyro_faktor = np.radians(GYRO_MDPS_PRO_LSB[gyro_dps] * 1e-3) * ACHSEN_VORZEICHEN
         self.kalibrierung = GyroKalibrierung(odr) if kalibrieren else None
         self.gyro_offset = np.zeros(3)
         self.acc_ruhe = None        # mittlere Beschleunigung während der Kalibrierung
@@ -312,6 +322,8 @@ class CsvSchreiber:
         self.pfad = pfad
         self._datei = open(pfad, "w", encoding="utf-8", newline="\n")
         self._kopf = False
+        # damit man später weiß, in welchem Achsensystem die Datei steht
+        self.kommentar("einbau,kopfueber (y und z gegenueber Sensor umgedreht)" if KOPFUEBER else "einbau,normal")
 
     def kommentar(self, text):
         self._datei.write(f"# {text}\n")

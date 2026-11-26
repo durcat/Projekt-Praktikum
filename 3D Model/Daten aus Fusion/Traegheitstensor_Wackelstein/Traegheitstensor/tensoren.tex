@@ -1,0 +1,173 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[ngerman]{babel}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{icomma}
+\usepackage{booktabs}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{needspace}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\allowdisplaybreaks
+\title{Trägheitstensoren des Wackelsteins\\[2pt]\large für $h_\text{Stahl} = 10 \dots 20$\,mm}
+\date{}
+\begin{document}
+\maketitle
+\vspace{-1.5em}
+
+\section*{Grundlagen}
+Gesamtkörper aus Wackelstein (PLA, $1{,}24$\,g/cm$^3$), zwei Stahlzylindern ($d = 10$\,mm,
+$8{,}0$\,g/cm$^3$, bei $(\pm 44, \mp 6)$\,mm) und Sensor+Akku ($8{,}38$\,g). Die Zylinder stecken
+10\,mm tief in der Bohrung und ragen um $h_\text{Stahl}-10$\,mm über die Oberseite hinaus.
+Ursprung in der Mitte der flachen Oberseite, $x$ entlang der Kielachse, $z$ nach oben.
+Alle Tensorelemente in g\,cm$^2$ ($1$\,g\,cm$^2 = 10^{-7}$\,kg\,m$^2$), Längen in mm.
+
+\begin{align*}
+J_{ij} &= \int \left(r^2\delta_{ij} - x_i x_j\right)\mathrm dm
+&&\text{(Nebenelemente } J_{xy} = -\textstyle\int xy\,\mathrm dm\text{)}\\
+\mathbf J^{(S)} &= \mathbf J^{(O)} - m\left(|\vec r_S|^2\,\mathbf E - \vec r_S\,\vec r_S^{\,T}\right)
+&&\text{(Steiner)}\\
+\mathbf Q^T\,\mathbf J^{(S)}\,\mathbf Q &= \operatorname{diag}(I_1, I_2, I_3),
+\quad \mathbf Q = (\vec e_1\;\vec e_2\;\vec e_3)
+&&\text{(Hauptachsentransformation)}\\
+I_{1,2} &= \frac{J_{xx}+J_{yy}}{2} \mp \sqrt{\Big(\frac{J_{xx}-J_{yy}}{2}\Big)^2 + J_{xy}^2},
+\quad I_3 = J_{zz} &&\\
+\tan 2\varphi &= \frac{2J_{xy}}{J_{xx}-J_{yy}},
+\quad \mathbf Q = \begin{pmatrix}\cos\varphi & -\sin\varphi & 0\\ \sin\varphi & \cos\varphi & 0\\ 0&0&1\end{pmatrix}
+&&\text{(Kielwinkel } \varphi\text{)}
+\end{align*}
+
+$\mathbf J^{(O)}$ ist der von Fusion gelieferte Tensor bezogen auf den Ursprung (ungerundet übernommen).
+Wegen der $180^\circ$-Symmetrie um $z$ gilt exakt $J_{xz} = J_{yz} = 0$. Fusion liefert dort numerische
+Reste unter $10^{-3}$\,g\,cm$^2$; diese sind in $\mathbf J^{(S)}$ auf null gesetzt. Ein negativer Kielwinkel
+bedeutet: Von oben ($+z$) gesehen ist $\vec e_1$ im Uhrzeigersinn gegen die Kielachse gedreht.
+
+\section*{Übersicht}
+\begin{center}\small\begin{tabular}{rrrrrrrr}\toprule
+$h$ / mm & $m$ / g & $z_S$ / mm & $I_1$ & $I_2$ & $I_3$ & $\varphi$ / $^\circ$ & $|\varphi|$ \\ \midrule
+$10$ & $86,743$ & $-7,142$ & $81,752$ & $1278,307$ & $1323,149$ & $-1,3278$ & $1^\circ\,19'\,40''$ \\
+$11$ & $88,000$ & $-7,033$ & $82,860$ & $1303,586$ & $1348,087$ & $-1,4574$ & $1^\circ\,27'\,27''$ \\
+$12$ & $89,257$ & $-6,913$ & $84,135$ & $1329,055$ & $1373,025$ & $-1,5820$ & $1^\circ\,34'\,55''$ \\
+$13$ & $90,513$ & $-6,782$ & $85,595$ & $1354,732$ & $1397,963$ & $-1,7018$ & $1^\circ\,42'\,06''$ \\
+$14$ & $91,770$ & $-6,642$ & $87,256$ & $1380,632$ & $1422,901$ & $-1,8171$ & $1^\circ\,49'\,01''$ \\
+$15$ & $93,026$ & $-6,491$ & $89,136$ & $1406,770$ & $1447,839$ & $-1,9281$ & $1^\circ\,55'\,41''$ \\
+$16$ & $94,283$ & $-6,331$ & $91,250$ & $1433,161$ & $1472,777$ & $-2,0352$ & $2^\circ\,02'\,07''$ \\
+$17$ & $95,540$ & $-6,162$ & $93,613$ & $1459,821$ & $1497,715$ & $-2,1384$ & $2^\circ\,08'\,18''$ \\
+$18$ & $96,796$ & $-5,985$ & $96,242$ & $1486,763$ & $1522,653$ & $-2,2381$ & $2^\circ\,14'\,17''$ \\
+$19$ & $98,053$ & $-5,799$ & $99,151$ & $1514,000$ & $1547,591$ & $-2,3343$ & $2^\circ\,20'\,03''$ \\
+$20$ & $99,310$ & $-5,606$ & $102,353$ & $1541,546$ & $1572,529$ & $-2,4272$ & $2^\circ\,25'\,38''$ \\
+\bottomrule\end{tabular}\end{center}
+\newpage
+\needspace{18\baselineskip}
+\section*{$h_\text{Stahl} = 10$\,mm}
+$m = 86,743$\,g, \quad $\vec r_S = (0,0001;\ 0,0000;\ -7,142)$\,mm
+\begin{align*}
+\mathbf J^{(O)} &= \begin{pmatrix}126,644 & 27,720 & 0,001 \\ 27,720 & 1321,914 & 0,000 \\ 0,001 & 0,000 & 1323,149\end{pmatrix}&\mathbf J^{(S)} &= \begin{pmatrix}82,395 & 27,720 & 0,000 \\ 27,720 & 1277,665 & 0,000 \\ 0,000 & 0,000 & 1323,149\end{pmatrix} \\[6pt]
+\mathbf Q &= \begin{pmatrix}0,99973 & 0,02317 & 0,00000 \\ -0,02317 & 0,99973 & 0,00000 \\ 0,00000 & 0,00000 & 1,00000\end{pmatrix}&\mathbf Q^T\mathbf J^{(S)}\mathbf Q &= \begin{pmatrix}81,752 & 0,000 & 0,000 \\ 0,000 & 1278,307 & 0,000 \\ 0,000 & 0,000 & 1323,149\end{pmatrix}
+\end{align*}
+Kielwinkel:
+\[\tan 2\varphi = \frac{2\cdot 27,720}{82,395 - 1277,665} = -0,046383\quad\Rightarrow\quad\varphi = -1,3278^\circ = -0,023175\,\text{rad} = -1^\circ\,19'\,40''\]
+
+\needspace{18\baselineskip}
+\section*{$h_\text{Stahl} = 11$\,mm}
+$m = 88,000$\,g, \quad $\vec r_S = (0,0001;\ 0,0000;\ -7,033)$\,mm
+\begin{align*}
+\mathbf J^{(O)} &= \begin{pmatrix}127,179 & 31,038 & 0,001 \\ 31,038 & 1346,325 & 0,000 \\ 0,001 & 0,000 & 1348,087\end{pmatrix}&\mathbf J^{(S)} &= \begin{pmatrix}83,650 & 31,038 & 0,000 \\ 31,038 & 1302,796 & 0,000 \\ 0,000 & 0,000 & 1348,087\end{pmatrix} \\[6pt]
+\mathbf Q &= \begin{pmatrix}0,99968 & 0,02543 & 0,00000 \\ -0,02543 & 0,99968 & 0,00000 \\ 0,00000 & 0,00000 & 1,00000\end{pmatrix}&\mathbf Q^T\mathbf J^{(S)}\mathbf Q &= \begin{pmatrix}82,860 & 0,000 & 0,000 \\ 0,000 & 1303,586 & 0,000 \\ 0,000 & 0,000 & 1348,087\end{pmatrix}
+\end{align*}
+Kielwinkel:
+\[\tan 2\varphi = \frac{2\cdot 31,038}{83,650 - 1302,796} = -0,050917\quad\Rightarrow\quad\varphi = -1,4574^\circ = -0,025437\,\text{rad} = -1^\circ\,27'\,27''\]
+
+\needspace{18\baselineskip}
+\section*{$h_\text{Stahl} = 12$\,mm}
+$m = 89,257$\,g, \quad $\vec r_S = (0,0001;\ 0,0000;\ -6,913)$\,mm
+\begin{align*}
+\mathbf J^{(O)} &= \begin{pmatrix}127,739 & 34,355 & 0,001 \\ 34,355 & 1370,762 & 0,000 \\ 0,001 & 0,000 & 1373,025\end{pmatrix}&\mathbf J^{(S)} &= \begin{pmatrix}85,084 & 34,355 & 0,000 \\ 34,355 & 1328,107 & 0,000 \\ 0,000 & 0,000 & 1373,025\end{pmatrix} \\[6pt]
+\mathbf Q &= \begin{pmatrix}0,99962 & 0,02761 & 0,00000 \\ -0,02761 & 0,99962 & 0,00000 \\ 0,00000 & 0,00000 & 1,00000\end{pmatrix}&\mathbf Q^T\mathbf J^{(S)}\mathbf Q &= \begin{pmatrix}84,135 & 0,000 & 0,000 \\ 0,000 & 1329,055 & 0,000 \\ 0,000 & 0,000 & 1373,025\end{pmatrix}
+\end{align*}
+Kielwinkel:
+\[\tan 2\varphi = \frac{2\cdot 34,355}{85,084 - 1328,107} = -0,055277\quad\Rightarrow\quad\varphi = -1,5820^\circ = -0,027610\,\text{rad} = -1^\circ\,34'\,55''\]
+
+\needspace{18\baselineskip}
+\section*{$h_\text{Stahl} = 13$\,mm}
+$m = 90,513$\,g, \quad $\vec r_S = (0,0001;\ 0,0000;\ -6,782)$\,mm
+\begin{align*}
+\mathbf J^{(O)} &= \begin{pmatrix}128,350 & 37,673 & 0,001 \\ 37,673 & 1395,248 & 0,000 \\ 0,001 & 0,000 & 1397,963\end{pmatrix}&\mathbf J^{(S)} &= \begin{pmatrix}86,714 & 37,673 & 0,000 \\ 37,673 & 1353,613 & 0,000 \\ 0,000 & 0,000 & 1397,963\end{pmatrix} \\[6pt]
+\mathbf Q &= \begin{pmatrix}0,99956 & 0,02970 & 0,00000 \\ -0,02970 & 0,99956 & 0,00000 \\ 0,00000 & 0,00000 & 1,00000\end{pmatrix}&\mathbf Q^T\mathbf J^{(S)}\mathbf Q &= \begin{pmatrix}85,595 & 0,000 & 0,000 \\ 0,000 & 1354,732 & 0,000 \\ 0,000 & 0,000 & 1397,963\end{pmatrix}
+\end{align*}
+Kielwinkel:
+\[\tan 2\varphi = \frac{2\cdot 37,673}{86,714 - 1353,613} = -0,059473\quad\Rightarrow\quad\varphi = -1,7018^\circ = -0,029701\,\text{rad} = -1^\circ\,42'\,06''\]
+
+\needspace{18\baselineskip}
+\section*{$h_\text{Stahl} = 14$\,mm}
+$m = 91,770$\,g, \quad $\vec r_S = (0,0001;\ 0,0000;\ -6,642)$\,mm
+\begin{align*}
+\mathbf J^{(O)} &= \begin{pmatrix}129,036 & 40,990 & 0,001 \\ 40,990 & 1419,810 & 0,000 \\ 0,001 & 0,000 & 1422,901\end{pmatrix}&\mathbf J^{(S)} &= \begin{pmatrix}88,556 & 40,990 & 0,000 \\ 40,990 & 1379,331 & 0,000 \\ 0,000 & 0,000 & 1422,901\end{pmatrix} \\[6pt]
+\mathbf Q &= \begin{pmatrix}0,99950 & 0,03171 & 0,00000 \\ -0,03171 & 0,99950 & 0,00000 \\ 0,00000 & 0,00000 & 1,00000\end{pmatrix}&\mathbf Q^T\mathbf J^{(S)}\mathbf Q &= \begin{pmatrix}87,256 & 0,000 & 0,000 \\ 0,000 & 1380,632 & 0,000 \\ 0,000 & 0,000 & 1422,901\end{pmatrix}
+\end{align*}
+Kielwinkel:
+\[\tan 2\varphi = \frac{2\cdot 40,990}{88,556 - 1379,331} = -0,063513\quad\Rightarrow\quad\varphi = -1,8171^\circ = -0,031714\,\text{rad} = -1^\circ\,49'\,01''\]
+
+\needspace{18\baselineskip}
+\section*{$h_\text{Stahl} = 15$\,mm}
+$m = 93,026$\,g, \quad $\vec r_S = (0,0001;\ 0,0000;\ -6,491)$\,mm
+\begin{align*}
+\mathbf J^{(O)} &= \begin{pmatrix}129,822 & 44,308 & 0,001 \\ 44,308 & 1444,473 & 0,000 \\ 0,001 & 0,000 & 1447,839\end{pmatrix}&\mathbf J^{(S)} &= \begin{pmatrix}90,627 & 44,308 & 0,000 \\ 44,308 & 1405,278 & 0,000 \\ 0,000 & 0,000 & 1447,839\end{pmatrix} \\[6pt]
+\mathbf Q &= \begin{pmatrix}0,99943 & 0,03365 & 0,00000 \\ -0,03365 & 0,99943 & 0,00000 \\ 0,00000 & 0,00000 & 1,00000\end{pmatrix}&\mathbf Q^T\mathbf J^{(S)}\mathbf Q &= \begin{pmatrix}89,136 & 0,000 & 0,000 \\ 0,000 & 1406,770 & 0,000 \\ 0,000 & 0,000 & 1447,839\end{pmatrix}
+\end{align*}
+Kielwinkel:
+\[\tan 2\varphi = \frac{2\cdot 44,308}{90,627 - 1405,278} = -0,067406\quad\Rightarrow\quad\varphi = -1,9281^\circ = -0,033652\,\text{rad} = -1^\circ\,55'\,41''\]
+
+\needspace{18\baselineskip}
+\section*{$h_\text{Stahl} = 16$\,mm}
+$m = 94,283$\,g, \quad $\vec r_S = (0,0001;\ 0,0000;\ -6,331)$\,mm
+\begin{align*}
+\mathbf J^{(O)} &= \begin{pmatrix}130,734 & 47,625 & 0,001 \\ 47,625 & 1469,261 & 0,000 \\ 0,001 & 0,000 & 1472,777\end{pmatrix}&\mathbf J^{(S)} &= \begin{pmatrix}92,942 & 47,625 & 0,000 \\ 47,625 & 1431,469 & 0,000 \\ 0,000 & 0,000 & 1472,777\end{pmatrix} \\[6pt]
+\mathbf Q &= \begin{pmatrix}0,99937 & 0,03551 & 0,00000 \\ -0,03551 & 0,99937 & 0,00000 \\ 0,00000 & 0,00000 & 1,00000\end{pmatrix}&\mathbf Q^T\mathbf J^{(S)}\mathbf Q &= \begin{pmatrix}91,250 & 0,000 & 0,000 \\ 0,000 & 1433,161 & 0,000 \\ 0,000 & 0,000 & 1472,777\end{pmatrix}
+\end{align*}
+Kielwinkel:
+\[\tan 2\varphi = \frac{2\cdot 47,625}{92,942 - 1431,469} = -0,071161\quad\Rightarrow\quad\varphi = -2,0352^\circ = -0,035521\,\text{rad} = -2^\circ\,02'\,07''\]
+
+\needspace{18\baselineskip}
+\section*{$h_\text{Stahl} = 17$\,mm}
+$m = 95,540$\,g, \quad $\vec r_S = (0,0001;\ 0,0000;\ -6,162)$\,mm
+\begin{align*}
+\mathbf J^{(O)} &= \begin{pmatrix}131,797 & 50,943 & 0,001 \\ 50,943 & 1494,200 & 0,000 \\ 0,001 & 0,000 & 1497,715\end{pmatrix}&\mathbf J^{(S)} &= \begin{pmatrix}95,516 & 50,943 & 0,000 \\ 50,943 & 1457,919 & 0,000 \\ 0,000 & 0,000 & 1497,715\end{pmatrix} \\[6pt]
+\mathbf Q &= \begin{pmatrix}0,99930 & 0,03731 & 0,00000 \\ -0,03731 & 0,99930 & 0,00000 \\ 0,00000 & 0,00000 & 1,00000\end{pmatrix}&\mathbf Q^T\mathbf J^{(S)}\mathbf Q &= \begin{pmatrix}93,613 & 0,000 & 0,000 \\ 0,000 & 1459,821 & 0,000 \\ 0,000 & 0,000 & 1497,715\end{pmatrix}
+\end{align*}
+Kielwinkel:
+\[\tan 2\varphi = \frac{2\cdot 50,943}{95,516 - 1457,919} = -0,074784\quad\Rightarrow\quad\varphi = -2,1384^\circ = -0,037323\,\text{rad} = -2^\circ\,08'\,18''\]
+
+\needspace{18\baselineskip}
+\section*{$h_\text{Stahl} = 18$\,mm}
+$m = 96,796$\,g, \quad $\vec r_S = (0,0001;\ 0,0000;\ -5,985)$\,mm
+\begin{align*}
+\mathbf J^{(O)} &= \begin{pmatrix}133,036 & 54,260 & 0,001 \\ 54,260 & 1519,315 & 0,000 \\ 0,001 & 0,000 & 1522,653\end{pmatrix}&\mathbf J^{(S)} &= \begin{pmatrix}98,363 & 54,260 & 0,000 \\ 54,260 & 1484,642 & 0,000 \\ 0,000 & 0,000 & 1522,653\end{pmatrix} \\[6pt]
+\mathbf Q &= \begin{pmatrix}0,99924 & 0,03905 & 0,00000 \\ -0,03905 & 0,99924 & 0,00000 \\ 0,00000 & 0,00000 & 1,00000\end{pmatrix}&\mathbf Q^T\mathbf J^{(S)}\mathbf Q &= \begin{pmatrix}96,242 & 0,000 & 0,000 \\ 0,000 & 1486,763 & 0,000 \\ 0,000 & 0,000 & 1522,653\end{pmatrix}
+\end{align*}
+Kielwinkel:
+\[\tan 2\varphi = \frac{2\cdot 54,260}{98,363 - 1484,642} = -0,078282\quad\Rightarrow\quad\varphi = -2,2381^\circ = -0,039061\,\text{rad} = -2^\circ\,14'\,17''\]
+
+\needspace{18\baselineskip}
+\section*{$h_\text{Stahl} = 19$\,mm}
+$m = 98,053$\,g, \quad $\vec r_S = (0,0001;\ 0,0000;\ -5,799)$\,mm
+\begin{align*}
+\mathbf J^{(O)} &= \begin{pmatrix}134,476 & 57,578 & 0,001 \\ 57,578 & 1544,631 & 0,000 \\ 0,001 & 0,000 & 1547,591\end{pmatrix}&\mathbf J^{(S)} &= \begin{pmatrix}101,498 & 57,578 & 0,000 \\ 57,578 & 1511,653 & 0,000 \\ 0,000 & 0,000 & 1547,591\end{pmatrix} \\[6pt]
+\mathbf Q &= \begin{pmatrix}0,99917 & 0,04073 & 0,00000 \\ -0,04073 & 0,99917 & 0,00000 \\ 0,00000 & 0,00000 & 1,00000\end{pmatrix}&\mathbf Q^T\mathbf J^{(S)}\mathbf Q &= \begin{pmatrix}99,151 & 0,000 & 0,000 \\ 0,000 & 1514,000 & 0,000 \\ 0,000 & 0,000 & 1547,591\end{pmatrix}
+\end{align*}
+Kielwinkel:
+\[\tan 2\varphi = \frac{2\cdot 57,578}{101,498 - 1511,653} = -0,081662\quad\Rightarrow\quad\varphi = -2,3343^\circ = -0,040741\,\text{rad} = -2^\circ\,20'\,03''\]
+
+\needspace{18\baselineskip}
+\section*{$h_\text{Stahl} = 20$\,mm}
+$m = 99,310$\,g, \quad $\vec r_S = (0,0001;\ 0,0000;\ -5,606)$\,mm
+\begin{align*}
+\mathbf J^{(O)} &= \begin{pmatrix}136,142 & 60,896 & 0,001 \\ 60,896 & 1570,173 & 0,000 \\ 0,001 & 0,000 & 1572,529\end{pmatrix}&\mathbf J^{(S)} &= \begin{pmatrix}104,934 & 60,896 & 0,000 \\ 60,896 & 1538,965 & 0,000 \\ 0,000 & 0,000 & 1572,529\end{pmatrix} \\[6pt]
+\mathbf Q &= \begin{pmatrix}0,99910 & 0,04235 & 0,00000 \\ -0,04235 & 0,99910 & 0,00000 \\ 0,00000 & 0,00000 & 1,00000\end{pmatrix}&\mathbf Q^T\mathbf J^{(S)}\mathbf Q &= \begin{pmatrix}102,353 & 0,000 & 0,000 \\ 0,000 & 1541,546 & 0,000 \\ 0,000 & 0,000 & 1572,529\end{pmatrix}
+\end{align*}
+Kielwinkel:
+\[\tan 2\varphi = \frac{2\cdot 60,896}{104,934 - 1538,965} = -0,084929\quad\Rightarrow\quad\varphi = -2,4272^\circ = -0,042363\,\text{rad} = -2^\circ\,25'\,38''\]
+
+\end{document}

@@ -144,6 +144,16 @@ Richtung **−x** des Sensors, die Bauteilseite ist **+z**. Das ist in `imu_3d_v
 als `USB_RICHTUNG = "-x"` eingetragen und gilt für Viewer und Live-Ansicht. Nur nötig,
 falls einmal ein anderes Board benutzt wird.
 
+**Kopfüber-Einbau** (ab 19.11.2026): Der Sensor sitzt jetzt kopfüber, also mit der
+Bauteilseite nach unten und um die USB-Achse (x) um 180° gedreht. In `imu_stream.py` steht
+deshalb `KOPFUEBER = True`. Dadurch werden **y und z** von Beschleunigung und Gyro direkt
+beim Empfang umgedreht, x bleibt unverändert. Alle Programme, Aufnahmen und der Achsentest
+rechnen danach im Achsensystem des Steins, mit z nach oben. Flach liegend gilt also wie
+bisher `az` ≈ +9,8. Neue CSV-Dateien enthalten die Zeile `# einbau,kopfueber …`, und der
+Viewer zeichnet das Board dann mit der Bauteilseite nach unten. Ältere Aufnahmen ohne diese
+Zeile bleiben unverändert. Wenn der Sensor wieder normal liegt, `KOPFUEBER = False` setzen.
+Die Firmware auf dem Board ändert sich dafür nicht.
+
 ---
 
 ## 5. Messung aufnehmen: `ble_empfang.py`

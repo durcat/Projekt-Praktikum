@@ -1,0 +1,17 @@
+testmessung3_kiko_20mm_2 · Kiko · Eisenstab 20 mm · 2026-11-26 14:16
+M = 99,3 g · a = 13,89 mm · Kielwinkel -2,43° · Messrate 421,7 Hz
+I_1/I_2/I_3 = 102,4 / 1541,5 / 1572,5 g cm² · ρ_x = 339 mm · ρ_y = 19,5 mm
+
+Anstoß ohne Spin bei t₀ = 9,23 s,
+    Spin baut sich auf bis +10,61 rad/s bei t = 12,23 s
+Spinmodell Gl. (45):  K = +1,306 ± 0,4,  n₀ = +0,24 rad/s (aus der Energie)
+    1 − p = 0,91,  ε_rms = 0,992 (Gl. 54)
+Gl. (41) direkt (I₃ dn/dt gegen E₀):  K = +9,066
+Simulation Gl. (8a) ab t₀:  keine Umkehr,  ε_rms = 2,074 (Gl. 54, über 2,5 s)
+Moden (Modell / gemessen):  Kippen 6,83 / 6,38 Hz,  Rollen 2,16 / 2,14 Hz
+Wachstum der Rollschwingung:  γ = +2,368 1/s
+Modell-K bei kleiner Amplitude:  Kippen -0,5812,  Rollen +0,0580
+Rutschgrenze Gl. (22) mit μ = 0,30:  E_ms = 2,131 mJ,  nötige Reibung (99 % der Zeit nach t₀) bis 0,34
+
+Parameter Gl. (9): alpha = 9,041, beta = 1,534, gamma = 8,202, theta = 0,7125, phi = 0,04104, xi_grad = -2,427
+Trägheitstensor: Fusion-Tabelle

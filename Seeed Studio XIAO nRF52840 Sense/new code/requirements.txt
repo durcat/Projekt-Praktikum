@@ -1,0 +1,17 @@
+# Pakete für messen.py und auswerten.py (Mac und Windows).
+#
+# Die Startdateien (messen.command, auswerten.command, messen.bat, auswerten.bat)
+# prüfen beim Start, ob alles da ist, und installieren Fehlendes selbst in die
+# Umgebung "science". Von Hand ginge es so:
+#   Mac:     ~/venvs/science/bin/python -m pip install -r requirements.txt
+#   Windows: C:\venvs\science\Scripts\python -m pip install -r requirements.txt
+#
+# Der Code auf dem Board (Board/code.py) läuft unter CircuitPython und braucht davon
+# nichts, nur die Bibliothek adafruit_ble in CIRCUITPY/lib.
+
+numpy>=1.26
+scipy>=1.11
+pandas>=2.0
+matplotlib>=3.8
+bleak>=0.22
+prompt_toolkit>=3.0
