@@ -1,0 +1,63 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[ngerman]{babel}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{icomma}
+\usepackage{booktabs}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\title{Schwerpunkt des Wackelsteins\\[2pt]\large für $h_\text{Stahl} = 10 \dots 20$\,mm}
+\date{}
+\begin{document}
+\maketitle
+\vspace{-1.5em}
+Aus dem Fusion-Modell \texttt{wackelstein\_v6} ausgelesen. Gesamtkörper aus Wackelstein (PLA),
+zwei Stahlzylindern und Sensor+Akku. Ursprung in der Mitte der flachen Oberseite, $x$ entlang
+der Kielachse, $z$ nach oben. Der tiefste Punkt (Auflagepunkt) liegt bei $(0;\,0;\,-19{,}5)$\,mm.
+Die Zylinder stecken 10\,mm tief in der Bohrung und ragen um $h_\text{Stahl}-10$\,mm über die Oberseite hinaus.
+
+\[
+\vec r_S = \frac{\sum_i m_i\,\vec r_{S,i}}{\sum_i m_i},
+\qquad
+h_\text{Auflage} = z_S - z_\text{unten} = z_S + 19{,}5\,\text{mm}
+\]
+
+\section*{Gesamtschwerpunkt}
+\begin{center}\begin{tabular}{rrrrrrr}\toprule
+$h_\text{Stahl}$ / mm & $m$ / g & $x_S$ / mm & $y_S$ / mm & $z_S$ / mm & $h_\text{Auflage}$ / mm & $-z_S$ / mm \\ \midrule
+$10$ & $86,743$ & $0,0001$ & $0,0000$ & $-7,142$ & $12,358$ & $7,142$ \\
+$11$ & $88,000$ & $0,0001$ & $0,0000$ & $-7,033$ & $12,467$ & $7,033$ \\
+$12$ & $89,257$ & $0,0001$ & $0,0000$ & $-6,913$ & $12,587$ & $6,913$ \\
+$13$ & $90,513$ & $0,0001$ & $0,0000$ & $-6,782$ & $12,718$ & $6,782$ \\
+$14$ & $91,770$ & $0,0001$ & $0,0000$ & $-6,642$ & $12,858$ & $6,642$ \\
+$15$ & $93,026$ & $0,0001$ & $0,0000$ & $-6,491$ & $13,009$ & $6,491$ \\
+$16$ & $94,283$ & $0,0001$ & $0,0000$ & $-6,331$ & $13,169$ & $6,331$ \\
+$17$ & $95,540$ & $0,0001$ & $0,0000$ & $-6,162$ & $13,338$ & $6,162$ \\
+$18$ & $96,796$ & $0,0001$ & $0,0000$ & $-5,985$ & $13,515$ & $5,985$ \\
+$19$ & $98,053$ & $0,0001$ & $0,0000$ & $-5,799$ & $13,701$ & $5,799$ \\
+$20$ & $99,310$ & $0,0001$ & $0,0000$ & $-5,606$ & $13,894$ & $5,606$ \\
+\bottomrule\end{tabular}\end{center}
+$h_\text{Auflage}$: Höhe des Schwerpunkts über dem Auflagepunkt. $-z_S$: Abstand unter der flachen Oberseite.
+$x_S$ und $y_S$ sind wegen der $180^\circ$-Symmetrie um $z$ praktisch null (Rest aus der Rechnung in Fusion).
+
+\section*{Schwerpunkte der einzelnen Körper ($z$ in mm)}
+\begin{center}\begin{tabular}{rrrrrr}\toprule
+$h_\text{Stahl}$ / mm & Wackelstein & Zylinder 1 & Zylinder 2 & Sensor+Akku & $m_\text{Zylinder}$ / g \\ \midrule
+$10$ & $-7,429$ & $-5,000$ & $-5,000$ & $-8,100$ & $6,283$ \\
+$11$ & $-7,429$ & $-4,500$ & $-4,500$ & $-8,100$ & $6,912$ \\
+$12$ & $-7,429$ & $-4,000$ & $-4,000$ & $-8,100$ & $7,540$ \\
+$13$ & $-7,429$ & $-3,500$ & $-3,500$ & $-8,100$ & $8,168$ \\
+$14$ & $-7,429$ & $-3,000$ & $-3,000$ & $-8,100$ & $8,796$ \\
+$15$ & $-7,429$ & $-2,500$ & $-2,500$ & $-8,100$ & $9,425$ \\
+$16$ & $-7,429$ & $-2,000$ & $-2,000$ & $-8,100$ & $10,053$ \\
+$17$ & $-7,429$ & $-1,500$ & $-1,500$ & $-8,100$ & $10,681$ \\
+$18$ & $-7,429$ & $-1,000$ & $-1,000$ & $-8,100$ & $11,310$ \\
+$19$ & $-7,429$ & $-0,500$ & $-0,500$ & $-8,100$ & $11,938$ \\
+$20$ & $-7,429$ & $0,000$ & $0,000$ & $-8,100$ & $12,566$ \\
+\bottomrule\end{tabular}\end{center}
+$x$ und $y$ der Einzelkörper bleiben gleich: Wackelstein und Sensor+Akku bei $(0;\,0)$,
+Zylinder 1 bei $(44;\,-6)$\,mm, Zylinder 2 bei $(-44;\,6)$\,mm.
+\end{document}
