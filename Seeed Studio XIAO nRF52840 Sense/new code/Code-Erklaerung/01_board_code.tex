@@ -1,0 +1,1270 @@
+% Kompilieren mit LuaLaTeX (zweimal, wegen der Code-Hervorhebung durch minted):
+%   lualatex DATEI.tex && lualatex DATEI.tex
+\documentclass[11pt,a4paper,parskip=half-,headings=normal]{scrartcl}
+\usepackage[a4paper,left=2.2cm,right=2.2cm,top=2.4cm,bottom=2.5cm,headsep=0.6cm]{geometry}
+\usepackage{fontspec}
+\setmonofont{DejaVu Sans Mono}[Scale=0.84]
+\usepackage[ngerman]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage[most,minted]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{longtable,booktabs,array,multirow}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,shapes.misc,arrows.meta,positioning,calc,fit,backgrounds,decorations.pathreplacing}
+\usepackage[locale=DE]{siunitx}
+\usepackage{scrlayer-scrpage}
+\usepackage[colorlinks=true,linkcolor=tinte,urlcolor=akzent]{hyperref}
+
+% Farben
+\definecolor{tinte}{HTML}{1F2A44}
+\definecolor{akzent}{HTML}{2A78D6}
+\definecolor{gruen}{HTML}{1B8A5A}
+\definecolor{orange}{HTML}{D9822B}
+\definecolor{lila}{HTML}{6250D6}
+\definecolor{rot}{HTML}{C8362F}
+\definecolor{codehg}{HTML}{F8F8F6}
+\definecolor{hlgelb}{HTML}{FFF1A8}
+\definecolor{inline}{HTML}{0B4F8A}
+
+% Überschriften und Kopfzeile
+\addtokomafont{disposition}{\color{tinte}}
+\setkomafont{pageheadfoot}{\normalfont\sffamily\small\color{tinte!70}}
+\pagestyle{scrheadings}
+\clearpairofpagestyles
+\cfoot*{\pagemark}
+
+% Code-Block mit den Zeilennummern der Originaldatei.
+% #1 erste Zeilennummer, #2 hervorgehobene Zeilen, #3 Titel
+\renewcommand{\theFancyVerbLine}{\sffamily\tiny\color{tinte!55}\arabic{FancyVerbLine}}
+\newtcblisting{code}[3]{enhanced,breakable,listing only,
+  colback=codehg,colframe=tinte!75,boxrule=0.5pt,arc=1.2mm,
+  left=8.5mm,right=1.5mm,top=0.8mm,bottom=0.8mm,
+  title={#3},fonttitle=\sffamily\footnotesize,coltitle=white,colbacktitle=tinte!85,
+  toptitle=0.4mm,bottomtitle=0.4mm,
+  before skip=6pt,after skip=6pt,
+  minted language=python,minted style=friendly,
+  minted options={firstnumber=#1,linenos,numbersep=6pt,breaklines,breakanywhere=false,
+    highlightlines={#2},highlightcolor=hlgelb,fontsize=\footnotesize,tabsize=4}}
+
+% Inline-Code: \Verb{...}
+\fvinlineset{formatcom=\leavevmode\color{inline},breaklines=true,breakanywhere=true}
+
+% Zeile-für-Zeile-Erklärung
+\newenvironment{zeilen}{\begin{description}[leftmargin=2.25cm,labelwidth=2.05cm,labelsep=0.2cm,
+  align=left,itemsep=3pt,parsep=2pt,topsep=4pt,font=\normalfont]}{\end{description}}
+\newcommand{\Z}[1]{\item[{\colorbox{akzent!12}{\strut\sffamily\footnotesize\color{akzent!60!black}Z.\,#1}}]}
+
+% Kästen
+\newcommand{\kastenstil}[1]{enhanced,breakable,colback=#1!5,colframe=#1!75!black,boxrule=0.6pt,
+  arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt}
+\newtcolorbox{vorab}[1][Vorher klären]{enhanced,breakable,colback=akzent!5,colframe=akzent!75!black,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{warum}[1][Warum so?]{enhanced,breakable,colback=gruen!5,colframe=gruen!75!black,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{achtung}[1][Achtung]{enhanced,breakable,colback=orange!6,colframe=orange!85!black,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{beispiel}[1][Zum Nachrechnen]{enhanced,breakable,colback=tinte!3,colframe=tinte!55,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{physik}[1][Physik dahinter]{enhanced,breakable,colback=lila!5,colframe=lila!75!black,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{kurz}[1][Kurz gesagt]{enhanced,breakable,colback=tinte!6,colframe=tinte!85,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+
+% Tabellen: Glossar (2 Spalten) und Variablen (3 Spalten), beide seitenübergreifend
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newenvironment{glossar}[1][Begriff]{\small\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}%
+  \begin{longtable}{@{}>{\raggedright\arraybackslash\sffamily\bfseries}p{3.4cm}L{12.75cm}@{}}
+  \toprule #1 & Bedeutung\\\midrule\endhead\bottomrule\endfoot}{\end{longtable}}
+\newenvironment{variablen}{\small\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}%
+  \begin{longtable}{@{}L{3.7cm}L{3.0cm}L{9.0cm}@{}}
+  \toprule \sffamily\bfseries Name & \sffamily\bfseries Typ & \sffamily\bfseries Inhalt und Bedeutung\\\midrule\endhead
+  \bottomrule\endfoot}{\end{longtable}}
+\newenvironment{tabelle}[2]{\small\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}%
+  \begin{longtable}{@{}#1@{}}\toprule #2\\\midrule\endhead\bottomrule\endfoot}{\end{longtable}}
+
+% Flussdiagramme
+\tikzset{
+  fc/.style={font=\sffamily\scriptsize,align=center},
+  start/.style={fc,rounded rectangle,draw=tinte,fill=gruen!18,minimum height=6.5mm,inner xsep=7pt,line width=0.6pt},
+  ende/.style={fc,rounded rectangle,draw=rot,fill=rot!12,minimum height=6.5mm,inner xsep=7pt,line width=0.6pt},
+  schritt/.style={fc,rectangle,rounded corners=1.2pt,draw=tinte,fill=akzent!9,minimum height=6.5mm,
+    text width=#1,inner sep=3pt,line width=0.6pt},
+  schritt/.default=4.6cm,
+  frage/.style={fc,diamond,aspect=3.3,draw=tinte,fill=orange!16,inner sep=0.5pt,text width=#1,line width=0.6pt},
+  frage/.default=2.5cm,
+  daten/.style={fc,trapezium,trapezium stretches body,trapezium left angle=72,trapezium right angle=108,
+    draw=tinte,fill=lila!12,minimum height=6.5mm,text width=#1,inner sep=2pt,line width=0.6pt},
+  daten/.default=4.0cm,
+  neben/.style={fc,rectangle,rounded corners=1.2pt,draw=tinte!70,fill=tinte!4,minimum height=6mm,
+    text width=#1,inner sep=3pt,line width=0.5pt},
+  neben/.default=3.4cm,
+  pfeil/.style={-{Stealth[length=2.2mm,width=1.6mm]},line width=0.7pt,draw=tinte!85},
+  linie/.style={line width=0.7pt,draw=tinte!85},
+  gestrichelt/.style={-{Stealth[length=2.2mm,width=1.6mm]},line width=0.7pt,draw=tinte!60,dashed},
+  ja/.style={font=\sffamily\tiny\bfseries,text=gruen!70!black,fill=white,inner sep=1pt},
+  nein/.style={font=\sffamily\tiny\bfseries,text=rot!80!black,fill=white,inner sep=1pt},
+  zeile/.style={font=\sffamily\tiny,text=tinte!60},
+}
+% Bitfeld eines Registers: \register{Name}{Adresse}{Bitnamen 7..0}{Bitwerte 7..0}
+\newcommand{\register}[4]{%
+  \begin{tikzpicture}[x=1.62cm,y=1cm]
+    \node[anchor=east,font=\sffamily\footnotesize\bfseries,text=tinte,align=right] at (-0.1,0.35) {#1\\[-1pt]\mdseries\scriptsize #2};
+    \foreach \name [count=\i from 0] in {#3} {
+      \node[font=\sffamily\tiny,text=tinte!70,align=center] at (\i+0.5,0.95) {\name};
+      \node[font=\sffamily\tiny,text=tinte!45] at (\i+0.5,1.3) {\pgfmathparse{int(7-\i)}Bit \pgfmathresult};
+    }
+    \foreach \wert [count=\i from 0] in {#4} {
+      \draw[tinte!70,fill=akzent!6] (\i,0) rectangle (\i+1,0.7);
+      \node[font=\ttfamily\small] at (\i+0.5,0.35) {\wert};
+    }
+  \end{tikzpicture}}
+
+\ohead{\texttt{Board/code.py} erklärt}
+\ihead{Wackelstein}
+
+\begin{document}
+
+\begin{titlepage}
+\vspace*{2cm}
+{\sffamily\color{tinte}
+{\Huge\bfseries Board/code.py\par}
+\vspace{4mm}
+{\Large Die Firmware des Wackelsteins -- Zeile für Zeile erklärt\par}
+\vspace{8mm}
+{\normalsize CircuitPython auf dem Seeed Studio XIAO nRF52840 Sense\\
+Stand des Codes: 26.11.2026 (\texttt{VERSION = "wackelstein-1"}), 332 Zeilen\par}
+}
+\vspace{1.2cm}
+
+\begin{kurz}[Was dieses Programm macht, in fünf Sätzen]
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+  \item Es läuft auf dem kleinen Board im Stein und startet automatisch, sobald das Board Strom hat.
+  \item Es schaltet den Bewegungssensor (IMU) ein, der 416-mal pro Sekunde Drehrate und Beschleunigung in drei Achsen misst und die Werte in seinem eigenen Zwischenspeicher (FIFO) sammelt.
+  \item Es macht sich per Bluetooth sichtbar und wartet, bis sich der Mac (\texttt{messen.py}) verbindet.
+  \item Auf den Befehl \texttt{START} holt es den FIFO laufend ab, packt die Rohzahlen in Pakete und schickt sie per Bluetooth an den Mac, bis \texttt{STOP} kommt.
+  \item Es rechnet nichts um und speichert nichts. Umrechnen, Zusammensetzen und Speichern macht der Mac.
+\end{enumerate}
+\end{kurz}
+
+\begin{vorab}[So ist dieses Dokument aufgebaut]
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+  \item \textbf{Abschnitt 1--2} klären vorab alle Begriffe, Typen und Bibliotheken, die im Code vorkommen. Wer dort alles kennt, versteht danach jede Zeile.
+  \item \textbf{Abschnitt 3} zeigt den Aufbau der Datei, die Registerbelegung des Sensors, das Paketformat und das Flussdiagramm.
+  \item \textbf{Abschnitt 4} geht den Code Schnipsel für Schnipsel durch. Die Zeilennummern links im Code sind die echten Nummern aus \texttt{Board/code.py}. \colorbox{hlgelb}{Gelb} hinterlegt sind die Zeilen, auf die es im Schnipsel besonders ankommt.
+  \item Unter jedem Schnipsel steht die Erklärung, sortiert nach Zeilen: \colorbox{akzent!12}{\sffamily\footnotesize\color{akzent!60!black}Z.\,93} heißt Zeile 93.
+  \item Farbige Kästen: \textcolor{akzent!75!black}{\textbf{blau}} = vorher klären, \textcolor{gruen!75!black}{\textbf{grün}} = warum so, \textcolor{orange!85!black}{\textbf{orange}} = Achtung, \textcolor{tinte!70}{\textbf{grau}} = Beispiel zum Nachrechnen, \textcolor{lila!75!black}{\textbf{lila}} = Physik.
+  \item \textbf{Abschnitt 5} ist ein Spickzettel mit allen Funktionen und globalen Variablen.
+\end{itemize}
+\end{vorab}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+% ------------------------------------------------------------------
+\section{Worum es geht}
+
+\subsection{Wo das Programm läuft und was es verbindet}
+
+\begin{center}
+\begin{tikzpicture}[node distance=9mm]
+  \node[schritt=3.0cm,fill=lila!10] (imu) {\textbf{IMU LSM6DS3TR-C}\\Gyroskop + Beschleunigung\\FIFO 4\,KB};
+  \node[schritt=3.4cm,right=14mm of imu] (mcu) {\textbf{nRF52840}\\Prozessor des Boards\\führt \texttt{code.py} aus};
+  \node[schritt=2.8cm,right=14mm of mcu,fill=gruen!12] (mac) {\textbf{Mac}\\\texttt{messen.py}};
+  \draw[pfeil,<->] (imu) -- node[above,fc]{I²C} node[below,fc]{400\,kHz} (mcu);
+  \draw[pfeil,<->] (mcu) -- node[above,fc]{Bluetooth LE} node[below,fc]{Pakete} (mac);
+  \node[neben=3.0cm,below=8mm of mcu] (akku) {LiPo-Akku\\über Spannungsteiler am ADC};
+  \draw[pfeil] (akku) -- (mcu);
+\end{tikzpicture}
+\end{center}
+
+\begin{itemize}[itemsep=1pt]
+  \item \textbf{Auf dem Board} läuft \emph{CircuitPython}, eine abgespeckte Python-Version für Mikrocontroller. Beim Einschalten führt CircuitPython automatisch die Datei \texttt{code.py} aus, die auf dem Laufwerk \texttt{CIRCUITPY} des Boards liegt. Deshalb heißt die Datei genau so.
+  \item \textbf{Der Sensor} (IMU) ist ein eigener Chip auf dem Board. Er misst selbstständig im festen Takt und legt die Werte in seinem FIFO ab. Der Prozessor spricht mit ihm über den I²C-Bus.
+  \item \textbf{Der Mac} verbindet sich per Bluetooth Low Energy, schickt Textbefehle (\texttt{START}, \texttt{STOP}, \texttt{AKKU}) und bekommt Datenpakete und Textpakete zurück.
+\end{itemize}
+
+\subsection{Was hineingeht und was herauskommt}
+
+\begin{tabelle}{L{3.2cm}L{12.9cm}}{\sffamily\bfseries Richtung & \sffamily\bfseries Inhalt}
+Eingang vom Mac & Text \texttt{START}, \texttt{STOP} oder \texttt{AKKU} (beliebige Groß-/Kleinschreibung, Leerzeichen am Rand egal). \\
+Eingang vom Sensor & Rohwerte: je Messpunkt sechs ganze Zahlen \texttt{gx gy gz ax ay az} (je 16 Bit), dazu Füllstand und Position im FIFO. \\
+Eingang vom Akku & Spannung am Analogeingang, Ladeanzeige (Pin \texttt{CHARGE\_STATUS}). \\
+Ausgang zum Mac & Datenpakete \texttt{'D'} mit Kopf und Messpunkten, Textpakete \texttt{'T'} mit \texttt{start,...}, \texttt{stop,...}, \texttt{akku,...}, \texttt{luecke,...}, \texttt{fehler,...}. \\
+Speicher & nichts. Das Board speichert keine Messung (siehe Kommentar Z.\,9--13). \\
+\end{tabelle}
+
+% ------------------------------------------------------------------
+\section{Vorher klären: Begriffe, Typen, Bibliotheken}
+
+\subsection{Hardware}
+
+\begin{glossar}
+Mikrocontroller & Ein kleiner Computer auf einem Chip: Prozessor, Arbeitsspeicher (RAM) und Flash-Speicher in einem. Hier der \textbf{nRF52840} von Nordic Semiconductor, ein Mikrocontroller mit eingebautem Bluetooth-Funk. \\
+XIAO nRF52840 Sense & Das Board von Seeed Studio: Mikrocontroller nRF52840, dazu eine IMU (LSM6DS3TR-C), ein Mikrofon, ein Ladechip für einen LiPo-Akku und ein USB-C-Anschluss. „Sense“ heißt: mit Sensoren. \\
+CircuitPython & Python-Variante von Adafruit für Mikrocontroller. Das Board erscheint am Rechner als USB-Laufwerk \texttt{CIRCUITPY}. Darauf liegen \texttt{code.py} (wird beim Start ausgeführt) und der Ordner \texttt{lib/} mit Bibliotheken (hier \texttt{adafruit\_ble}). Viele Module aus normalem Python fehlen, dafür gibt es Module für Pins und Busse (\Verb{board}, \Verb{busio}, \Verb{digitalio}, \Verb{analogio}). \\
+IMU & \emph{Inertial Measurement Unit}, Trägheitssensor. Enthält hier ein \textbf{Gyroskop} (misst die Drehrate um drei Achsen, in °/s) und einen \textbf{Beschleunigungssensor} (misst die Beschleunigung in drei Achsen, in $g$, inklusive Erdbeschleunigung). Der Chip heißt \textbf{LSM6DS3TR-C} (Hersteller STMicroelectronics). \\
+Drehrate & Wie schnell sich etwas dreht, Winkel pro Zeit: °/s (dps, \emph{degrees per second}) oder rad/s. $\SI{360}{\degree/s} = 2\pi\,\si{rad/s}$. \\
+Abtastrate, ODR & Wie oft pro Sekunde gemessen wird. Beim Sensor heißt das \emph{ODR} (\emph{output data rate}). Hier \SI{416}{Hz}: alle \SI{2.4}{ms} ein Messpunkt. \\
+Messbereich & Größter Wert, den der Sensor noch darstellen kann, z.\,B. $\pm 16\,g$ oder $\pm\SI{2000}{\degree/s}$. Größerer Bereich heißt gröbere Auflösung, weil immer 16 Bit zur Verfügung stehen. \\
+Rohwert, LSB & Die ganze Zahl, die der Sensor ausgibt. \emph{LSB} (\emph{least significant bit}) ist der Wert einer Stufe. Bei $\pm 16\,g$ ist 1 LSB = \SI{0.488}{mg}, bei $\pm\SI{2000}{\degree/s}$ ist 1 LSB = \SI{70}{m\degree/s}. Umgerechnet wird erst auf dem Mac. \\
+Register & Eine Speicherstelle im Sensor mit einer Adresse (eine Zahl wie \texttt{0x10}). Durch Schreiben in Register stellt man den Sensor ein, durch Lesen holt man Werte ab. Ein Register ist 1 Byte (8 Bit) groß, einzelne Bits oder Bitgruppen haben eigene Bedeutungen (siehe Abschnitt~\ref{sec:register}). \\
+FIFO & \emph{First In, First Out}: ein Zwischenspeicher, aus dem die Werte in derselben Reihenfolge herauskommen, in der sie hineingekommen sind (wie eine Warteschlange). Der FIFO der IMU fasst \SI{4}{KB} = 2048 \emph{Wörter} zu je 16 Bit. Ein Messpunkt sind 6 Wörter, also passen 341 Messpunkte hinein, bei \SI{416}{Hz} rund \SI{0.8}{s}. \\
+Wort & Hier: ein 16-Bit-Wert (2 Byte), z.\,B. \texttt{gx}. Der FIFO zählt in Wörtern, nicht in Messpunkten. \\
+FIFO-Muster & Der FIFO legt die Wörter immer im selben Muster ab: \texttt{gx gy gz ax ay az gx gy gz ...} Das Register \texttt{FIFO\_PATTERN} sagt, an welcher Stelle (0 bis 5) dieses Musters das \emph{nächste} gelesene Wort steht. 0 heißt: als Nächstes kommt \texttt{gx}, also der Anfang eines Messpunkts. \\
+I²C & \emph{Inter-Integrated Circuit}, ein Bus mit zwei Leitungen: \textbf{SDA} (Daten) und \textbf{SCL} (Takt). Ein Gerät (hier der nRF52840) ist der Chef, die anderen werden über eine 7-Bit-\textbf{Adresse} angesprochen (die IMU hat \texttt{0x6A}). Ein Lesezugriff läuft so: Adresse + Registernummer schreiben, dann Bytes lesen. \SI{400}{kHz} ist der „Fast Mode“. \\
+Bus sperren & In CircuitPython muss man den I²C-Bus vor jeder Benutzung sperren (\Verb{try_lock()}), damit sich mehrere Programmteile nicht in die Quere kommen. Hier wird er einmal gesperrt und nie wieder freigegeben. \\
+Pin, GPIO & Ein Anschluss des Mikrocontrollers. Als \textbf{Ausgang} kann er eine Spannung liefern (High = \SI{3.3}{V}, Low = \SI{0}{V}), als \textbf{Eingang} kann er lesen, ob High oder Low anliegt. \\
+Pull-up & Ein eingebauter Widerstand, der einen Eingang auf High zieht, solange nichts anderes ihn auf Low zieht. Damit ist der Eingang nie „offen“ und liest keinen Zufallswert. \\
+ADC & \emph{Analog-Digital-Wandler}: misst eine Spannung und gibt eine Zahl aus. In CircuitPython liefert \Verb{AnalogIn.value} immer eine Zahl von 0 bis 65535 (16 Bit), 65535 entspricht der Referenzspannung (rund \SI{3.3}{V}). \\
+Spannungsteiler & Zwei Widerstände in Reihe. Am Mittelpunkt liegt ein fester Bruchteil der Gesamtspannung. Auf dem XIAO: \SI{1}{M\ohm} und \SI{510}{k\ohm}, also kommt am ADC $\frac{510}{1510}$ der Akkuspannung an. Rückwärts: $U_\text{Akku} = U_\text{ADC}\cdot\frac{1510}{510}$. \\
+LiPo-Akku & Lithium-Polymer-Akku, voll etwa \SI{4.2}{V}, leer etwa \SI{3.3}{V}. Beim Senden zieht der Funk kurz viel Strom, dann sinkt die gemessene Spannung kurz ab. \\
+\end{glossar}
+
+\subsection{Bluetooth Low Energy (BLE)}
+
+\begin{glossar}
+BLE & \emph{Bluetooth Low Energy}, die stromsparende Bluetooth-Variante. Daten fließen in kleinen Nachrichten in festen Zeitabständen. \\
+Peripheral / Central & Das Board ist das \textbf{Peripheral} (es bietet Daten an und wirbt), der Mac ist das \textbf{Central} (er sucht und verbindet sich). \\
+Advertising, Werbung & Solange keine Verbindung besteht, sendet das Board regelmäßig kurze Werbe-Nachrichten: „Ich bin da und biete diesen Dienst an.“ Der Mac findet es daran. Im Code heißt das Objekt \Verb{werbung}. \\
+GATT & \emph{Generic Attribute Profile}: die Ordnung, nach der ein BLE-Gerät seine Daten anbietet. Oben stehen \textbf{Services} (Dienste), in jedem Dienst stehen \textbf{Characteristics} (Kanäle). \\
+Service, Dienst & Eine Gruppe von Characteristics mit einer gemeinsamen UUID. Hier gibt es genau einen: \Verb{WackelsteinDienst}. \\
+Characteristic, Kanal & Ein einzelner Datenkanal innerhalb eines Dienstes, mit eigener UUID und Eigenschaften (lesen, schreiben, benachrichtigen). Hier gibt es genau einen: \Verb{Kanal}, für beide Richtungen. \\
+UUID & \emph{Universally Unique Identifier}, eine 128-Bit-Kennung, geschrieben als 32 Hexziffern in der Form \texttt{8-4-4-4-12}. Standard-Dienste haben kurze UUIDs, eigene Dienste brauchen eine selbst gewählte lange UUID (\emph{Vendor UUID}). Board und Mac müssen dieselben UUIDs kennen. \\
+Notify & Eigenschaft einer Characteristic: Das Board darf von sich aus Daten an den Mac schicken, ohne dass der Mac jedes Mal fragt. So kommen die Messdaten zum Mac. \\
+Write without response & Eigenschaft einer Characteristic: Der Mac darf hineinschreiben, ohne auf eine Bestätigung zu warten. So kommen die Befehle zum Board. \\
+MTU, Paketgröße & \emph{Maximum Transmission Unit}: wie groß eine Nachricht höchstens sein darf. Board und Mac handeln sie beim Verbinden aus. Beim Mac sind es meist 185 Byte, davon bleiben 182 Byte Nutzdaten pro Nachricht (\Verb{outgoing_packet_length}). \\
+Verbindungsintervall & Abstand der Zeitpunkte, zu denen Board und Mac Nachrichten austauschen. Dazwischen schläft der Funk. Kurz (\SI{15}{ms}) heißt mehr Durchsatz und mehr Strom, lang (\SI{100}{ms}) heißt weniger Strom. Das Board darf nur einen Wunsch äußern, der Mac entscheidet. \\
+PacketBuffer & Ein Objekt aus dem CircuitPython-Modul \Verb{_bleio}. Es macht aus einer Characteristic einen Kanal, in den man ganze Pakete schreibt (\Verb{write}) und aus dem man ganze Pakete liest (\Verb{readinto}). Jedes \Verb{write} wird eine Nachricht in voller Größe. \\
+\end{glossar}
+
+\subsection{Bits, Bytes und Zahlenformate}
+
+\begin{glossar}[Begriff / Zeichen]
+Bit, Byte & Ein Bit ist 0 oder 1. Ein Byte sind 8 Bit, also Zahlen von 0 bis 255. \\
+\Verb{0x6A} & Hexadezimalzahl (Basis 16, Ziffern 0--9 und A--F). \texttt{0x6A} $= 6\cdot16 + 10 = 106$. Zwei Hexziffern sind genau ein Byte. \\
+\Verb{0b0110} & Binärzahl (Basis 2). \texttt{0b0110} $= 6$. Praktisch, wenn es auf einzelne Bits ankommt. \\
+\Verb{a << 4} & Bitverschiebung nach links um 4 Stellen, das heißt mal $2^4 = 16$. \texttt{0b0110 << 4} $=$ \texttt{0b01100000}. So schiebt man eine Bitgruppe an ihre Stelle im Register. \\
+\Verb{a | b} & Bitweises ODER: Ein Bit im Ergebnis ist 1, wenn es in \texttt{a} \emph{oder} in \texttt{b} 1 ist. So setzt man mehrere Bitgruppen zu einem Byte zusammen. Bei Konstanten wie \Verb{Characteristic.NOTIFY | Characteristic.WRITE_NO_RESPONSE} kombiniert es zwei Eigenschaften. \\
+\Verb{a & b} & Bitweises UND: Ein Bit im Ergebnis ist 1, wenn es in beiden 1 ist. Mit einer \emph{Maske} wie \texttt{0x07} $=$ \texttt{0b00000111} behält man nur die unteren 3 Bits. \\
+Rangfolge & In Python bindet \Verb{<<} stärker als \Verb{&}, und \Verb{&} stärker als \Verb{|}. \Verb{a << 4 | b << 2} ist also \Verb{(a << 4) | (b << 2)}. \\
+little-endian & Reihenfolge der Bytes einer mehrbytigen Zahl: das niederwertige Byte zuerst. Die Zahl \texttt{0x1234} steht als \texttt{34 12} im Speicher. Die IMU liefert so, und die Pakete sind so gepackt. \\
+int16 & Ganze Zahl mit Vorzeichen in 16 Bit (2 Byte), von $-32768$ bis $32767$, gespeichert im \emph{Zweierkomplement}. So liegen die Rohwerte im FIFO. \\
+uint8, uint16, uint32 & Ganze Zahl ohne Vorzeichen in 8, 16 oder 32 Bit: 0 bis 255, 0 bis 65535, 0 bis 4\,294\,967\,295. \\
+\Verb{struct}-Format & Eine Zeichenkette, die beschreibt, wie Zahlen zu Bytes werden: \Verb{<} = little-endian ohne Füllbytes, \Verb{B} = uint8 (1 Byte), \Verb{H} = uint16 (2 Byte), \Verb{I} = uint32 (4 Byte). \Verb{"<BBIIH"} sind also $1+1+4+4+2 = 12$ Byte. \\
+ASCII & Zuordnung von Zeichen zu Zahlen: \texttt{'D'} $=$ \texttt{0x44} $= 68$, \texttt{'T'} $=$ \texttt{0x54} $= 84$. Daran erkennt der Mac, ob ein Daten- oder ein Textpaket kommt. \\
+UTF-8 & Die übliche Kodierung von Text in Bytes. Normale Buchstaben brauchen 1 Byte, Umlaute 2 Byte. \Verb{text.encode()} macht aus Text Bytes, \Verb{.decode()} umgekehrt. \\
+ns, µs, ms & Nano-, Mikro-, Millisekunde: $10^{-9}$, $10^{-6}$, $10^{-3}$\,s. \texttt{10000000000} ns sind 10\,s, \texttt{250000000} ns sind 0,25\,s, \texttt{100000000} ns sind 0,1\,s. \\
+\end{glossar}
+
+\subsection{Python-Bausteine und Datentypen}
+
+\begin{glossar}[Baustein]
+\Verb{# ...} & Kommentar. Alles ab \texttt{\#} bis zum Zeilenende ignoriert Python. \\
+\Verb{import x} & Lädt ein Modul. Danach erreicht man seinen Inhalt mit \Verb{x.name}, z.\,B. \Verb{time.sleep}. \\
+\Verb{from x import y} & Lädt nur \texttt{y} aus dem Modul \texttt{x}, danach heißt es direkt \texttt{y}. \\
+GROSSBUCHSTABEN & Namen wie \Verb{ABTASTRATE} sind Konstanten: Werte, die sich im Programm nicht ändern. Python erzwingt das nicht, es ist eine Vereinbarung. \\
+\Verb{int} & Ganze Zahl, z.\,B. \texttt{416}. In CircuitPython auf dem nRF52840 dürfen sie beliebig groß werden (wichtig für Nanosekunden-Zeiten). \\
+\Verb{float} & Kommazahl, z.\,B. \texttt{0.1}. \\
+\Verb{bool} & Wahrheitswert \Verb{True} oder \Verb{False}. \\
+\Verb{str} & Text, z.\,B. \Verb{"START"}. Unveränderlich. \\
+\Verb{bytes} & Eine unveränderliche Folge von Bytes (Zahlen 0--255). \Verb{bytes((0x0F,))} ist ein Byte mit dem Wert \texttt{0x0F}. \\
+\Verb{bytearray} & Wie \Verb{bytes}, aber veränderbar. \Verb{bytearray(512)} sind 512 Byte, alle 0. Wird als Puffer benutzt, in den Daten hineingelesen werden. \\
+\Verb{memoryview} & Ein „Fenster“ auf einen vorhandenen Puffer. \Verb{memoryview(paket)[:ende]} zeigt die ersten \texttt{ende} Bytes, \emph{ohne sie zu kopieren}. Ein normales \Verb{paket[:ende]} würde eine Kopie anlegen. \\
+\Verb{tuple} & Unveränderliche Folge, z.\,B. \Verb{(register, wert)}. Ein Tupel mit einem Element braucht ein Komma: \Verb{(WHO_AM_I,)}. Funktionen geben mehrere Werte als Tupel zurück: \Verb{return werte, muster}. \\
+\Verb{list} & Veränderbare Folge, z.\,B. \Verb{werte = []}, dann \Verb{werte.append(x)}. \\
+\Verb{dict} & Zuordnung Schlüssel $\to$ Wert, z.\,B. \Verb{RATE_BITS = {416: 0b0110, ...}}. \Verb{RATE_BITS[416]} liefert \Verb{0b0110}. \\
+\Verb{None} & „Kein Wert“. Kommt in dieser Datei nicht direkt vor. \\
+\Verb{def f(a, b):} & Definiert eine Funktion. Der eingerückte Block darunter ist ihr Körper. \Verb{return} gibt einen Wert zurück. \\
+Docstring & Ein Text in dreifachen Anführungszeichen direkt unter \Verb{def} oder \Verb{class}. Er beschreibt die Funktion und wird nicht ausgeführt. \\
+\Verb{class A(B):} & Definiert eine Klasse \texttt{A}, die alles von \texttt{B} erbt (Vererbung). \\
+\Verb{__init__} & Wird beim Anlegen eines Objekts automatisch aufgerufen (Konstruktor). \\
+\Verb{self} & Das Objekt selbst, als erstes Argument jeder Methode. \\
+\Verb{super()} & Zugriff auf die Elternklasse, z.\,B. \Verb{super().__init__(...)} ruft deren Konstruktor. \\
+\Verb{while bed:} & Schleife: wiederholt den Block, solange \texttt{bed} wahr ist. \Verb{while True:} läuft für immer. \\
+\Verb{continue} & Springt sofort zum nächsten Durchlauf der Schleife, der Rest des Blocks wird übersprungen. \\
+\Verb{for _ in range(32):} & Zählschleife, 32 Durchläufe. \Verb{_} ist ein Name für eine Variable, die man nicht braucht. \\
+\Verb{if / elif / else} & Verzweigung. \Verb{elif} heißt „sonst, wenn“. \\
+\Verb{x if b else y} & Bedingter Ausdruck: \texttt{x}, wenn \texttt{b} wahr ist, sonst \texttt{y}. \\
+\Verb{try / except} & Fehlerbehandlung: Tritt im \Verb{try}-Block ein Fehler (eine \emph{Exception}) auf, geht es im \Verb{except}-Block weiter, statt dass das Programm abbricht. \Verb{except Exception as fehler} fängt (fast) jeden Fehler und nennt ihn \texttt{fehler}. \\
+\Verb{pass} & Tut nichts. Platzhalter, wo Python einen Block verlangt. \\
+\Verb{raise} & Löst selbst einen Fehler aus, z.\,B. \Verb{raise RuntimeError("...")}. Wird er nicht gefangen, endet das Programm. \\
+\Verb{a // b} & Ganzzahlige Division (abgerundet): \Verb{170 // 12} ist 14. \\
+\Verb{a % b} (Zahlen) & Rest der Division (Modulo): \Verb{(6 - 2) % 6} ist 4, \Verb{(6 - 0) % 6} ist 0. \\
+\Verb{"%.3f" % x} & Text-Formatierung (alte Schreibweise): \Verb{%d} ganze Zahl, \Verb{%.3f} Kommazahl mit 3 Nachkommastellen, \Verb{%s} Text. Mehrere Werte als Tupel: \Verb{"%d,%d" % (a, b)}. \\
+Slicing & \Verb{x[a:b]} ist der Teil von Index \texttt{a} bis ausschließlich \texttt{b}. \Verb{x[16:]} ab Index 16 bis zum Ende, \Verb{x[:60]} die ersten 60. \\
+Mehrfachzuweisung & \Verb{a, b = 1, 2} oder \Verb{t_gesendet = t_daten = t_akku = jetzt} (alle drei bekommen denselben Wert). \\
+Globale Namen & Variablen, die ganz außen in der Datei stehen (nicht in einer Funktion), sind \emph{global}. Funktionen dürfen sie lesen. Ein Name wird erst beim \emph{Aufruf} einer Funktion nachgeschlagen, nicht bei ihrer Definition (wichtig für \Verb{ble} in Z.\,128). \\
+\end{glossar}
+
+\subsection{Bibliotheken und was davon benutzt wird}
+
+\begin{tabelle}{L{3.2cm}L{5.2cm}L{7.3cm}}{\sffamily\bfseries Modul & \sffamily\bfseries Wofür & \sffamily\bfseries Was der Code daraus benutzt}
+\Verb{time} & Zeit und Pausen & \Verb{sleep(s)}: Pause in Sekunden (float). \Verb{monotonic_ns()}: Nanosekunden seit dem Start als \Verb{int}, läuft nie rückwärts. \\
+\Verb{struct} & Zahlen $\leftrightarrow$ Bytes & \Verb{pack(fmt, ...)}: Zahlen zu \Verb{bytes}. \Verb{pack_into(fmt, puffer, offset, ...)}: Zahlen direkt in einen vorhandenen Puffer schreiben. \Verb{calcsize(fmt)}: Länge in Byte. \\
+\Verb{board} & Pin-Namen dieses Boards & \Verb{IMU_PWR}, \Verb{IMU_SCL}, \Verb{IMU_SDA}, \Verb{READ_BATT_ENABLE}, \Verb{VBATT}, \Verb{CHARGE_STATUS}. \\
+\Verb{busio} & Busse & \Verb{I2C(scl, sda, frequency=...)}, mit \Verb{try_lock()}, \Verb{writeto()}, \Verb{writeto_then_readfrom()}. \\
+\Verb{digitalio} & Digitale Pins & \Verb{DigitalInOut(pin)}, \Verb{.direction}, \Verb{.value}, \Verb{.pull}, \Verb{Direction.OUTPUT}, \Verb{Pull.UP}. \\
+\Verb{analogio} & Analoge Eingänge (ADC) & \Verb{AnalogIn(pin)}, \Verb{.value} (0--65535), \Verb{.reference_voltage}. \\
+\Verb{_bleio} & BLE, tiefe Ebene (in CircuitPython eingebaut, der Unterstrich zeigt „intern“) & \Verb{PacketBuffer(characteristic, buffer_size=..., max_packet_size=...)}. \\
+\Verb{adafruit_ble} & BLE, bequeme Ebene (Bibliothek in \texttt{CIRCUITPY/lib}) & \Verb{BLERadio} (der Funk: Name, Werbung, Verbindungen), \Verb{ProvideServicesAdvertisement} (Werbung mit Dienst), \Verb{Attribute.OPEN} (Zugriff ohne Kopplung), \Verb{Characteristic} (Eigenschafts-Konstanten), \Verb{ComplexCharacteristic} (Basisklasse für Kanäle mit eigenem Objekt), \Verb{Service} (Basisklasse für Dienste), \Verb{VendorUUID} (eigene 128-Bit-UUID). \\
+\end{tabelle}
+
+% ------------------------------------------------------------------
+\section{Aufbau und Datenformate}
+
+\subsection{Gliederung der Datei}
+
+\begin{tabelle}{L{2.2cm}L{13.9cm}}{\sffamily\bfseries Zeilen & \sffamily\bfseries Inhalt}
+1--28 & Kopfkommentar: Zweck, Befehle, Paketformat \\
+30--42 & Importe \\
+44--58 & Name, Version, UUIDs, Messeinstellungen, Verbindungsintervalle \\
+60--77 & Registeradressen des Sensors, Bitmuster, Grenze für den FIFO \\
+80--106 & Sensor einschalten, I²C öffnen, Sensor prüfen und grundeinstellen \\
+109--140 & Funktionen \Verb{sensor_an}, \Verb{sensor_aus}, \Verb{intervall_wuenschen}, \Verb{fifo_neu_starten} \\
+143--161 & Puffer anlegen, Funktion \Verb{fifo_status} \\
+164--184 & Akku: Pins und Funktion \Verb{akku_text} \\
+187--226 & Bluetooth: Klassen \Verb{Kanal} und \Verb{WackelsteinDienst}, Objekte, \Verb{sende_text}, \Verb{lies_befehl} \\
+229--332 & Hauptschleife: werben, verbinden, Befehle, Messen und Senden, Fehler \\
+\end{tabelle}
+
+Die Datei ist ein \emph{Skript}: Sie läuft von oben nach unten durch. Alles bis Z.\,226 wird \emph{einmal} beim Start ausgeführt (Einstellungen, Funktionen definieren, Objekte anlegen). Ab Z.\,229 beginnt die Endlosschleife \Verb{while True}, die nie verlassen wird.
+
+\subsection{Die Register des Sensors}\label{sec:register}
+
+Jedes Register ist 1 Byte. Bit 7 steht links, Bit 0 rechts. Die Kästchen zeigen die Werte, die der Code hineinschreibt (bei den Statusregistern: was gelesen wird). Namen aus dem Datenblatt des LSM6DS3TR-C.
+
+\begin{center}
+\register{CTRL1\_XL}{0x10 = 0x64}{ODR\_XL3,ODR\_XL2,ODR\_XL1,ODR\_XL0,FS\_XL1,FS\_XL0,LPF1\\BW\_SEL,BW0\_XL}{0,1,1,0,0,1,0,0}\\[1mm]
+{\footnotesize Bits 7--4: Messrate Beschleunigung \texttt{0110} = \SI{416}{Hz}. Bits 3--2: Messbereich \texttt{01} = $\pm16\,g$. Bits 1--0: Filter, bleiben 0.}\\[3mm]
+\register{CTRL2\_G}{0x11 = 0x6C}{ODR\_G3,ODR\_G2,ODR\_G1,ODR\_G0,FS\_G1,FS\_G0,FS\_125,0}{0,1,1,0,1,1,0,0}\\[1mm]
+{\footnotesize Bits 7--4: Messrate Gyroskop \texttt{0110} = \SI{416}{Hz}. Bits 3--2: Messbereich \texttt{11} = $\pm\SI{2000}{\degree/s}$.}\\[3mm]
+\register{CTRL3\_C}{0x12 = 0x44}{BOOT,BDU,H\_LACTIVE,PP\_OD,SIM,IF\_INC,BLE,SW\_RESET}{0,1,0,0,0,1,0,0}\\[1mm]
+{\footnotesize BDU (Bit 6) = 1: ein Wert wird erst erneuert, wenn beide Bytes gelesen sind. IF\_INC (Bit 2) = 1: die Registeradresse zählt beim Lesen mehrerer Bytes von selbst weiter. BLE (Bit 1) = 0: little-endian. Vorher wird einmal \texttt{0x01} geschrieben: SW\_RESET = 1, alles auf Werkseinstellung.}\\[3mm]
+\register{FIFO\_CTRL3}{0x08 = 0x09}{0,0,DEC\_G2,DEC\_G1,DEC\_G0,DEC\_XL2,DEC\_XL1,DEC\_XL0}{0,0,0,0,1,0,0,1}\\[1mm]
+{\footnotesize Bits 5--3: Gyroskop in den FIFO, \texttt{001} = jeden Messpunkt. Bits 2--0: Beschleunigung in den FIFO, \texttt{001} = jeden Messpunkt.}\\[3mm]
+\register{FIFO\_CTRL5}{0x0A = 0x31}{0,ODR\_FIFO3,ODR\_FIFO2,ODR\_FIFO1,ODR\_FIFO0,MODE2,MODE1,MODE0}{0,0,1,1,0,0,0,1}\\[1mm]
+{\footnotesize Bits 6--3: Rate des FIFO \texttt{0110} = \SI{416}{Hz}. Bits 2--0: Betriebsart \texttt{001} = FIFO-Modus (hält an, wenn voll), \texttt{000} = aus (Bypass, leert ihn).}\\[3mm]
+\register{FIFO\_STATUS2}{0x3B, gelesen}{WaterM,OVER\_RUN,FULL\\SMART,EMPTY,0,DIFF10,DIFF9,DIFF8}{?,?,?,?,0,x,x,x}\\[1mm]
+{\footnotesize Nur die unteren 3 Bits zählen hier: Bits 10--8 der Anzahl ungelesener Wörter. Bits 7--0 stehen in FIFO\_STATUS1 (\texttt{0x3A}).}\\[3mm]
+\register{FIFO\_STATUS4}{0x3D, gelesen}{0,0,0,0,0,0,PATT9,PATT8}{0,0,0,0,0,0,x,x}\\[1mm]
+{\footnotesize Bits 9--8 der Musterposition. Bits 7--0 stehen in FIFO\_STATUS3 (\texttt{0x3C}).}
+\end{center}
+
+\subsection{Der FIFO als Warteschlange}
+
+\begin{center}
+\begin{tikzpicture}[x=0.6cm,y=1cm]
+  \foreach \n [count=\i from 0] in {gz,ax,ay,az,gx,gy,gz,ax,ay,az,gx,gy,gz,ax,ay,az,gx,gy} {
+    \ifnum\i<4 \def\farbe{orange!25}\else\ifnum\i<10 \def\farbe{akzent!14}\else\ifnum\i<16 \def\farbe{gruen!14}\else\def\farbe{tinte!6}\fi\fi\fi
+    \draw[tinte!70,fill=\farbe] (\i,0) rectangle (\i+1,0.7);
+    \node[font=\ttfamily\scriptsize] at (\i+0.5,0.35) {\n};
+  }
+  \draw[pfeil] (-0.2,0.35) -- (-1.4,0.35);
+  \node[fc,anchor=east] at (-1.5,0.35) {Ausgang\\(wird gelesen)};
+  \draw[pfeil] (20.2,0.35) -- (18.2,0.35);
+  \node[fc,anchor=west] at (20.3,0.35) {Eingang\\(Sensor misst)};
+  \draw[decorate,decoration={brace,mirror,amplitude=4pt}] (0,-0.1) -- (4,-0.1) node[midway,below=4pt,fc] {\texttt{rest} = 4 Wörter\\wegwerfen};
+  \draw[decorate,decoration={brace,mirror,amplitude=4pt}] (4,-0.1) -- (10,-0.1) node[midway,below=4pt,fc] {Messpunkt \texttt{idx}};
+  \draw[decorate,decoration={brace,mirror,amplitude=4pt}] (10,-0.1) -- (16,-0.1) node[midway,below=4pt,fc] {Messpunkt \texttt{idx+1}};
+  \draw[decorate,decoration={brace,mirror,amplitude=4pt}] (16,-0.1) -- (18,-0.1) node[midway,below=4pt,fc] {noch\\unvollständig};
+  \node[fc,above] at (0.5,0.75) {\texttt{muster} = 2};
+\end{tikzpicture}
+\end{center}
+
+Beispiel: Steht am Ausgang gerade \texttt{gz} (Musterposition 2), sind die nächsten $\texttt{rest} = (6-2) \bmod 6 = 4$ Wörter Reste eines angefangenen Messpunkts. Sie werden weggeworfen (Z.\,297--302). Danach beginnt jeder Messpunkt sauber mit \texttt{gx}. In diesem Bild liegen 18 Wörter im FIFO: $\texttt{punkte} = (18-4) \mathbin{//} 6 = 2$ ganze Messpunkte.
+
+\subsection{Paketformat}
+
+\textbf{Datenpaket} (Z.\,149, 316): 12 Byte Kopf, danach $n$ Messpunkte zu je 12 Byte. Alles little-endian.
+
+\begin{center}
+\begin{tikzpicture}[x=0.5cm,y=1cm]
+  \def\feld#1#2#3#4{\draw[tinte!70,fill=#4] (#1,0) rectangle (#2,0.8); \node[font=\sffamily\scriptsize,align=center] at ({(#1+#2)/2},0.4) {#3};}
+  \feld{0}{1}{\texttt{D}}{akzent!15}
+  \feld{1}{2}{$n$}{akzent!15}
+  \feld{2}{6}{\texttt{idx}\\uint32}{akzent!15}
+  \feld{6}{10}{\texttt{t\_us}\\uint32}{akzent!15}
+  \feld{10}{12}{\texttt{fifo}\\uint16}{akzent!15}
+  \feld{12}{14}{\texttt{gx}}{gruen!14}\feld{14}{16}{\texttt{gy}}{gruen!14}\feld{16}{18}{\texttt{gz}}{gruen!14}
+  \feld{18}{20}{\texttt{ax}}{gruen!14}\feld{20}{22}{\texttt{ay}}{gruen!14}\feld{22}{24}{\texttt{az}}{gruen!14}
+  \feld{24}{26}{\texttt{gx}}{gruen!7}\feld{26}{28}{\texttt{gy}}{gruen!7}
+  \node[font=\sffamily] at (29.3,0.4) {\dots};
+  \foreach \x in {0,1,2,6,10,12,24} \node[zeile,below] at (\x,0) {\x};
+  \node[zeile,below] at (31.5,0) {Byte};
+  \draw[decorate,decoration={brace,amplitude=4pt}] (0,0.9) -- (12,0.9) node[midway,above=4pt,fc] {Kopf \texttt{"<BBIIH"}, 12 Byte};
+  \draw[decorate,decoration={brace,amplitude=4pt}] (12,0.9) -- (24,0.9) node[midway,above=4pt,fc] {1.\ Messpunkt: 6 $\times$ int16 = 12 Byte};
+\end{tikzpicture}
+\end{center}
+
+\begin{tabelle}{L{2.0cm}L{2.0cm}L{11.7cm}}{\sffamily\bfseries Feld & \sffamily\bfseries Typ & \sffamily\bfseries Bedeutung}
+\texttt{'D'} & uint8 & Kennbuchstabe \texttt{0x44}: Datenpaket. \\
+$n$ & uint8 & Anzahl der Messpunkte in diesem Paket (bei 182 Byte Platz: 14). \\
+\texttt{idx} & uint32 & laufende Nummer des ersten Messpunkts seit \texttt{START}. Springt die Nummer zwischen zwei Paketen, fehlen Werte. \\
+\texttt{t\_us} & uint32 & Board-Uhr in µs, als der Füllstand gelesen wurde. Läuft nach $2^{32}$\,µs $\approx$ 71,6\,min über und beginnt bei 0. \\
+\texttt{fifo} & uint16 & So viele ganze Messpunkte lagen da im FIFO. Der neueste davon hat die Nummer $\texttt{idx}+\texttt{fifo}-1$ und ist ungefähr zur Zeit \texttt{t\_us} entstanden. Daraus bestimmt der Mac die echte Messrate. \\
+\texttt{gx \dots az} & int16 & Rohwerte: erst Gyroskop $x,y,z$, dann Beschleunigung $x,y,z$. \\
+\end{tabelle}
+
+\textbf{Textpaket} (Z.\,219--221): \fbox{\texttt{T}}\,\fbox{Länge $L$ (uint8)}\,\fbox{$L$ Byte Text in UTF-8}. Mögliche Texte:
+
+\begin{tabelle}{L{6.3cm}L{9.8cm}}{\sffamily\bfseries Text & \sffamily\bfseries Wann und was}
+\Verb{start,version=...,rate=416,g=16,dps=2000,paket=14} & nach \texttt{START}: Einstellungen, die der Mac zum Umrechnen braucht \\
+\texttt{akku,3.912,0} & Akkuspannung in V, dann 1 = lädt gerade, 0 = lädt nicht \\
+\texttt{stop,12345} & nach \texttt{STOP}: so viele Messpunkte wurden verschickt (Nummer des nächsten) \\
+\texttt{luecke,375} & nach einem Überlauf: so viele Messpunkte fehlen \\
+\texttt{fehler,...} & unerwarteter Fehler, höchstens 60 Zeichen der Fehlermeldung \\
+\end{tabelle}
+
+\clearpage
+\subsection{Flussdiagramm}
+
+\begin{center}
+\begin{tikzpicture}[node distance=3.8mm]
+  \node[start] (s) {Board bekommt Strom, \texttt{code.py} startet};
+  \node[schritt,below=of s] (a1) {Sensor-Strom an, I²C öffnen und sperren\\\textcolor{tinte!60}{Z.\,80--90}};
+  \node[frage,below=of a1] (q1) {\texttt{WHO\_AM\_I} = \texttt{0x6A}?\\\textcolor{tinte!60}{Z.\,97--100}};
+  \node[ende,right=12mm of q1] (e1) {\texttt{RuntimeError}:\\Programm hält an};
+  \node[schritt,below=of q1] (a2) {Sensor zurücksetzen, einstellen,\\schlafen legen \textcolor{tinte!60}{Z.\,102--133}};
+  \node[schritt,below=of a2] (a3) {Puffer, Akku-Pins, Bluetooth-Dienst\\anlegen \textcolor{tinte!60}{Z.\,143--216}};
+  \node[schritt,below=of a3] (w) {Werben starten \textcolor{tinte!60}{Z.\,230}};
+  \node[frage,below=of w] (q2) {Mac verbunden?\\\textcolor{tinte!60}{Z.\,231}};
+  \node[neben=2.4cm,right=12mm of q2] (sl1) {0,2\,s schlafen};
+  \node[schritt,below=of q2] (a4) {Werben stoppen, Sensor an, langes\\Intervall, \texttt{misst = False} \textcolor{tinte!60}{Z.\,233--237}};
+  \node[frage,below=of a4] (q3) {noch verbunden?\\\textcolor{tinte!60}{Z.\,240}};
+  \node[schritt,below=of q3] (a5) {Befehl lesen und ausführen:\\\texttt{START} / \texttt{STOP} / \texttt{AKKU} \textcolor{tinte!60}{Z.\,241--262}};
+  \node[frage,below=of a5] (q4) {\texttt{misst}?\\\textcolor{tinte!60}{Z.\,264}};
+  \node[neben=2.6cm,right=12mm of q4] (sl2) {50\,ms schlafen};
+  \node[schritt,below=of q4] (a6) {ggf.\ Akku melden (alle 10\,s),\\FIFO-Status: \texttt{rest}, \texttt{punkte} \textcolor{tinte!60}{Z.\,268--278}};
+  \node[frage,below=of a6] (q5) {fast voll oder\\0,25\,s nichts?\\\textcolor{tinte!60}{Z.\,284}};
+  \node[neben=3.0cm,right=12mm of q5] (b5) {FIFO neu starten,\\\texttt{luecke} melden};
+  \node[frage,below=of q5] (q6) {\texttt{rest} > 0?\\\textcolor{tinte!60}{Z.\,297}};
+  \node[neben=3.0cm,right=12mm of q6] (b6) {Rest wegwerfen\\oder 1\,ms warten};
+  \node[frage,below=of q6] (q7) {Paket voll oder\\0,1\,s vorbei?\\\textcolor{tinte!60}{Z.\,308}};
+  \node[neben=3.0cm,right=12mm of q7] (b7) {schlafen, bis ein\\Paket voll ist};
+  \node[daten=5.4cm,below=of q7] (a7) {$n$ Messpunkte lesen, Kopf davor,\\senden, \texttt{idx += n} \textcolor{tinte!60}{Z.\,311--319}};
+  \node[schritt=2.6cm,left=12mm of q3] (aus) {Sensor aus\\\textcolor{tinte!60}{Z.\,332}};
+
+  \coordinate (R) at ($(b5.east)+(6mm,0)$);
+  \draw[pfeil] (s) -- (a1); \draw[pfeil] (a1) -- (q1);
+  \draw[pfeil] (q1) -- node[nein,above]{nein} (e1);
+  \draw[pfeil] (q1) -- node[ja,right]{ja} (a2);
+  \draw[pfeil] (a2) -- (a3); \draw[pfeil] (a3) -- (w); \draw[pfeil] (w) -- (q2);
+  \draw[pfeil] (q2) -- node[nein,above]{nein} (sl1);
+  \draw[pfeil] (sl1.north) |- ($(w.south)!0.5!(q2.north)$);
+  \draw[pfeil] (q2) -- node[ja,right]{ja} (a4);
+  \draw[pfeil] (a4) -- (q3);
+  \draw[pfeil] (q3) -- node[ja,right]{ja} (a5);
+  \draw[pfeil] (q3) -- node[nein,above]{nein} (aus);
+  \draw[pfeil] (aus.north) |- (w.west);
+  \draw[pfeil] (a5) -- (q4);
+  \draw[pfeil] (q4) -- node[nein,above]{nein} (sl2);
+  \draw[pfeil] (q4) -- node[ja,right]{ja} (a6);
+  \draw[pfeil] (a6) -- (q5);
+  \draw[pfeil] (q5) -- node[ja,above]{ja} (b5);
+  \draw[pfeil] (q5) -- node[nein,right]{nein} (q6);
+  \draw[pfeil] (q6) -- node[ja,above]{ja} (b6);
+  \draw[pfeil] (q6) -- node[nein,right]{nein} (q7);
+  \draw[pfeil] (q7) -- node[nein,above]{nein} (b7);
+  \draw[pfeil] (q7) -- node[ja,right]{ja} (a7);
+  \draw[linie] (sl2.east) -- (sl2.east -| R);
+  \draw[linie] (b5.east) -- (b5.east -| R);
+  \draw[linie] (b6.east) -- (b6.east -| R);
+  \draw[linie] (b7.east) -- (b7.east -| R);
+  \draw[linie] (a7.east) -- (a7.east -| R);
+  \draw[pfeil] (a7.east -| R) -- (q3.east -| R) -- (q3.east);
+  \begin{scope}[on background layer]
+    \node[draw=rot!60,dashed,rounded corners,fill=rot!2,inner sep=4mm,fit=(q3)(a7)(b5)(R)(aus)] (try) {};
+  \end{scope}
+  \node[fc,anchor=south west,text=rot!70!black,align=left] at ([shift={(1mm,1mm)}]try.south west) {\texttt{try}: bei Fehler melden,\\trennen, 1\,s warten \textcolor{tinte!60}{Z.\,321--331}};
+\end{tikzpicture}
+\end{center}
+
+Alle Rückwege rechts führen zurück zur Frage „noch verbunden?“. Das ist die innere Schleife \Verb{while ble.connected} (Z.\,240). Die äußere Schleife \Verb{while True} (Z.\,229) führt nach einer Trennung zurück zum Werben.
+
+% ------------------------------------------------------------------
+\section{Der Code, Schnipsel für Schnipsel}
+
+\subsection{Kopfkommentar (Z.\,1--28)}
+
+\begin{code}{1}{15-17,20,27-28}{\texttt{Board/code.py} \textbullet{} Zeilen 1--28}
+# Wackelstein-Sensor: Programm für den Seeed XIAO nRF52840 Sense (CircuitPython)
+#
+# Der Bewegungssensor (IMU LSM6DS3TR-C) misst selbstständig im festen Takt die
+# Drehrate (Gyroskop, 3 Achsen) und die Beschleunigung (3 Achsen) und sammelt die
+# Werte in seinem eigenen Zwischenspeicher, dem FIFO (4 KB). Dieses Programm holt
+# den FIFO regelmäßig in einem Rutsch ab und schickt die rohen Zahlen per
+# Bluetooth an den Mac.
+#
+# Auf dem Board wird nichts gespeichert. Bei 416 Messungen pro Sekunde fallen
+# 5 kB pro Sekunde an. Der FIFO fasst davon nur knapp 0,8 s, und der freie
+# Arbeitsspeicher des Boards würde auch nur für wenige Sekunden reichen. Deshalb
+# wird laufend in kleinen Paketen gesendet, und erst der Mac setzt alles zu einer
+# CSV-Datei zusammen.
+#
+# Befehle vom Mac (Text):  START  Messung beginnen
+#                          STOP   Messung beenden
+#                          AKKU   Akkuspannung schicken
+#
+# Pakete an den Mac, Zahlen im little-endian-Format:
+#   Datenpaket  'D', n, idx, t_us, fifo, danach n Messpunkte
+#       n      Anzahl der Messpunkte in diesem Paket
+#       idx    Nummer des ersten Messpunkts seit START. Fehlen Nummern, sind Werte verloren
+#       t_us   Board-Uhr in Mikrosekunden, als der Füllstand des FIFO gelesen wurde
+#       fifo   so viele Messpunkte lagen da im FIFO. Der neueste davon (idx + fifo - 1)
+#              ist also ungefähr zur Zeit t_us entstanden. Daraus rechnet der Mac die
+#              genaue Messrate aus, denn der Takt des Sensors weicht etwa 1 % ab.
+#       Ein Messpunkt sind 6 Zahlen int16 (12 Byte): gx gy gz ax ay az, Rohwerte des Sensors
+#   Textpaket   'T', Länge, Text   (Start-Info, Akku, Hinweise)
+\end{code}
+
+\begin{zeilen}
+\Z{1--28} Jede Zeile beginnt mit \texttt{\#}, ist also ein Kommentar. Python führt davon nichts aus. Der Block ist die Beschreibung des Programms für Menschen.
+\Z{3--7} Grundidee: Der Sensor misst \emph{selbst} im Takt und sammelt im FIFO. Das Programm holt den FIFO „in einem Rutsch“ ab, also viele Werte mit einem einzigen I²C-Zugriff, statt jeden Messpunkt einzeln zu erfragen.
+\Z{9--13} Warum nichts auf dem Board gespeichert wird: \SI{416}{Hz} $\times$ \SI{12}{Byte} $\approx$ \SI{5}{kB/s}. Der FIFO (\SI{4}{KB}) reicht für 0,8\,s, der freie RAM des Boards nur für wenige Sekunden. Also wird laufend gesendet.
+\Z{15--17} Die drei Befehle, die das Board versteht.
+\Z{19--28} Das Paketformat, genau wie in Abschnitt 3.4. Wichtig ist Z.\,24--26: Der Sensor taktet mit eigenem Oszillator und weicht rund 1\,\% von \SI{416}{Hz} ab. Deshalb schickt das Board zu jedem Paket eine Zeitmarke mit, damit der Mac die echte Rate ausrechnen kann.
+\end{zeilen}
+
+\subsection{Importe (Z.\,30--42)}
+
+\begin{code}{30}{}{\texttt{Board/code.py} \textbullet{} Zeilen 30--42}
+import time
+import struct
+import board
+import busio
+import digitalio
+import analogio
+import _bleio
+from adafruit_ble import BLERadio
+from adafruit_ble.advertising.standard import ProvideServicesAdvertisement
+from adafruit_ble.attributes import Attribute
+from adafruit_ble.characteristics import Characteristic, ComplexCharacteristic
+from adafruit_ble.services import Service
+from adafruit_ble.uuid import VendorUUID
+\end{code}
+
+\begin{zeilen}
+\Z{30--31} Module aus der Standardbibliothek: \Verb{time} (Pausen, Uhr) und \Verb{struct} (Zahlen in Bytes packen).
+\Z{32--35} CircuitPython-Module für die Hardware: \Verb{board} kennt die Pin-Namen, \Verb{busio} den I²C-Bus, \Verb{digitalio} digitale Pins, \Verb{analogio} den ADC.
+\Z{36} \Verb{_bleio} ist das eingebaute BLE-Modul auf unterster Ebene. Es wird nur für \Verb{PacketBuffer} gebraucht (Z.\,204).
+\Z{37--42} Aus der Bibliothek \Verb{adafruit_ble} werden einzelne Namen geholt (\Verb{from ... import ...}). Danach heißt z.\,B. die Klasse einfach \Verb{BLERadio} statt \Verb{adafruit_ble.BLERadio}. Die Punkte in \Verb{adafruit_ble.advertising.standard} sind Unterordner (Untermodule) der Bibliothek.
+\end{zeilen}
+
+\begin{achtung}
+\Verb{adafruit_ble} ist nicht in CircuitPython eingebaut. Der Ordner \texttt{adafruit\_ble} muss in \texttt{CIRCUITPY/lib/} liegen, sonst bricht das Programm schon in Z.\,37 mit \Verb{ImportError} ab.
+\end{achtung}
+
+\subsection{Name, Version und UUIDs (Z.\,44--47)}
+
+\begin{code}{44}{46-47}{\texttt{Board/code.py} \textbullet{} Zeilen 44--47}
+VERSION = "wackelstein-1"
+NAME = "Wackelstein"
+DIENST_UUID = "6e57a001-1c4b-4d2e-9f3a-5b8c7d2e1f40"   # muss zu messen.py passen
+KANAL_UUID = "6e57a002-1c4b-4d2e-9f3a-5b8c7d2e1f40"
+\end{code}
+
+\begin{variablen}
+\Verb{VERSION} & \Verb{str} & \Verb{"wackelstein-1"}. Wird beim Start mitgeschickt (Z.\,253), steht später in der CSV, damit man weiß, welche Firmware gemessen hat. \\
+\Verb{NAME} & \Verb{str} & \Verb{"Wackelstein"}. Unter diesem Namen ist das Board per Bluetooth sichtbar (Z.\,213). \\
+\Verb{DIENST_UUID} & \Verb{str} & UUID des Dienstes. \\
+\Verb{KANAL_UUID} & \Verb{str} & UUID des Kanals. Unterscheidet sich von der Dienst-UUID nur in \texttt{a001} $\to$ \texttt{a002}. \\
+\end{variablen}
+
+\begin{zeilen}
+\Z{46} Der Kommentar „muss zu messen.py passen“ ist ernst gemeint: In \texttt{messen.py} stehen exakt dieselben Zeichenketten (dort Z.\,43--44). Der Mac sucht das Board über diese UUID und schreibt auf den Kanal mit dieser UUID. Stimmt ein Zeichen nicht, findet er nichts.
+\end{zeilen}
+
+\subsection{Messeinstellungen (Z.\,49--58)}
+
+\begin{code}{49}{51-53,57-58}{\texttt{Board/code.py} \textbullet{} Zeilen 49--58}
+# Einstellungen der Messung. 416 Hz reicht für den Wackelstein gut (die schnellste
+# Schwingung, das Kippen, liegt bei etwa 7 Hz) und schafft der Funk zum Mac sicher.
+ABTASTRATE = 416      # Messungen pro Sekunde: 104, 208, 416 oder 833
+BEREICH_G = 16        # Messbereich Beschleunigung in ±g: 2, 4, 8 oder 16
+BEREICH_DPS = 2000    # Messbereich Drehrate in ±°/s: 250, 500, 1000 oder 2000
+
+# Verbindungsintervall in ms: so oft wacht der Funk auf. Beim Messen kurz, damit die
+# Daten schnell genug durchgehen, in den Pausen lang, das spart Strom.
+MESS_INTERVALL_MS = 15
+PAUSE_INTERVALL_MS = 100
+\end{code}
+
+\begin{variablen}
+\Verb{ABTASTRATE} & \Verb{int} & 416 Messungen pro Sekunde. Erlaubt sind nur die Werte, für die es in \Verb{RATE_BITS} (Z.\,71) ein Bitmuster gibt. \\
+\Verb{BEREICH_G} & \Verb{int} & Messbereich Beschleunigung, $\pm 16\,g$. \\
+\Verb{BEREICH_DPS} & \Verb{int} & Messbereich Drehrate, $\pm\SI{2000}{\degree/s}$. \\
+\Verb{MESS_INTERVALL_MS} & \Verb{int} & Gewünschtes Verbindungsintervall beim Messen: \SI{15}{ms}. \\
+\Verb{PAUSE_INTERVALL_MS} & \Verb{int} & Gewünschtes Verbindungsintervall in den Pausen: \SI{100}{ms}. \\
+\end{variablen}
+
+\begin{physik}
+Die schnellste Bewegung des Steins ist die Kippschwingung mit etwa \SI{7}{Hz}. Nach dem Abtasttheorem muss man mehr als doppelt so schnell messen wie die schnellste Frequenz, also mehr als \SI{14}{Hz}. Mit \SI{416}{Hz} kommen auf eine Kippschwingung rund 60 Messpunkte. Das reicht, um auch die Form der Schwingung sauber zu sehen und die Lage später genau aufzuintegrieren.
+\end{physik}
+
+\begin{warum}
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item \textbf{416 statt 833 Hz:} 833\,Hz hieße \SI{10}{kB/s} über Bluetooth. Das schafft der Funk nicht sicher. 416\,Hz sind genau genug und sicher.
+\item \textbf{$\pm 16\,g$ und $\pm\SI{2000}{\degree/s}$:} Beim Andrehen mit der Hand oder bei einem Stoß sollen die Werte nicht abgeschnitten werden (\emph{Sättigung}). Die Auflösung reicht trotzdem: \SI{70}{m\degree/s} pro Stufe sind etwa \SI{0.0012}{rad/s}.
+\item \textbf{Zwei Intervalle:} Beim Messen müssen rund 30 Pakete pro Sekunde durch, dafür braucht es ein kurzes Intervall. In den Pausen reicht ein langes, das spart Akku.
+\end{itemize}
+\end{warum}
+
+\subsection{Registeradressen und Bitmuster (Z.\,60--77)}
+
+\begin{code}{60}{61,71-73,77}{\texttt{Board/code.py} \textbullet{} Zeilen 60--77}
+# Register des Sensors (Datenblatt LSM6DS3TR-C)
+IMU = 0x6A
+WHO_AM_I = 0x0F
+CTRL1_XL = 0x10       # Beschleunigung: Rate und Messbereich
+CTRL2_G = 0x11        # Gyroskop: Rate und Messbereich
+CTRL3_C = 0x12        # allgemeine Einstellungen
+FIFO_CTRL3 = 0x08     # was in den FIFO kommt
+FIFO_CTRL5 = 0x0A     # Rate und Betriebsart des FIFO
+FIFO_STATUS1 = 0x3A   # Füllstand (4 Register ab hier)
+FIFO_DATA = 0x3E      # Ausgang des FIFO
+
+RATE_BITS = {104: 0b0100, 208: 0b0101, 416: 0b0110, 833: 0b0111}
+G_BITS = {2: 0b00, 4: 0b10, 8: 0b11, 16: 0b01}
+DPS_BITS = {250: 0b00, 500: 0b01, 1000: 0b10, 2000: 0b11}
+
+# Der FIFO fasst 2048 Werte = 341 Messpunkte. Ist er fast voll, ist der Funk zu lange
+# nicht hinterhergekommen, dann wird er neu gestartet (siehe unten).
+FIFO_GRENZE = 1800
+\end{code}
+
+\begin{variablen}
+\Verb{IMU} & \Verb{int} & \texttt{0x6A}: die I²C-Adresse des Sensors, nicht ein Register. \\
+\Verb{WHO_AM_I} & \Verb{int} & \texttt{0x0F}: Register mit der festen Kennung des Chips. \\
+\Verb{CTRL1_XL}, \Verb{CTRL2_G}, \Verb{CTRL3_C} & \Verb{int} & \texttt{0x10}, \texttt{0x11}, \texttt{0x12}: Einstellregister (siehe Abschnitt~\ref{sec:register}). \\
+\Verb{FIFO_CTRL3}, \Verb{FIFO_CTRL5} & \Verb{int} & \texttt{0x08}, \texttt{0x0A}: Einstellungen des FIFO. \\
+\Verb{FIFO_STATUS1} & \Verb{int} & \texttt{0x3A}: erstes von vier Statusregistern (\texttt{0x3A}--\texttt{0x3D}). \\
+\Verb{FIFO_DATA} & \Verb{int} & \texttt{0x3E}: Ausgang des FIFO. Wer hier liest, bekommt das nächste Wort. \\
+\Verb{RATE_BITS} & \Verb{dict[int, int]} & Messrate in Hz $\to$ 4-Bit-Muster für ODR. \\
+\Verb{G_BITS} & \Verb{dict[int, int]} & Messbereich in $g$ $\to$ 2-Bit-Muster. Die Reihenfolge ist im Datenblatt nicht aufsteigend: $\pm16\,g$ ist \texttt{0b01}. \\
+\Verb{DPS_BITS} & \Verb{dict[int, int]} & Messbereich in °/s $\to$ 2-Bit-Muster. \\
+\Verb{FIFO_GRENZE} & \Verb{int} & 1800 Wörter. Ab hier gilt der FIFO als „fast voll“. \\
+\end{variablen}
+
+\begin{zeilen}
+\Z{61} \Verb{IMU = 0x6A} ist zufällig dieselbe Zahl wie die richtige Antwort von \Verb{WHO_AM_I} (Z.\,99). Das sind zwei verschiedene Dinge: Adresse auf dem Bus und Kennung des Chips.
+\Z{71--73} Ein \Verb{dict} wird mit geschweiften Klammern geschrieben, Paare \texttt{Schlüssel: Wert} durch Kommas getrennt. Die Muster stammen aus dem Datenblatt.
+\Z{75--77} 2048 Wörter passen in den FIFO, ein Messpunkt sind 6, also 341 Messpunkte (341,33, der Rest ist ein angebrochener). Die Grenze 1800 liegt bei 300 Messpunkten $\approx$ \SI{0.72}{s}. Wird sie erreicht, hat das Board zu lange nicht gesendet.
+\end{zeilen}
+
+\subsection{Sensor einschalten und I²C öffnen (Z.\,80--90)}
+
+\begin{code}{80}{81-83,88-90}{\texttt{Board/code.py} \textbullet{} Zeilen 80--90}
+# Sensor einschalten: Er hat auf dem XIAO Sense einen eigenen Strom-Pin.
+imu_strom = digitalio.DigitalInOut(board.IMU_PWR)
+imu_strom.direction = digitalio.Direction.OUTPUT
+imu_strom.value = True
+time.sleep(0.1)
+
+# I2C mit 400 kHz. Den Bus sperren wir einmal für immer: Außer diesem Programm
+# benutzt ihn niemand, und so spart jeder der vielen Zugriffe das Sperren.
+i2c = busio.I2C(board.IMU_SCL, board.IMU_SDA, frequency=400000)
+while not i2c.try_lock():
+    pass
+\end{code}
+
+\begin{variablen}
+\Verb{imu_strom} & \Verb{digitalio.DigitalInOut} & Objekt für den Pin \Verb{board.IMU_PWR}, der den Sensor mit Strom versorgt. \\
+\Verb{i2c} & \Verb{busio.I2C} & Objekt für den I²C-Bus zum Sensor. \\
+\end{variablen}
+
+\begin{zeilen}
+\Z{81} \Verb{digitalio.DigitalInOut(board.IMU_PWR)} legt ein Pin-Objekt an. \Verb{board.IMU_PWR} ist der Pin, über den der Sensor auf dem XIAO Sense Strom bekommt.
+\Z{82} \Verb{.direction = digitalio.Direction.OUTPUT}: Der Pin wird ein Ausgang.
+\Z{83} \Verb{.value = True}: Ausgang auf High ($\approx$\SI{3.3}{V}). Damit ist der Sensor an.
+\Z{84} \Verb{time.sleep(0.1)}: \SI{100}{ms} warten, bis der Sensor nach dem Einschalten bereit ist.
+\Z{88} \Verb{busio.I2C(board.IMU_SCL, board.IMU_SDA, frequency=400000)}: Bus mit Taktleitung, Datenleitung und \SI{400}{kHz}. \Verb{frequency=} ist ein \emph{Schlüsselwort-Argument}: Man nennt den Parameter beim Namen.
+\Z{89--90} \Verb{i2c.try_lock()} versucht den Bus zu sperren und gibt \Verb{True} (geklappt) oder \Verb{False} zurück. \Verb{while not ...: pass} wiederholt das, bis es klappt. Es gibt keinen \Verb{unlock()}: Der Bus bleibt für immer gesperrt.
+\end{zeilen}
+
+\begin{warum}
+CircuitPython verlangt das Sperren vor \emph{jedem} Zugriff. Normalerweise sperrt man vor jedem Lesen und gibt danach frei. Weil hier aber hunderte Zugriffe pro Sekunde kommen und niemand sonst den Bus benutzt, spart das einmalige Sperren bei jedem Zugriff Zeit (Kommentar Z.\,86--87).
+\end{warum}
+
+\subsection{Register schreiben, Sensor prüfen, Grundeinstellung (Z.\,93--106)}
+
+\begin{code}{93}{94,98-100,104-105}{\texttt{Board/code.py} \textbullet{} Zeilen 93--106}
+def register_schreiben(register, wert):
+    i2c.writeto(IMU, bytes((register, wert)))
+
+
+kennung = bytearray(1)
+i2c.writeto_then_readfrom(IMU, bytes((WHO_AM_I,)), kennung)
+if kennung[0] != 0x6A:
+    raise RuntimeError("IMU antwortet nicht (WHO_AM_I falsch)")
+
+register_schreiben(CTRL3_C, 0x01)          # Sensor zurücksetzen
+time.sleep(0.05)
+register_schreiben(CTRL3_C, 0x44)          # BDU: nie halb alte, halb neue Werte; Adresse zählt beim Lesen weiter
+register_schreiben(FIFO_CTRL3, 0b001001)   # Gyroskop und Beschleunigung, jeden Messpunkt
+register_schreiben(FIFO_CTRL5, 0)          # FIFO vorerst aus
+\end{code}
+
+\begin{zeilen}
+\Z{93--94} Funktion \Verb{register_schreiben(register, wert)}: Beide Parameter sind \Verb{int} von 0 bis 255. \Verb{(register, wert)} ist ein Tupel aus zwei Zahlen, \Verb{bytes(...)} macht daraus 2 Byte. \Verb{i2c.writeto(IMU, ...)} schickt sie an das Gerät mit Adresse \texttt{0x6A}. Der Sensor versteht: erstes Byte = Registeradresse, zweites Byte = neuer Inhalt. Rückgabe: keine (\Verb{None}).
+\Z{97} \Verb{kennung = bytearray(1)}: ein Puffer aus einem Byte, in den gelesen wird.
+\Z{98} \Verb{i2c.writeto_then_readfrom(IMU, bytes((WHO_AM_I,)), kennung)}: schreibt die Registeradresse \texttt{0x0F} und liest dann ohne Pause (\emph{repeated start}) so viele Bytes, wie in \Verb{kennung} passen, also eins. Das Komma in \Verb{(WHO_AM_I,)} macht ein Tupel mit einem Element, ohne Komma wäre es nur eine Zahl in Klammern.
+\Z{99--100} \Verb{kennung[0]} ist das gelesene Byte (\Verb{int}). Ein LSM6DS3TR-C antwortet immer mit \texttt{0x6A}. Kommt etwas anderes, stimmt die Verbindung nicht, und \Verb{raise RuntimeError(...)} beendet das Programm mit dieser Meldung. Das Board wirbt dann gar nicht erst.
+\Z{102} \texttt{0x01} in \Verb{CTRL3_C}: Bit 0 = SW\_RESET, alle Register auf Werkseinstellung. So ist egal, was ein früheres Programm eingestellt hat.
+\Z{103} \SI{50}{ms} warten, bis der Reset fertig ist.
+\Z{104} \texttt{0x44} = \texttt{0b0100\,0100} in \Verb{CTRL3_C}: Bit 6 BDU und Bit 2 IF\_INC (Abschnitt~\ref{sec:register}). IF\_INC sorgt dafür, dass bei einem Lesezugriff über mehrere Bytes die Registeradresse weiterzählt. Das braucht \Verb{fifo_status} (vier Register auf einmal).
+\Z{105} \texttt{0b001001} in \Verb{FIFO_CTRL3}: Gyroskop und Beschleunigung kommen in den FIFO, und zwar jeder Messpunkt (keine Auslassung).
+\Z{106} \texttt{0} in \Verb{FIFO_CTRL5}: FIFO aus, bis eine Messung startet.
+\end{zeilen}
+
+\subsection{Sensor an und aus, Verbindungsintervall (Z.\,109--133)}
+
+\begin{code}{109}{114-115,128,133}{\texttt{Board/code.py} \textbullet{} Zeilen 109--133}
+# Der Sensor misst nur, solange der Mac verbunden ist (das Messprogramm läuft). Dann ist
+# das Gyroskop beim Start einer Messung schon eingeschwungen, denn direkt nach dem
+# Einschalten wandert sein Nullpunkt noch ein paar Sekunden. Ohne Verbindung schläft er
+# und braucht nur ein paar µA statt etwa 1 mA.
+def sensor_an():
+    register_schreiben(CTRL1_XL, RATE_BITS[ABTASTRATE] << 4 | G_BITS[BEREICH_G] << 2)
+    register_schreiben(CTRL2_G, RATE_BITS[ABTASTRATE] << 4 | DPS_BITS[BEREICH_DPS] << 2)
+
+
+def sensor_aus():
+    register_schreiben(FIFO_CTRL5, 0)
+    register_schreiben(CTRL1_XL, 0)
+    register_schreiben(CTRL2_G, 0)
+
+
+def intervall_wuenschen(ms):
+    """Verbindungsintervall beim Mac anfragen. Kurz beim Messen (Durchsatz), lang in den
+    Pausen: Dann wacht der Funk seltener auf. Der Mac darf ablehnen, das ist kein Fehler."""
+    try:
+        ble.connections[0].connection_interval = ms
+    except Exception:
+        pass
+
+
+sensor_aus()
+\end{code}
+
+\begin{zeilen}
+\Z{109--112} Kommentar: Der Sensor misst nur, solange der Mac verbunden ist. Der Nullpunkt eines Gyroskops wandert in den ersten Sekunden nach dem Einschalten. Weil der Sensor schon beim Verbinden angeht, ist er beim Start einer Messung eingeschwungen. Ohne Verbindung braucht er nur einige µA statt rund \SI{1}{mA}.
+\Z{114} Messrate und Bereich der Beschleunigung setzen. Aufgedröselt:\\
+\Verb{RATE_BITS[ABTASTRATE]} $=$ \Verb{RATE_BITS[416]} $=$ \texttt{0b0110}; \Verb{<< 4} $\to$ \texttt{0b0110\,0000}.\\
+\Verb{G_BITS[BEREICH_G]} $=$ \Verb{G_BITS[16]} $=$ \texttt{0b01}; \Verb{<< 2} $\to$ \texttt{0b0000\,0100}.\\
+\Verb{|} $\to$ \texttt{0b0110\,0100} $=$ \texttt{0x64} in \Verb{CTRL1_XL}.
+\Z{115} Dasselbe fürs Gyroskop: \texttt{0b0110\,0000} \Verb{|} (\texttt{0b11} \Verb{<< 2} $=$ \texttt{0b0000\,1100}) $=$ \texttt{0x6C} in \Verb{CTRL2_G}.
+\Z{118--121} \Verb{sensor_aus()}: FIFO aus, dann Rate 0 bei Beschleunigung und Gyroskop. Rate 0 heißt beim LSM6DS3TR-C \emph{power-down}, der Sensor schläft.
+\Z{124--126} \Verb{intervall_wuenschen(ms)} mit Docstring.
+\Z{127--130} \Verb{ble.connections} ist ein Tupel aller aktiven Verbindungen, \Verb{[0]} die erste. Ihr Attribut \Verb{connection_interval} (in ms) zu setzen, schickt dem Mac eine \emph{Bitte} um ein anderes Intervall. Lehnt er ab oder gibt es keine Verbindung (dann wäre \Verb{connections} leer und \Verb{[0]} ein \Verb{IndexError}), fängt \Verb{except Exception: pass} das ab, und es passiert einfach nichts.
+\Z{128} \Verb{ble} wird erst in Z.\,212 angelegt. Das ist kein Fehler: Python sucht den Namen \Verb{ble} erst, wenn die Funktion \emph{aufgerufen} wird, und das passiert erst in der Hauptschleife.
+\Z{133} \Verb{sensor_aus()} wird hier einmal aufgerufen: Bis sich der Mac verbindet, schläft der Sensor.
+\end{zeilen}
+
+\subsection{FIFO neu starten (Z.\,136--140)}
+
+\begin{code}{136}{140}{\texttt{Board/code.py} \textbullet{} Zeilen 136--140}
+def fifo_neu_starten():
+    register_schreiben(FIFO_CTRL5, 0)      # aus, das leert ihn
+    # FIFO-Modus: Wenn er voll ist, hält er an, statt alte Werte zu überschreiben.
+    # Beim Überschreiben könnten die Messpunkte beim Lesen verrutschen.
+    register_schreiben(FIFO_CTRL5, RATE_BITS[ABTASTRATE] << 3 | 0b001)
+\end{code}
+
+\begin{zeilen}
+\Z{137} \texttt{0} in \Verb{FIFO_CTRL5}: Bypass-Modus. Dabei wird der FIFO geleert.
+\Z{140} \Verb{RATE_BITS[ABTASTRATE] << 3 | 0b001} aufgedröselt:\\
+\texttt{0b0110} \Verb{<< 3} $\to$ \texttt{0b0011\,0000};\\
+\Verb{| 0b001} $\to$ \texttt{0b0011\,0001} $=$ \texttt{0x31}.\\
+Bits 6--3 sind die FIFO-Rate (\SI{416}{Hz}), Bits 2--0 der Modus \texttt{001} = \emph{FIFO-Modus}.
+\end{zeilen}
+
+\begin{warum}
+Es gibt auch einen \emph{Continuous-Modus}, in dem ein voller FIFO die ältesten Werte überschreibt. Das wäre gefährlich: Würde während des Lesens überschrieben, könnten die Wörter eines Messpunkts verrutschen (z.\,B. \texttt{gx} aus einem neuen und \texttt{gy} aus einem alten Messpunkt). Im FIFO-Modus hält der Sensor bei vollem Speicher einfach an. Das erkennt der Code als Überlauf (Z.\,284) und startet neu.
+\end{warum}
+
+\subsection{Puffer (Z.\,143--153)}
+
+\begin{code}{143}{149-151}{\texttt{Board/code.py} \textbullet{} Zeilen 143--153}
+# Puffer werden einmal angelegt und dann immer wieder benutzt. In CircuitPython
+# kostet jedes neue Objekt Zeit, und wenn viele entstehen, muss der Speicher
+# aufgeräumt werden. Das hält das Programm jedes Mal kurz an.
+status = bytearray(4)
+STATUS_ADRESSE = bytes((FIFO_STATUS1,))
+DATEN_ADRESSE = bytes((FIFO_DATA,))
+KOPF = "<BBIIH"                            # 'D', n, idx, t_us, fifo
+KOPF_LAENGE = struct.calcsize(KOPF)        # 12 Byte
+paket = bytearray(512)
+befehl = bytearray(64)
+wegwerfen = bytearray(12)                  # für angefangene Messpunkte am FIFO-Ausgang
+\end{code}
+
+\begin{variablen}
+\Verb{status} & \Verb{bytearray} (4) & Puffer für die vier Statusregister \texttt{0x3A}--\texttt{0x3D}. \\
+\Verb{STATUS_ADRESSE} & \Verb{bytes} (1) & das Byte \texttt{0x3A}, wird vor dem Lesen des Status geschickt. \\
+\Verb{DATEN_ADRESSE} & \Verb{bytes} (1) & das Byte \texttt{0x3E}, wird vor dem Lesen der Daten geschickt. \\
+\Verb{KOPF} & \Verb{str} & \Verb{"<BBIIH"}: Format des Paketkopfs (Abschnitt 3.4). \\
+\Verb{KOPF_LAENGE} & \Verb{int} & 12, ausgerechnet von \Verb{struct.calcsize}. \\
+\Verb{paket} & \Verb{bytearray} (512) & Sendepuffer: Kopf und Messpunkte eines Datenpakets. \\
+\Verb{befehl} & \Verb{bytearray} (64) & Empfangspuffer für Befehle vom Mac. \\
+\Verb{wegwerfen} & \Verb{bytearray} (12) & Puffer für Wörter, die verworfen werden (höchstens 5 Wörter = 10 Byte). \\
+\end{variablen}
+
+\begin{warum}
+In CircuitPython kostet jedes neue Objekt Zeit, und viele kurzlebige Objekte zwingen den \emph{Garbage Collector} (die automatische Speicherbereinigung) zum Aufräumen. Währenddessen steht das Programm einige Millisekunden. Deshalb werden alle Puffer einmal angelegt und immer wieder benutzt. Auch \Verb{STATUS_ADRESSE} und \Verb{DATEN_ADRESSE} sind deshalb fertige \Verb{bytes}-Objekte und werden nicht bei jedem Zugriff neu gebaut.
+\end{warum}
+
+\subsection{FIFO-Status lesen (Z.\,156--161)}
+
+\begin{code}{156}{159-160}{\texttt{Board/code.py} \textbullet{} Zeilen 156--161}
+def fifo_status():
+    """Werte im FIFO und Position im Muster (0 = als nächstes kommt gx, Anfang eines Messpunkts)."""
+    i2c.writeto_then_readfrom(IMU, STATUS_ADRESSE, status)
+    werte = (status[1] & 0x07) << 8 | status[0]
+    muster = (status[3] & 0x03) << 8 | status[2]
+    return werte, muster
+\end{code}
+
+\begin{zeilen}
+\Z{158} Schreibt \texttt{0x3A}, liest dann 4 Byte in \Verb{status}. Weil IF\_INC an ist, kommen nacheinander \texttt{0x3A}, \texttt{0x3B}, \texttt{0x3C}, \texttt{0x3D}.
+\Z{159} Anzahl ungelesener Wörter (11 Bit): \Verb{status[1] & 0x07} nimmt die unteren 3 Bits von FIFO\_STATUS2 (Bits 10--8 der Zahl), \Verb{<< 8} schiebt sie an ihre Stelle, \Verb{| status[0]} fügt die unteren 8 Bits aus FIFO\_STATUS1 hinzu. Ergebnis 0 bis 2047.
+\Z{160} Musterposition (10 Bit) genauso aus FIFO\_STATUS4 (2 Bits, Maske \texttt{0x03}) und FIFO\_STATUS3. Bei sechs Wörtern pro Messpunkt nur 0 bis 5.
+\Z{161} Gibt beide Zahlen als Tupel zurück. Der Aufruf \Verb{werte, muster = fifo_status()} (Z.\,273) packt sie wieder aus.
+\end{zeilen}
+
+\begin{beispiel}
+Gelesen: \texttt{status = [0x2C, 0x01, 0x00, 0x00]}. Dann ist \Verb{werte} $= (\texttt{0x01} \mathbin{\&} \texttt{0x07}) \cdot 256 + \texttt{0x2C} = 256 + 44 = 300$ Wörter $= 50$ Messpunkte, und \Verb{muster} $= 0$: Der nächste Wert ist \texttt{gx}.
+\end{beispiel}
+
+\subsection{Akku messen (Z.\,164--184)}
+
+\begin{code}{164}{168,181-184}{\texttt{Board/code.py} \textbullet{} Zeilen 164--184}
+# Akku: Spannungsteiler 1 MΩ / 510 kΩ an VBATT. READ_BATT_ENABLE muss dafür LOW sein
+# und bleibt es dauerhaft (laut Seeed-Wiki nie HIGH, solange ein Akku dranhängt).
+akku_freigabe = digitalio.DigitalInOut(board.READ_BATT_ENABLE)
+akku_freigabe.direction = digitalio.Direction.OUTPUT
+akku_freigabe.value = False
+akku_pin = analogio.AnalogIn(board.VBATT)
+laden_pin = digitalio.DigitalInOut(board.CHARGE_STATUS)  # LOW = lädt gerade
+laden_pin.pull = digitalio.Pull.UP
+
+
+def akku_text():
+    # 32 Werte über gut 30 ms verteilt. Beim Senden bricht die Spannung kurz ein, deshalb
+    # zählt nur die obere Hälfte: Das kommt der Spannung ohne Last näher.
+    werte = []
+    for _ in range(32):
+        werte.append(akku_pin.value)
+        time.sleep(0.001)
+    werte.sort()
+    mittel = sum(werte[16:]) / 16
+    volt = mittel / 65535 * akku_pin.reference_voltage * 1510 / 510
+    return "akku,%.3f,%d" % (volt, 0 if laden_pin.value else 1)
+\end{code}
+
+\begin{variablen}
+\Verb{akku_freigabe} & \Verb{DigitalInOut} & Pin \Verb{READ_BATT_ENABLE}, schaltet den Spannungsteiler ein (Low = an). \\
+\Verb{akku_pin} & \Verb{analogio.AnalogIn} & Analogeingang am Mittelpunkt des Spannungsteilers. \\
+\Verb{laden_pin} & \Verb{DigitalInOut} & Eingang \Verb{CHARGE_STATUS}: Low = Akku lädt gerade. \\
+\Verb{werte} (lokal) & \Verb{list} von \Verb{int} & 32 ADC-Werte. \\
+\Verb{mittel} (lokal) & \Verb{float} & Mittelwert der oberen 16 Werte. \\
+\Verb{volt} (lokal) & \Verb{float} & Akkuspannung in V. \\
+\end{variablen}
+
+\begin{zeilen}
+\Z{166--168} Pin als Ausgang, Wert \Verb{False} = Low. Damit fließt Strom durch den Spannungsteiler. Laut Seeed darf dieser Pin nie High sein, solange ein Akku dran ist, deshalb bleibt er dauerhaft Low.
+\Z{169} \Verb{AnalogIn(board.VBATT)}: ADC am Spannungsteiler.
+\Z{170--171} \Verb{CHARGE_STATUS} als Eingang (\Verb{DigitalInOut} ist ohne weitere Angabe ein Eingang) mit Pull-up. Ohne Ladung bleibt er High, beim Laden zieht der Ladechip ihn auf Low.
+\Z{177--180} 32-mal \Verb{akku_pin.value} lesen (0--65535) und an die Liste anhängen, dazwischen je \SI{1}{ms} Pause. Zusammen gut \SI{30}{ms}.
+\Z{181} \Verb{werte.sort()} sortiert die Liste aufsteigend (an Ort und Stelle).
+\Z{182} \Verb{werte[16:]} sind die 16 größten Werte, ihr Mittelwert ist \Verb{mittel}.
+\Z{183} Umrechnung in Volt: \Verb{mittel / 65535} ist der Anteil an der Referenzspannung, \Verb{* akku_pin.reference_voltage} ($\approx$\SI{3.3}{V}) gibt die Spannung am ADC, \Verb{* 1510 / 510} rechnet den Spannungsteiler zurück.
+\Z{184} Text wie \Verb{"akku,3.912,0"}: \Verb{%.3f} = drei Nachkommastellen, \Verb{%d} = ganze Zahl. Der zweite Wert ist 1, wenn \Verb{laden_pin.value} \Verb{False} ist (also lädt), sonst 0.
+\end{zeilen}
+
+\begin{warum}
+Beim Senden zieht der Funk kurz viel Strom, dann sackt die Akkuspannung ein (Innenwiderstand). Die tiefen Werte gehören zu solchen Momenten. Die obere Hälfte liegt näher an der Spannung ohne Last, und nur die sagt etwas über den Ladestand.
+\end{warum}
+
+\begin{beispiel}
+\Verb{mittel} $= 25000$, Referenz \SI{3.3}{V}: $U_\text{ADC} = \frac{25000}{65535}\cdot 3{,}3\,\text{V} = 1{,}259\,\text{V}$, $U_\text{Akku} = 1{,}259\,\text{V} \cdot \frac{1510}{510} = 3{,}727\,\text{V}$.
+\end{beispiel}
+
+\subsection{Bluetooth: Kanal und Dienst (Z.\,187--216)}
+
+\begin{code}{187}{188,200,204,207-209,214-216}{\texttt{Board/code.py} \textbullet{} Zeilen 187--216}
+# Bluetooth
+class Kanal(ComplexCharacteristic):
+    """Eine Characteristic für beide Richtungen: Daten zum Mac, Befehle vom Mac.
+
+    Sie wird als PacketBuffer benutzt. Damit wird jedes write() eine Bluetooth-Nachricht
+    in voller ausgehandelter Größe (beim Mac meist 182 Byte). Die normalen Streams von
+    adafruit_ble schicken nur 20 Byte pro Nachricht, das wäre viel zu langsam.
+    Kleine Textpakete können dabei an ein wartendes Datenpaket angehängt werden,
+    der Mac liest eine Nachricht deshalb Paket für Paket.
+    """
+
+    def __init__(self):
+        super().__init__(uuid=VendorUUID(KANAL_UUID),
+                         properties=Characteristic.NOTIFY | Characteristic.WRITE_NO_RESPONSE,
+                         read_perm=Attribute.OPEN, write_perm=Attribute.OPEN, max_length=512)
+
+    def bind(self, service):
+        return _bleio.PacketBuffer(super().bind(service), buffer_size=4, max_packet_size=512)
+
+
+class WackelsteinDienst(Service):
+    uuid = VendorUUID(DIENST_UUID)
+    kanal = Kanal()
+
+
+ble = BLERadio()
+ble.name = NAME
+dienst = WackelsteinDienst()
+kanal = dienst.kanal
+werbung = ProvideServicesAdvertisement(dienst)
+\end{code}
+
+\begin{vorab}[Vorher klären: wie \texttt{adafruit\_ble} Dienste baut]
+Man beschreibt einen Dienst als \emph{Klasse}, die von \Verb{Service} erbt. Ihre Klassenattribute sind die UUID und die Characteristics. Legt man ein Objekt der Klasse an, meldet \Verb{adafruit_ble} den Dienst beim Funk an. Greift man dann über das Objekt auf eine Characteristic zu (\Verb{dienst.kanal}), ruft die Bibliothek einmal deren Methode \Verb{bind} auf und gibt das Ergebnis zurück. Bei einer \Verb{ComplexCharacteristic} darf \Verb{bind} ein eigenes Objekt liefern, hier einen \Verb{PacketBuffer}.
+\end{vorab}
+
+\begin{zeilen}
+\Z{188} \Verb{class Kanal(ComplexCharacteristic):} neue Klasse, die von \Verb{ComplexCharacteristic} erbt.
+\Z{189--196} Docstring: Ein Kanal für beide Richtungen. Wichtig ist der Grund für \Verb{PacketBuffer}: Die einfachen Streams von \Verb{adafruit_ble} schicken nur 20 Byte pro Nachricht. Mit \Verb{PacketBuffer} wird jedes \Verb{write()} eine Nachricht in voller Größe (meist 182 Byte), das ist neunmal so viel.
+\Z{198--201} Konstruktor. \Verb{super().__init__(...)} ruft den Konstruktor von \Verb{ComplexCharacteristic} mit:\\
+\Verb{uuid=VendorUUID(KANAL_UUID)}: die eigene 128-Bit-UUID.\\
+\Verb{properties=Characteristic.NOTIFY | Characteristic.WRITE_NO_RESPONSE}: Das Board darf von sich aus senden, der Mac darf ohne Bestätigung schreiben. Die Konstanten sind Bit-Flags, \Verb{|} kombiniert sie.\\
+\Verb{read_perm=Attribute.OPEN, write_perm=Attribute.OPEN}: Zugriff ohne Kopplung und ohne Verschlüsselung.\\
+\Verb{max_length=512}: höchstens 512 Byte pro Wert.
+\Z{203--204} \Verb{bind(self, service)}: \Verb{super().bind(service)} liefert die eigentliche \Verb{_bleio.Characteristic}. Sie wird in einen \Verb{_bleio.PacketBuffer} gepackt, mit Platz für 4 wartende Pakete (\Verb{buffer_size=4}) zu höchstens 512 Byte.
+\Z{207--209} Die Dienst-Klasse: UUID und ein Kanal als Klassenattribute.
+\Z{212} \Verb{ble = BLERadio()}: das Objekt für den Funk des Boards.
+\Z{213} Name setzen, unter dem das Board sichtbar ist.
+\Z{214} \Verb{dienst = WackelsteinDienst()}: Dienst anlegen und anmelden.
+\Z{215} \Verb{kanal = dienst.kanal}: Ab hier ist \Verb{kanal} der \Verb{PacketBuffer} (nicht mehr die Klasse \Verb{Kanal}). Python unterscheidet Groß- und Kleinschreibung, \Verb{Kanal} und \Verb{kanal} sind verschiedene Namen.
+\Z{216} \Verb{werbung}: eine Werbe-Nachricht, die die UUID des Dienstes enthält. So erkennt der Mac das Board.
+\end{zeilen}
+
+\begin{variablen}
+\Verb{ble} & \Verb{BLERadio} & der Funk: \Verb{.name}, \Verb{.connected}, \Verb{.connections}, \Verb{.start_advertising()}, \Verb{.stop_advertising()}. \\
+\Verb{dienst} & \Verb{WackelsteinDienst} & der angemeldete Dienst. \\
+\Verb{kanal} & \Verb{_bleio.PacketBuffer} & \Verb{.write(daten)} sendet ein Paket, \Verb{.readinto(puffer)} liest ein empfangenes Paket (gibt die Länge zurück, 0 wenn nichts da ist), \Verb{.outgoing_packet_length} = Platz pro Paket. \\
+\Verb{werbung} & \Verb{ProvideServicesAdvertisement} & die Werbe-Nachricht. \\
+\end{variablen}
+
+\subsection{Text senden, Befehl lesen (Z.\,219--226)}
+
+\begin{code}{219}{221,225-226}{\texttt{Board/code.py} \textbullet{} Zeilen 219--226}
+def sende_text(text):
+    roh = text.encode()
+    kanal.write(struct.pack("<BB", 0x54, len(roh)) + roh)   # 0x54 = 'T'
+
+
+def lies_befehl():
+    n = kanal.readinto(befehl)
+    return bytes(befehl[:n]).decode().strip().upper() if n else ""
+\end{code}
+
+\begin{zeilen}
+\Z{220} \Verb{text.encode()} macht aus dem Text Bytes (UTF-8).
+\Z{221} \Verb{struct.pack("<BB", 0x54, len(roh))} sind 2 Byte: \texttt{0x54} (\texttt{'T'}) und die Länge des Textes in Byte. \Verb{+ roh} hängt den Text an (\Verb{bytes + bytes} verbindet). \Verb{kanal.write(...)} schickt alles als ein Paket.
+\Z{225} \Verb{kanal.readinto(befehl)} kopiert ein empfangenes Paket in den Puffer \Verb{befehl} und gibt die Anzahl der Bytes zurück. Ist nichts angekommen, ist \Verb{n} = 0. Das Lesen wartet nicht.
+\Z{226} Kette von Umformungen, wenn \Verb{n} nicht 0 ist:\\
+\Verb{befehl[:n]} die ersten \Verb{n} Byte $\to$ \Verb{bytes(...)} als \Verb{bytes} $\to$ \Verb{.decode()} als Text $\to$ \Verb{.strip()} Leerzeichen und Zeilenumbrüche am Rand weg $\to$ \Verb{.upper()} in Großbuchstaben.\\
+Aus \texttt{b"start\textbackslash n"} wird so \Verb{"START"}. Ist \Verb{n} = 0, wird \Verb{""} (leerer Text) zurückgegeben.
+\end{zeilen}
+
+\begin{achtung}
+Die Länge steht in einem Byte (\texttt{B}), ein Text darf also höchstens 255 Byte lang sein, und das Paket muss in \Verb{outgoing_packet_length} passen. Deshalb wird die Fehlermeldung in Z.\,325 auf 60 Zeichen gekürzt.
+\end{achtung}
+
+\subsection{Hauptschleife: werben und verbinden (Z.\,229--237)}
+
+\begin{code}{229}{229-231,234}{\texttt{Board/code.py} \textbullet{} Zeilen 229--237}
+while True:
+    ble.start_advertising(werbung)
+    while not ble.connected:
+        time.sleep(0.2)                  # beim Warten auf den Mac fast nur schlafen
+    ble.stop_advertising()
+    sensor_an()
+    intervall_wuenschen(PAUSE_INTERVALL_MS)
+    misst = False
+    idx = 0
+\end{code}
+
+\begin{zeilen}
+\Z{229} \Verb{while True:} äußere Endlosschleife. Ein Durchlauf entspricht einer Verbindung mit dem Mac.
+\Z{230} Werben beginnt, das Board ist für den Mac sichtbar.
+\Z{231--232} Solange keine Verbindung besteht, \SI{0.2}{s} schlafen und erneut prüfen. Schlafen spart Strom.
+\Z{233} Verbunden: nicht mehr werben (nur eine Verbindung gleichzeitig).
+\Z{234} Sensor an, damit das Gyroskop schon einschwingt.
+\Z{235} Um ein langes Intervall bitten (noch keine Messung).
+\Z{236--237} Zustand: \Verb{misst = False} (\Verb{bool}), \Verb{idx = 0} (\Verb{int}).
+\end{zeilen}
+
+\subsection{Befehle auswerten (Z.\,239--266)}
+
+\begin{code}{239}{242,244-246,253-255,256-259}{\texttt{Board/code.py} \textbullet{} Zeilen 239--266}
+    try:
+        while ble.connected:
+            text = lies_befehl()
+            if text == "START":
+                intervall_wuenschen(MESS_INTERVALL_MS)
+                platz = min(kanal.outgoing_packet_length, len(paket))
+                pro_paket = (platz - KOPF_LAENGE) // 12
+                fifo_neu_starten()
+                jetzt = time.monotonic_ns()
+                idx = 0                          # Nummer des ältesten Messpunkts im FIFO
+                idx_neuester = -1                # neuester bekannter Messpunkt ...
+                t_neuester = jetzt               # ... und wann er im FIFO lag
+                t_gesendet = t_daten = t_akku = jetzt
+                misst = True
+                sende_text("start,version=%s,rate=%d,g=%d,dps=%d,paket=%d"
+                           % (VERSION, ABTASTRATE, BEREICH_G, BEREICH_DPS, pro_paket))
+                sende_text(akku_text())
+            elif text == "STOP":
+                misst = False
+                register_schreiben(FIFO_CTRL5, 0)
+                sende_text("stop,%d" % idx)
+                intervall_wuenschen(PAUSE_INTERVALL_MS)
+            elif text == "AKKU":
+                sende_text(akku_text())
+
+            if not misst:
+                time.sleep(0.05)                 # Befehle kommen im Hintergrund an, 50 ms Reaktion reichen
+                continue
+\end{code}
+
+\begin{zeilen}
+\Z{239} Beginn des \Verb{try}-Blocks, der bis Z.\,319 reicht. Fehler darin landen in Z.\,321.
+\Z{240} Innere Schleife: läuft, solange die Verbindung steht.
+\Z{241} Befehl holen (oder \Verb{""}).
+\Z{242--255} \textbf{START}:
+\begin{itemize}[leftmargin=*,itemsep=0pt,topsep=1pt]
+\item Z.\,243: kurzes Intervall (\SI{15}{ms}) wünschen.
+\item Z.\,244: \Verb{platz} = Platz pro Paket, höchstens so groß wie \Verb{paket} (512).
+\item Z.\,245: \Verb{pro_paket} = wie viele Messpunkte hinter den Kopf passen: $(182-12) \mathbin{//} 12 = 14$.
+\item Z.\,246: FIFO leeren und starten.
+\item Z.\,247: aktuelle Zeit in ns.
+\item Z.\,248: \Verb{idx = 0}: Der älteste Messpunkt im FIFO hat ab jetzt die Nummer 0.
+\item Z.\,249--250: \Verb{idx_neuester = -1} heißt „noch keinen gesehen“, \Verb{t_neuester} wann.
+\item Z.\,251: drei Zeitstempel auf jetzt: zuletzt gesendet, zuletzt Daten gesehen, zuletzt Akku gemeldet.
+\item Z.\,252: \Verb{misst = True}.
+\item Z.\,253--254: Starttext mit Version und Einstellungen. Der Mac braucht \texttt{rate}, \texttt{g} und \texttt{dps} zum Umrechnen, und der Starttext ist für ihn die Bestätigung.
+\item Z.\,255: gleich den Akkustand hinterher.
+\end{itemize}
+\Z{256--260} \textbf{STOP}: nicht mehr messen, FIFO aus, Text \Verb{"stop,<idx>"} (\Verb{idx} = Nummer des nächsten Messpunkts = Anzahl der verschickten), wieder langes Intervall. Der Sensor bleibt an.
+\Z{261--262} \textbf{AKKU}: Akkutext senden. Geht auch während einer Messung.
+\Z{264--266} Ohne Messung: \SI{50}{ms} schlafen, \Verb{continue} springt zurück zu Z.\,240. Befehle kommen im Hintergrund im \Verb{PacketBuffer} an und gehen nicht verloren.
+\end{zeilen}
+
+\begin{variablen}
+\Verb{text} & \Verb{str} & aktueller Befehl oder \Verb{""}. \\
+\Verb{platz} & \Verb{int} & nutzbare Bytes pro Paket. \\
+\Verb{pro_paket} & \Verb{int} & Messpunkte pro Paket. \\
+\Verb{jetzt} & \Verb{int} & aktuelle Zeit in ns. \\
+\Verb{idx} & \Verb{int} & Nummer des ältesten Messpunkts im FIFO = des nächsten, der gesendet wird. \\
+\Verb{idx_neuester} & \Verb{int} & Nummer des neuesten Messpunkts, den der FIFO bisher gezeigt hat. \\
+\Verb{t_neuester} & \Verb{int} & Zeit (ns), zu der er gesehen wurde. \\
+\Verb{t_gesendet}, \Verb{t_daten}, \Verb{t_akku} & \Verb{int} & Zeit (ns) des letzten Pakets, der letzten Daten im FIFO, der letzten Akkumeldung. \\
+\Verb{misst} & \Verb{bool} & läuft gerade eine Messung? \\
+\end{variablen}
+
+\subsection{Akku-Takt und FIFO-Füllstand (Z.\,268--278)}
+
+\begin{code}{268}{274-275,278}{\texttt{Board/code.py} \textbullet{} Zeilen 268--278}
+            jetzt = time.monotonic_ns()
+            if jetzt - t_akku > 10000000000:   # alle 10 s den Akku melden
+                sende_text(akku_text())
+                t_akku = jetzt
+
+            werte, muster = fifo_status()
+            rest = (6 - muster) % 6              # Werte bis zum Anfang des nächsten Messpunkts
+            punkte = max(0, werte - rest) // 6   # ganze Messpunkte im FIFO
+            if punkte:
+                t_daten = jetzt
+                idx_neuester, t_neuester = idx + punkte - 1, jetzt
+\end{code}
+
+\begin{zeilen}
+\Z{269--271} Sind seit der letzten Akkumeldung mehr als $10^{10}$\,ns = \SI{10}{s} vergangen, wird der Akku gemeldet. So sieht der Mac während der Messung, ob der Akku einbricht.
+\Z{273} Füllstand und Musterposition lesen.
+\Z{274} \Verb{rest = (6 - muster) % 6}: so viele Wörter bis zum nächsten \texttt{gx}. Bei \Verb{muster} = 0 ist \Verb{rest} = $6 \bmod 6$ = 0, bei \Verb{muster} = 2 ist \Verb{rest} = 4.
+\Z{275} \Verb{punkte = max(0, werte - rest) // 6}: ganze Messpunkte nach den Reststücken. \Verb{max(0, ...)} verhindert eine negative Zahl, wenn noch nicht einmal der Rest da ist.
+\Z{276--278} Wenn es Messpunkte gibt: \Verb{t_daten} merken, und der neueste Messpunkt hat die Nummer $\texttt{idx} + \texttt{punkte} - 1$, gesehen zur Zeit \Verb{jetzt}. Die Schreibweise \Verb{a, b = x, y} weist beide gleichzeitig zu.
+\end{zeilen}
+
+\subsection{Sonderfall Überlauf (Z.\,280--291)}
+
+\begin{code}{280}{284,287-289}{\texttt{Board/code.py} \textbullet{} Zeilen 280--291}
+            # Sonderfall Überlauf: Der Funk kam zu lange nicht hinterher, der FIFO ist
+            # fast voll. Oder seit 0,25 s kommt nichts mehr an (ein ganz voller FIFO hält
+            # an und zeigt dann 0 Werte). Dann den FIFO neu starten und die Nummer um die
+            # verpasste Zeit weiterzählen, damit die Zeitachse am Mac stimmt.
+            if werte >= FIFO_GRENZE or jetzt - t_daten > 250000000:
+                fifo_neu_starten()
+                jetzt = time.monotonic_ns()
+                neu = idx_neuester + 1 + (jetzt - t_neuester) * ABTASTRATE // 1000000000
+                sende_text("luecke,%d" % (neu - idx))
+                idx = neu
+                idx_neuester, t_neuester, t_daten = idx - 1, jetzt, jetzt
+                continue
+\end{code}
+
+\begin{zeilen}
+\Z{284} Zwei Auslöser: (1) \Verb{werte >= FIFO_GRENZE}: fast voll, der Funk kam zu lange nicht hinterher. (2) \Verb{jetzt - t_daten > 250000000}: seit \SI{0.25}{s} keine neuen Messpunkte. Normal kommen in \SI{0.25}{s} rund 104. Ein ganz voller FIFO hält an und zeigt dann 0 Wörter (Kommentar Z.\,281--282), das fängt dieser zweite Teil ab.
+\Z{285--286} FIFO neu starten und die Zeit danach nehmen.
+\Z{287} Neue Startnummer schätzen. Mit Klammern, wie Python rechnet:\\
+\Verb{neu = idx_neuester + 1 + ((jetzt - t_neuester) * ABTASTRATE) // 1000000000}\\
+also: Nummer nach dem neuesten gesehenen Messpunkt plus die Anzahl der Messpunkte, die seitdem bei \SI{416}{Hz} entstanden sind. \Verb{*} und \Verb{//} haben denselben Rang und werden von links nach rechts gerechnet.
+\Z{288} \Verb{"luecke,%d" % (neu - idx)}: so viele Nummern werden übersprungen. Das sind die Messpunkte, die im FIFO lagen und weggeworfen wurden, plus die seitdem entstandenen.
+\Z{289--290} Weiterzählen ab der neuen Nummer. \Verb{idx_neuester = idx - 1} heißt: Im neuen FIFO wurde noch nichts gesehen.
+\Z{291} Zurück zum Schleifenanfang.
+\end{zeilen}
+
+\begin{beispiel}
+\Verb{idx} = 1000, zuletzt gesehen: Messpunkt 1250 zur Zeit $t_\text{neuester}$. Der Neustart passiert \SI{0.3}{s} später. Dann ist \Verb{neu} $= 1250 + 1 + \lfloor 0{,}3 \cdot 416 \rfloor = 1251 + 124 = 1375$, gemeldet wird \texttt{luecke,375}. Der nächste Messpunkt bekommt Nummer 1375. Auf dem Mac stimmt die Zeitachse damit weiter, es fehlen nur 375 Werte.
+\end{beispiel}
+
+\subsection{Angebrochene Messpunkte wegwerfen (Z.\,293--302)}
+
+\begin{code}{293}{297-301}{\texttt{Board/code.py} \textbullet{} Zeilen 293--302}
+            # Der echte Sensor steht am FIFO-Ausgang nicht immer am Anfang eines Messpunkts
+            # (vor allem kurz nach dem Start des FIFO). Dann die Werte bis zum nächsten
+            # Anfang wegwerfen, wie in der alten Firmware. Den FIFO deshalb neu zu starten
+            # hilft nicht: Er fängt oft wieder genauso an, und es kämen nie Daten durch.
+            if rest:
+                if werte >= rest:
+                    i2c.writeto_then_readfrom(IMU, DATEN_ADRESSE, wegwerfen, in_end=2 * rest)
+                else:
+                    time.sleep(0.001)            # der Rest des Messpunkts ist noch nicht gemessen
+                continue
+\end{code}
+
+\begin{zeilen}
+\Z{297} Steht der FIFO-Ausgang nicht am Anfang eines Messpunkts \dots
+\Z{298--299} \dots\ und sind die Restwörter schon da: \Verb{2 * rest} Byte (2 Byte pro Wort) aus \texttt{0x3E} in \Verb{wegwerfen} lesen. \Verb{in_end=2 * rest} begrenzt das Lesen auf die ersten \Verb{2 * rest} Byte des Puffers. Die Werte werden nicht benutzt.
+\Z{300--301} Sonst ist der angebrochene Messpunkt noch gar nicht fertig gemessen: \SI{1}{ms} warten.
+\Z{302} In beiden Fällen von vorne, dann stimmt das Muster.
+\end{zeilen}
+
+\begin{warum}
+Kurz nach dem Start des FIFO beginnt der echte Sensor oft mitten im Muster. Einen Neustart des FIFO würde hier nichts nützen, er fängt oft genauso wieder an (Kommentar Z.\,295--296). Also wird bis zum nächsten \texttt{gx} weggeworfen.
+\end{warum}
+
+\subsection{Paket füllen und senden (Z.\,304--319)}
+
+\begin{code}{304}{308-309,315-318}{\texttt{Board/code.py} \textbullet{} Zeilen 304--319}
+            # Gesendet wird erst, wenn ein Paket voll ist (spätestens nach 0,1 s). Bis dahin
+            # schläft der Prozessor genau so lange, wie die fehlenden Messpunkte brauchen,
+            # statt alle 2 ms nachzufragen. Weniger Aufwachen, weniger Funkpakete, weniger Strom.
+            # Der FIFO fasst 0,8 s, da ist genug Luft.
+            if punkte < pro_paket and (punkte == 0 or jetzt - t_gesendet < 100000000):
+                time.sleep(max(0.005, (pro_paket - punkte) / ABTASTRATE))
+                continue
+            n = min(punkte, pro_paket)
+            ende = KOPF_LAENGE + 12 * n
+            # n Messpunkte in einem Rutsch direkt hinter den Kopf lesen. Beim Lesen
+            # springt die Adresse am FIFO-Ausgang von selbst zurück (am Board geprüft).
+            i2c.writeto_then_readfrom(IMU, DATEN_ADRESSE, paket, in_start=KOPF_LAENGE, in_end=ende)
+            struct.pack_into(KOPF, paket, 0, 0x44, n, idx, (jetzt // 1000) & 0xFFFFFFFF, punkte)
+            kanal.write(memoryview(paket)[:ende])  # wartet, falls der Funk noch beschäftigt ist
+            idx += n
+            t_gesendet = time.monotonic_ns()
+\end{code}
+
+\begin{zeilen}
+\Z{308} Warten, wenn \emph{beides} gilt: Für ein volles Paket fehlen noch Messpunkte, \emph{und} entweder ist gar nichts da oder das letzte Paket ist jünger als $10^8$\,ns = \SI{0.1}{s}. Anders gesagt: Gesendet wird, sobald ein Paket voll ist, oder spätestens \SI{0.1}{s} nach dem letzten mit dem, was da ist.
+\Z{309} So lange schlafen, wie die fehlenden Messpunkte brauchen: $(\texttt{pro\_paket} - \texttt{punkte}) / 416$\,s, mindestens \SI{5}{ms}. Beispiel: 14 pro Paket, 3 da $\to$ $11/416 = \SI{26}{ms}$.
+\Z{311} \Verb{n}: so viele Messpunkte kommen ins Paket, höchstens ein volles.
+\Z{312} \Verb{ende}: Länge des Pakets in Byte, $12 + 12n$.
+\Z{315} Ein einziger I²C-Zugriff: \texttt{0x3E} schreiben, dann $12n$ Byte lesen, und zwar direkt nach \Verb{paket[12:ende]} (\Verb{in_start}, \Verb{in_end}). Die ersten 12 Byte bleiben frei für den Kopf. Beim Lesen über das Register hinaus springt die Adresse am FIFO-Ausgang von selbst zurück auf \texttt{0x3E}, so kommen alle Wörter nacheinander heraus.
+\Z{316} \Verb{struct.pack_into(KOPF, paket, 0, ...)} schreibt den Kopf ab Byte 0 in \Verb{paket}:\\
+\texttt{0x44} (\texttt{'D'}), \Verb{n}, \Verb{idx},\\
+\Verb{(jetzt // 1000) & 0xFFFFFFFF}: Zeit in µs, auf die unteren 32 Bit gekürzt (das entspricht Rest modulo $2^{32}$), damit sie in ein uint32 passt,\\
+\Verb{punkte}: so viele ganze Messpunkte lagen bei \Verb{jetzt} im FIFO.
+\Z{317} Paket senden. \Verb{memoryview(paket)[:ende]} schickt die ersten \Verb{ende} Byte, ohne sie zu kopieren. Ist der Funk noch mit dem letzten Paket beschäftigt, wartet \Verb{write} hier.
+\Z{318} Die Nummer des ältesten Messpunkts im FIFO rückt um \Verb{n} vor.
+\Z{319} Zeit des Sendens merken (für Z.\,308).
+\end{zeilen}
+
+\begin{beispiel}[Zum Nachrechnen: ein typisches Paket]
+Platz 182 Byte $\Rightarrow$ \Verb{pro_paket} = 14. Ein volles Paket hat $12 + 14\cdot12 = 180$ Byte und deckt $14/416 = \SI{33.7}{ms}$ ab. Pro Sekunde sind das knapp 30 Pakete und $30 \cdot 180 \approx \SI{5.3}{kB}$. Bei \SI{15}{ms} Verbindungsintervall gibt es rund 67 Funkgelegenheiten pro Sekunde, also reichlich Luft.
+\end{beispiel}
+
+\begin{warum}
+Viele kleine Pakete würden den Prozessor und den Funk öfter aufwecken. Durch das Warten auf volle Pakete und das gezielte Schlafen (statt alle \SI{2}{ms} nachzufragen) wird seltener aufgewacht und weniger gefunkt. Das spart Akku. Der FIFO fasst \SI{0.8}{s}, das Warten von höchstens \SI{0.1}{s} ist also unkritisch.
+\end{warum}
+
+\subsection{Fehler und Verbindungsende (Z.\,321--332)}
+
+\begin{code}{321}{325,327-328,332}{\texttt{Board/code.py} \textbullet{} Zeilen 321--332}
+    except Exception as fehler:
+        # Unerwarteter Fehler: dem Mac melden und die Verbindung trennen. Danach wirbt
+        # das Board wieder, und der Mac verbindet sich neu.
+        try:
+            sende_text("fehler," + str(fehler)[:60])
+            time.sleep(0.2)
+            for verbindung in ble.connections:
+                verbindung.disconnect()
+        except Exception:
+            pass
+        time.sleep(1)
+    sensor_aus()                                 # Mac weg: Sensor schlafen legen
+\end{code}
+
+\begin{zeilen}
+\Z{321} Fängt jeden Fehler aus dem \Verb{try}-Block (Z.\,239--319), z.\,B. einen I²C-Fehler oder einen Funkfehler.
+\Z{324--330} Innerer \Verb{try}: dem Mac die Fehlermeldung schicken (\Verb{str(fehler)[:60]} = höchstens 60 Zeichen), \SI{0.2}{s} warten, damit sie noch rausgeht, und jede Verbindung trennen (\Verb{for verbindung in ble.connections}, \Verb{.disconnect()}). Schlägt dabei wieder etwas fehl (z.\,B. weil die Verbindung schon weg ist), wird das mit \Verb{pass} ignoriert.
+\Z{331} \SI{1}{s} warten.
+\Z{332} Steht nach dem \Verb{try/except} und gehört noch zur äußeren Schleife (Einrückung!). Hier kommt das Programm an, wenn die innere Schleife endet (Verbindung weg) oder ein Fehler behandelt wurde. Sensor schlafen legen. Danach beginnt \Verb{while True} von vorn: wieder werben (Z.\,230).
+\end{zeilen}
+
+\begin{achtung}
+Läuft beim Trennen der Verbindung gerade eine Messung, wird sie auf dem Board einfach beendet. Was der Mac bis dahin bekommen hat, speichert \texttt{messen.py} trotzdem (dort \Verb{_getrennt}).
+\end{achtung}
+
+% ------------------------------------------------------------------
+\section{Spickzettel}
+
+\subsection{Alle Funktionen}
+
+\begin{tabelle}{L{3.5cm}L{2.5cm}L{2.4cm}L{6.8cm}}{\sffamily\bfseries Funktion & \sffamily\bfseries Eingabe & \sffamily\bfseries Rückgabe & \sffamily\bfseries Wirkung}
+\Verb{register_schreiben} & \Verb{register}, \Verb{wert} (\Verb{int}) & -- & schreibt ein Byte in ein Register der IMU \\
+\Verb{sensor_an} & -- & -- & Beschleunigung und Gyroskop: \SI{416}{Hz}, $\pm16\,g$, $\pm\SI{2000}{\degree/s}$ \\
+\Verb{sensor_aus} & -- & -- & FIFO aus, beide Sensoren in power-down \\
+\Verb{intervall_wuenschen} & \Verb{ms} (\Verb{int}) & -- & bittet den Mac um ein Verbindungsintervall \\
+\Verb{fifo_neu_starten} & -- & -- & FIFO leeren und im FIFO-Modus mit \SI{416}{Hz} starten \\
+\Verb{fifo_status} & -- & \Verb{(werte, muster)} & ungelesene Wörter (0--2047) und Musterposition (0--5) \\
+\Verb{akku_text} & -- & \Verb{str} & z.\,B. \Verb{"akku,3.912,0"} \\
+\Verb{sende_text} & \Verb{text} (\Verb{str}) & -- & schickt ein Textpaket \texttt{'T'} \\
+\Verb{lies_befehl} & -- & \Verb{str} & empfangener Befehl in Großbuchstaben oder \Verb{""} \\
+\Verb{Kanal.bind} & \Verb{service} & \Verb{PacketBuffer} & wird von \Verb{adafruit_ble} aufgerufen \\
+\end{tabelle}
+
+\subsection{Die wichtigsten Zahlen}
+
+\begin{tabelle}{L{7.6cm}L{8.5cm}}{\sffamily\bfseries Größe & \sffamily\bfseries Wert}
+Messrate (nominal) & \SI{416}{Hz}, echt etwa 1\,\% daneben \\
+Messpunkt & 6 Wörter = 12 Byte (\texttt{gx gy gz ax ay az}) \\
+FIFO & 2048 Wörter = 341 Messpunkte $\approx$ \SI{0.82}{s} \\
+Grenze „fast voll“ & 1800 Wörter = 300 Messpunkte $\approx$ \SI{0.72}{s} \\
+Datenrate & $416 \cdot 12 \approx \SI{5}{kB/s}$ \\
+Paket bei 182 Byte Platz & 12 Byte Kopf + 14 Messpunkte = 180 Byte \\
+Paket spätestens nach & \SI{0.1}{s} \\
+Überlauf auch, wenn nichts kommt seit & \SI{0.25}{s} \\
+Akkumeldung & beim Start und alle \SI{10}{s} \\
+Verbindungsintervall & \SI{15}{ms} beim Messen, \SI{100}{ms} sonst \\
+µs-Zeitstempel läuft über nach & $2^{32}$\,µs $\approx$ 71,6\,min \\
+\end{tabelle}
+
+\end{document}

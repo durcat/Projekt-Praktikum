@@ -1,0 +1,22 @@
+Datenblatt des Bewegungssensors (IMU) auf dem Seeed Studio XIAO nRF52840 Sense
+
+Datei:      Datenblatt_LSM6DS3TR-C.pdf
+Titel:      LSM6DS3TR-C - iNEMO inertial module: always-on 3D accelerometer and 3D gyroscope
+            Datasheet - production data
+Hersteller: STMicroelectronics
+Dokument:   DocID030071, Revision 3 vom 03.05.2017, 115 Seiten
+Quelle:     https://www.st.com/resource/en/datasheet/lsm6ds3tr-c.pdf
+Abgerufen:  03.12.2026
+
+Zitiervorschlag:
+STMicroelectronics: LSM6DS3TR-C - iNEMO inertial module: always-on 3D accelerometer
+and 3D gyroscope. Datenblatt DocID030071 Rev. 3, 2017.
+Online: https://www.st.com/resource/en/datasheet/lsm6ds3tr-c.pdf (abgerufen am 03.12.2026)
+
+Was der Code daraus benutzt:
+  - I2C-Adresse 0x6A und WHO_AM_I (Register 0x0F, Antwort 0x6A)
+  - CTRL1_XL (0x10), CTRL2_G (0x11), CTRL3_C (0x12): Messrate, Messbereich, BDU, IF_INC, SW_RESET
+  - FIFO_CTRL3 (0x08), FIFO_CTRL5 (0x0A): was in den FIFO kommt, FIFO-Rate und -Modus
+  - FIFO_STATUS1..4 (0x3A-0x3D): DIFF_FIFO (ungelesene Wörter) und FIFO_PATTERN
+  - FIFO_DATA_OUT (0x3E): Ausgang des FIFO
+  - Empfindlichkeit: 0,488 mg/LSB bei +-16 g und 70 mdps/LSB bei +-2000 dps (messen.py)

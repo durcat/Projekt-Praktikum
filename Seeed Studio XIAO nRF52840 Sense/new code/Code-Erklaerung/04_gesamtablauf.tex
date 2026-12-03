@@ -1,0 +1,323 @@
+% Kompilieren mit LuaLaTeX (zweimal, wegen der Code-Hervorhebung durch minted):
+%   lualatex DATEI.tex && lualatex DATEI.tex
+\documentclass[11pt,a4paper,parskip=half-,headings=normal]{scrartcl}
+\usepackage[a4paper,left=2.2cm,right=2.2cm,top=2.4cm,bottom=2.5cm,headsep=0.6cm]{geometry}
+\usepackage{fontspec}
+\setmonofont{DejaVu Sans Mono}[Scale=0.84]
+\usepackage[ngerman]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage[most,minted]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{longtable,booktabs,array,multirow}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,shapes.misc,arrows.meta,positioning,calc,fit,backgrounds,decorations.pathreplacing}
+\usepackage[locale=DE]{siunitx}
+\usepackage{scrlayer-scrpage}
+\usepackage[colorlinks=true,linkcolor=tinte,urlcolor=akzent]{hyperref}
+
+% Farben
+\definecolor{tinte}{HTML}{1F2A44}
+\definecolor{akzent}{HTML}{2A78D6}
+\definecolor{gruen}{HTML}{1B8A5A}
+\definecolor{orange}{HTML}{D9822B}
+\definecolor{lila}{HTML}{6250D6}
+\definecolor{rot}{HTML}{C8362F}
+\definecolor{codehg}{HTML}{F8F8F6}
+\definecolor{hlgelb}{HTML}{FFF1A8}
+\definecolor{inline}{HTML}{0B4F8A}
+
+% Überschriften und Kopfzeile
+\addtokomafont{disposition}{\color{tinte}}
+\setkomafont{pageheadfoot}{\normalfont\sffamily\small\color{tinte!70}}
+\pagestyle{scrheadings}
+\clearpairofpagestyles
+\cfoot*{\pagemark}
+
+% Code-Block mit den Zeilennummern der Originaldatei.
+% #1 erste Zeilennummer, #2 hervorgehobene Zeilen, #3 Titel
+\renewcommand{\theFancyVerbLine}{\sffamily\tiny\color{tinte!55}\arabic{FancyVerbLine}}
+\newtcblisting{code}[3]{enhanced,breakable,listing only,
+  colback=codehg,colframe=tinte!75,boxrule=0.5pt,arc=1.2mm,
+  left=8.5mm,right=1.5mm,top=0.8mm,bottom=0.8mm,
+  title={#3},fonttitle=\sffamily\footnotesize,coltitle=white,colbacktitle=tinte!85,
+  toptitle=0.4mm,bottomtitle=0.4mm,
+  before skip=6pt,after skip=6pt,
+  minted language=python,minted style=friendly,
+  minted options={firstnumber=#1,linenos,numbersep=6pt,breaklines,breakanywhere=false,
+    highlightlines={#2},highlightcolor=hlgelb,fontsize=\footnotesize,tabsize=4}}
+
+% Inline-Code: \Verb{...}
+\fvinlineset{formatcom=\leavevmode\color{inline},breaklines=true,breakanywhere=true}
+
+% Zeile-für-Zeile-Erklärung
+\newenvironment{zeilen}{\begin{description}[leftmargin=2.25cm,labelwidth=2.05cm,labelsep=0.2cm,
+  align=left,itemsep=3pt,parsep=2pt,topsep=4pt,font=\normalfont]}{\end{description}}
+\newcommand{\Z}[1]{\item[{\colorbox{akzent!12}{\strut\sffamily\footnotesize\color{akzent!60!black}Z.\,#1}}]}
+
+% Kästen
+\newcommand{\kastenstil}[1]{enhanced,breakable,colback=#1!5,colframe=#1!75!black,boxrule=0.6pt,
+  arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt}
+\newtcolorbox{vorab}[1][Vorher klären]{enhanced,breakable,colback=akzent!5,colframe=akzent!75!black,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{warum}[1][Warum so?]{enhanced,breakable,colback=gruen!5,colframe=gruen!75!black,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{achtung}[1][Achtung]{enhanced,breakable,colback=orange!6,colframe=orange!85!black,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{beispiel}[1][Zum Nachrechnen]{enhanced,breakable,colback=tinte!3,colframe=tinte!55,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{physik}[1][Physik dahinter]{enhanced,breakable,colback=lila!5,colframe=lila!75!black,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{kurz}[1][Kurz gesagt]{enhanced,breakable,colback=tinte!6,colframe=tinte!85,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+
+% Tabellen: Glossar (2 Spalten) und Variablen (3 Spalten), beide seitenübergreifend
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newenvironment{glossar}[1][Begriff]{\small\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}%
+  \begin{longtable}{@{}>{\raggedright\arraybackslash\sffamily\bfseries}p{3.4cm}L{12.75cm}@{}}
+  \toprule #1 & Bedeutung\\\midrule\endhead\bottomrule\endfoot}{\end{longtable}}
+\newenvironment{variablen}{\small\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}%
+  \begin{longtable}{@{}L{3.7cm}L{3.0cm}L{9.0cm}@{}}
+  \toprule \sffamily\bfseries Name & \sffamily\bfseries Typ & \sffamily\bfseries Inhalt und Bedeutung\\\midrule\endhead
+  \bottomrule\endfoot}{\end{longtable}}
+\newenvironment{tabelle}[2]{\small\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}%
+  \begin{longtable}{@{}#1@{}}\toprule #2\\\midrule\endhead\bottomrule\endfoot}{\end{longtable}}
+
+% Flussdiagramme
+\tikzset{
+  fc/.style={font=\sffamily\scriptsize,align=center},
+  start/.style={fc,rounded rectangle,draw=tinte,fill=gruen!18,minimum height=6.5mm,inner xsep=7pt,line width=0.6pt},
+  ende/.style={fc,rounded rectangle,draw=rot,fill=rot!12,minimum height=6.5mm,inner xsep=7pt,line width=0.6pt},
+  schritt/.style={fc,rectangle,rounded corners=1.2pt,draw=tinte,fill=akzent!9,minimum height=6.5mm,
+    text width=#1,inner sep=3pt,line width=0.6pt},
+  schritt/.default=4.6cm,
+  frage/.style={fc,diamond,aspect=3.3,draw=tinte,fill=orange!16,inner sep=0.5pt,text width=#1,line width=0.6pt},
+  frage/.default=2.5cm,
+  daten/.style={fc,trapezium,trapezium stretches body,trapezium left angle=72,trapezium right angle=108,
+    draw=tinte,fill=lila!12,minimum height=6.5mm,text width=#1,inner sep=2pt,line width=0.6pt},
+  daten/.default=4.0cm,
+  neben/.style={fc,rectangle,rounded corners=1.2pt,draw=tinte!70,fill=tinte!4,minimum height=6mm,
+    text width=#1,inner sep=3pt,line width=0.5pt},
+  neben/.default=3.4cm,
+  pfeil/.style={-{Stealth[length=2.2mm,width=1.6mm]},line width=0.7pt,draw=tinte!85},
+  linie/.style={line width=0.7pt,draw=tinte!85},
+  gestrichelt/.style={-{Stealth[length=2.2mm,width=1.6mm]},line width=0.7pt,draw=tinte!60,dashed},
+  ja/.style={font=\sffamily\tiny\bfseries,text=gruen!70!black,fill=white,inner sep=1pt},
+  nein/.style={font=\sffamily\tiny\bfseries,text=rot!80!black,fill=white,inner sep=1pt},
+  zeile/.style={font=\sffamily\tiny,text=tinte!60},
+}
+% Bitfeld eines Registers: \register{Name}{Adresse}{Bitnamen 7..0}{Bitwerte 7..0}
+\newcommand{\register}[4]{%
+  \begin{tikzpicture}[x=1.62cm,y=1cm]
+    \node[anchor=east,font=\sffamily\footnotesize\bfseries,text=tinte,align=right] at (-0.1,0.35) {#1\\[-1pt]\mdseries\scriptsize #2};
+    \foreach \name [count=\i from 0] in {#3} {
+      \node[font=\sffamily\tiny,text=tinte!70,align=center] at (\i+0.5,0.95) {\name};
+      \node[font=\sffamily\tiny,text=tinte!45] at (\i+0.5,1.3) {\pgfmathparse{int(7-\i)}Bit \pgfmathresult};
+    }
+    \foreach \wert [count=\i from 0] in {#4} {
+      \draw[tinte!70,fill=akzent!6] (\i,0) rectangle (\i+1,0.7);
+      \node[font=\ttfamily\small] at (\i+0.5,0.35) {\wert};
+    }
+  \end{tikzpicture}}
+
+\ohead{Gesamtablauf}
+\ihead{Wackelstein}
+
+\begin{document}
+
+{\sffamily\color{tinte}
+{\LARGE\bfseries Wackelstein: der Gesamtablauf\par}
+\vspace{2mm}
+{\large Wie \texttt{Board/code.py}, \texttt{messen.py} und \texttt{auswerten.py} zusammenarbeiten\par}
+\vspace{1mm}
+{\small Stand des Codes: 26.11.2026\par}
+}
+\vspace{4mm}
+
+\begin{kurz}[Die Messkette in einem Satz pro Programm]
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+  \item \textbf{\texttt{Board/code.py}} (auf dem Board im Stein): lässt den Sensor 416-mal pro Sekunde messen und schickt die \emph{Rohwerte} per Bluetooth an den Mac.
+  \item \textbf{\texttt{messen.py}} (auf dem Mac): steuert die Messung, sammelt die Pakete und macht daraus eine \emph{CSV-Datei} mit Zeit, Beschleunigung, Drehrate, Winkeln, Spin und Position.
+  \item \textbf{\texttt{auswerten.py}} (auf dem Mac, später): liest die CSV-Dateien, bestimmt Loslassen und Umkehr, vergleicht mit der Theorie nach Garcia \& Hubbard und erzeugt \emph{Bilder und Zahlen}.
+  \item \textbf{\texttt{stein.py}} ist kein eigenes Programm, sondern eine Sammlung von Funktionen (Modell des Steins, Lage, Energien, Bewegungsgleichungen), die \texttt{messen.py} und \texttt{auswerten.py} beide benutzen.
+\end{itemize}
+\end{kurz}
+
+\section{Das Gesamtbild}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \tikzset{k/.style={fc,rectangle,rounded corners=1.2pt,draw=tinte,line width=0.6pt,text width=2.55cm,minimum height=13mm,inner sep=2pt}}
+  % Spur 1: Board
+  \node[k,fill=lila!12] (b1) at (0,0) {\textbf{IMU misst}\\416\,Hz, 6 Achsen,\\Rohwerte int16};
+  \node[k,fill=lila!12] (b2) at (3.3,0) {\textbf{FIFO}\\sammelt bis\\0,8\,s};
+  \node[k,fill=lila!12] (b3) at (6.6,0) {\textbf{code.py}\\holt FIFO ab,\\verwirft Reste};
+  \node[k,fill=lila!12] (b4) at (9.9,0) {\textbf{Paket bauen}\\Kopf + 14\\Messpunkte};
+  \node[k,fill=lila!12] (b5) at (13.2,0) {\textbf{Bluetooth}\\rund 30 Pakete\\pro Sekunde};
+  % Spur 2: messen.py
+  \node[k,fill=akzent!10] (m1) at (13.2,-3.3) {\textbf{empfangen}\\\texttt{zerlege},\\\texttt{datenpaket}};
+  \node[k,fill=akzent!10] (m2) at (9.9,-3.3) {\textbf{Zeitachse}\\echte Rate aus\\den Zeitmarken};
+  \node[k,fill=akzent!10] (m3) at (6.6,-3.3) {\textbf{SI-Einheiten}\\Kopfüber, Kali-\\brierung, Einbau};
+  \node[k,fill=akzent!10] (m4) at (3.3,-3.3) {\textbf{Lage}\\Winkel, Spin,\\Position};
+  \node[k,fill=akzent!10] (m5) at (0,-3.3) {\textbf{CSV}\\\texttt{messungen/}\\\texttt{name\_person\_..mm}};
+  % Spur 3: auswerten.py
+  \node[k,fill=gruen!12] (a1) at (0,-7.3) {\textbf{laden}\\Lücken füllen,\\Hochheben weg};
+  \node[k,fill=gruen!12] (a2) at (3.3,-7.3) {\textbf{Ereignisse}\\$t_0$, $t_r$, $\Delta t_r$,\\Art der Messung};
+  \node[k,fill=gruen!12] (a3) at (6.6,-7.3) {\textbf{Theorie}\\Spinmodell, $K$,\\Vorhersage, Sim.};
+  \node[k,fill=gruen!12] (a4) at (9.9,-7.3) {\textbf{Ausgabe}\\8 Bilder,\\JSON, TXT};
+  \node[k,fill=gruen!12] (a5) at (13.2,-7.3) {\textbf{Übersicht}\\alle Messungen\\zusammen};
+  % stein.py
+  \node[k,fill=orange!14,text width=3.0cm] (st) at (5.0,-5.3) {\textbf{\texttt{stein.py}}\\Modell, Lage, Energien,\\Bewegungsgleichungen};
+  % Spuren
+  \begin{scope}[on background layer]
+    \node[draw=lila!60,fill=lila!3,rounded corners,inner sep=2.5mm,fit=(b1)(b5)] (L1) {};
+    \node[draw=akzent!60,fill=akzent!3,rounded corners,inner sep=2.5mm,fit=(m1)(m5)] (L2) {};
+    \node[draw=gruen!60,fill=gruen!3,rounded corners,inner sep=2.5mm,fit=(a1)(a5)] (L3) {};
+  \end{scope}
+  \node[fc,anchor=south west,text=lila!70!black] at (L1.north west) {\textbf{Board/code.py} (CircuitPython auf dem XIAO im Stein)};
+  \node[fc,anchor=south west,text=akzent!70!black] at (L2.north west) {\textbf{messen.py} (Mac, während der Messung)};
+  \node[fc,anchor=south east,text=gruen!70!black] at (L3.north east) {\textbf{auswerten.py} (Mac, danach)};
+  % Pfeile
+  \foreach \a/\b in {b1/b2,b2/b3,b3/b4,b4/b5,m1/m2,m2/m3,m3/m4,m4/m5,a1/a2,a2/a3,a3/a4,a4/a5} \draw[pfeil] (\a) -- (\b);
+  \draw[pfeil] (b5) -- node[fc,right,align=left]{\texttt{D}- und \texttt{T}-\\Pakete} (m1);
+  \draw[pfeil] (m1.north west) ++(0.3,0) |- node[fc,below,pos=0.75]{\texttt{START}, \texttt{STOP}, \texttt{AKKU}} ($(b3.south)+(0.5,-0.6)$) -- ($(b3.south)+(0.5,0)$);
+  \draw[pfeil] (m5) -- node[fc,right]{CSV-Datei} (a1);
+  \draw[gestrichelt] (st) -- (m4);
+  \draw[gestrichelt] (st) -- (a3);
+  \draw[gestrichelt] (st) -- (a2);
+\end{tikzpicture}
+\end{center}
+
+Gelesen wird das Bild wie eine Schlange: oben von links nach rechts (Board), in der Mitte von rechts nach links (\texttt{messen.py}), unten wieder von links nach rechts (\texttt{auswerten.py}). Gestrichelt: Funktionen aus \texttt{stein.py}. Der einzige Rückweg sind die Befehle vom Mac zum Board.
+
+\section{Eine Messung von Anfang bis Ende}
+
+\begin{center}
+\begin{tikzpicture}[y=-0.6cm]
+  \node[schritt=2.4cm,fill=gruen!12] at (0,0) {Person};
+  \node[schritt=2.4cm,fill=lila!10] at (4.2,0) {Board\\\texttt{code.py}};
+  \node[schritt=2.4cm] at (8.6,0) {\texttt{messen.py}};
+  \node[schritt=2.4cm,fill=gruen!8] at (13.0,0) {\texttt{auswerten.py}};
+  \foreach \x in {0,4.2,8.6,13.0} \draw[tinte!40,dashed] (\x,1.0) -- (\x,27.3);
+  \def\msg#1#2#3#4{\draw[pfeil] (#1,#3) -- node[fc,above,fill=white,inner sep=1pt]{#4} (#2,#3);}
+  \def\tut#1#2#3{\node[neben=3.6cm,fill=white] at (#1,#2) {#3};}
+  \msg{0}{4.2}{2.0}{einschalten}
+  \tut{4.2}{3.3}{wirbt, Sensor schläft}
+  \msg{0}{8.6}{4.8}{\texttt{messen.command}}
+  \msg{8.6}{4.2}{6.1}{suchen, verbinden}
+  \tut{4.2}{7.3}{Sensor an (schwingt ein)}
+  \msg{8.6}{4.2}{8.6}{\texttt{AKKU}}
+  \msg{4.2}{8.6}{9.7}{\texttt{T akku,3.9,0}}
+  \msg{0}{8.6}{11.0}{\texttt{-k -csv messung1}}
+  \msg{8.6}{4.2}{12.2}{\texttt{START}}
+  \msg{4.2}{8.6}{13.3}{\texttt{T start,...} \quad \texttt{D D D \dots}}
+  \msg{8.6}{0}{14.6}{„Kalibriert \dots\ andrehen!“}
+  \msg{0}{4.2}{15.9}{Stein andrehen}
+  \msg{8.6}{0}{17.2}{alle 2\,s Zwischenstand}
+  \msg{0}{8.6}{18.5}{\texttt{end}}
+  \msg{8.6}{4.2}{19.7}{\texttt{STOP}}
+  \msg{4.2}{8.6}{20.8}{\texttt{T stop,N}}
+  \tut{8.6}{22.0}{CSV in \texttt{messungen/}}
+  \msg{8.6}{0}{23.2}{Zusammenfassung}
+  \msg{0}{13.0}{24.6}{\texttt{auswerten.command}}
+  \tut{13.0}{25.8}{Bilder, JSON, TXT}
+  \msg{13.0}{0}{27.0}{Ergebnisse, Finder}
+\end{tikzpicture}
+\end{center}
+
+\section{Was wo passiert}
+
+\begin{tabelle}{L{4.4cm}L{2.5cm}L{4.3cm}L{3.7cm}}{\sffamily\bfseries Schritt & \sffamily\bfseries Programm & \sffamily\bfseries Funktion & \sffamily\bfseries Ergebnis}
+Messen im festen Takt & IMU (Hardware) & -- (eingestellt in \Verb{sensor_an}) & Rohwerte im FIFO \\
+FIFO auslesen, Reste verwerfen & \texttt{code.py} & Hauptschleife Z.\,268--319 & ganze Messpunkte \\
+Zeitmarke zu jedem Paket & \texttt{code.py} & Z.\,316 & \texttt{t\_us}, \texttt{fifo} im Kopf \\
+Überlauf erkennen & \texttt{code.py} & Z.\,284--291 & \texttt{luecke,N} \\
+Pakete zerlegen und sammeln & \texttt{messen.py} & \Verb{zerlege}, \Verb{datenpaket} & Listen in \Verb{Messung} \\
+Live-Kalibrierung & \texttt{messen.py} & \Verb{kalibrieren}, \Verb{anzeige} & „Kalibriert, andrehen!“ \\
+echte Messrate & \texttt{messen.py} & \Verb{zeitachse} & Spalte \texttt{t\_s} \\
+Rohwert $\to$ SI, Kopfüber & \texttt{messen.py} & \Verb{umrechnen} & m/s², rad/s \\
+Gyro-Nullpunkt, Senkrechte & \texttt{messen.py} & \Verb{ruhefenster} & Offset, Ruhephase \\
+Einbaukorrektur & \texttt{messen.py} & \Verb{einbau_korrektur} & Senkrechte auf $z$ \\
+Lage, Winkel, Spin, Position & \texttt{messen.py} + \texttt{stein.py} & \Verb{lage_um_bezug}, \Verb{winkel}, \Verb{position_berechnen} & restliche CSV-Spalten \\
+Lücken füllen, Hochheben & \texttt{auswerten.py} & \Verb{messung_laden} & gleichmäßige Daten \\
+$t_0$, $t_r$, Umkehrzeit & \texttt{auswerten.py} & \Verb{ereignisse} & \Verb{e} \\
+Energien, Reibung & \texttt{auswerten.py} + \texttt{stein.py} & \Verb{energien}, \Verb{noetige_reibung} & \Verb{E}, $f_t/f_n$ \\
+Theorie-Vergleich & \texttt{auswerten.py} + \texttt{stein.py} & \Verb{spinmodell_anpassen}, \Verb{drehmoment_test}, \Verb{vorhersage}, \Verb{simulation}, \Verb{moden} & $K$, $\Delta t_r$, $\varepsilon_\text{rms}$, $\gamma$ \\
+Bilder und Zahlen & \texttt{auswerten.py} & \Verb{bild_...}, \Verb{auswerten} & \texttt{auswertung/} \\
+Übersicht & \texttt{auswerten.py} & \Verb{zusammenfassung} & CSV und Bild über alle \\
+\end{tabelle}
+
+\section{Die Schnittstellen}
+
+\subsection{Board $\leftrightarrow$ \texttt{messen.py}: Bluetooth}
+
+\begin{itemize}[itemsep=1pt]
+  \item \textbf{Mac $\to$ Board:} Text \texttt{START}, \texttt{STOP} oder \texttt{AKKU}, geschrieben ohne Bestätigung.
+  \item \textbf{Board $\to$ Mac:} Benachrichtigungen mit Paketen. Datenpaket \texttt{'D'}: 12 Byte Kopf \texttt{"<BBIIH"} (\texttt{'D'}, $n$, \texttt{idx}, \texttt{t\_us}, \texttt{fifo}), dann $n \times 12$ Byte Rohwerte (\texttt{gx gy gz ax ay az}, int16). Textpaket \texttt{'T'}: Länge, dann Text (\texttt{start}, \texttt{stop}, \texttt{akku}, \texttt{luecke}, \texttt{fehler}).
+  \item Eine Nachricht kann mehrere Pakete enthalten (deshalb \Verb{zerlege}).
+\end{itemize}
+
+\subsection{\texttt{messen.py} $\to$ \texttt{auswerten.py}: die CSV-Datei}
+
+\begin{itemize}[itemsep=1pt]
+  \item \textbf{Ort und Name:} \texttt{messungen/NAME\_PERSON\_LÄNGEmm.csv}. \texttt{auswerten.py} liest Person und Stablänge aus genau diesem Namensschema (\Verb{aus_dateiname}).
+  \item \textbf{Kopf:} Zeilen \texttt{\# schlüssel,wert}. \texttt{auswerten.py} benutzt davon vor allem \texttt{rate\_gemessen\_hz}, \texttt{kalibrierung\_von\_s}, \texttt{kalibrierung\_bis\_s}, \texttt{datum}, \texttt{person}, \texttt{eisenstab\_mm}.
+  \item \textbf{Tabelle:} \texttt{t\_s, ax\_m\_s2, ay\_m\_s2, az\_m\_s2, wx\_rad\_s, wy\_rad\_s, wz\_rad\_s, kipp\_grad, roll\_grad, dreh\_grad, spin\_rad\_s, x\_mm, y\_mm}, alles im Körpersystem des Steins und mit abgezogenem Gyro-Nullpunkt.
+\end{itemize}
+
+\subsection{\texttt{auswerten.py} $\to$ Ergebnisse}
+
+\texttt{auswertung/NAME/} mit acht Bildern (PNG und PDF), \texttt{ergebnis.json} und \texttt{ergebnis.txt}, dazu \texttt{auswertung/zusammenfassung.csv} und \texttt{auswertung/umkehrzeiten.png}/\texttt{.pdf}.
+
+\section{Was zusammenpassen muss}
+
+Ändert man eins davon in einer Datei, muss es auch in der anderen geändert werden.
+
+\begin{tabelle}{L{4.2cm}L{6.0cm}L{5.5cm}}{\sffamily\bfseries Was & \sffamily\bfseries Wo & \sffamily\bfseries Folge, wenn es nicht passt}
+UUIDs von Dienst und Kanal & \texttt{code.py} Z.\,46--47, \texttt{messen.py} Z.\,43--44 & Board wird nicht gefunden oder keine Daten \\
+Gerätename \texttt{Wackelstein} & \texttt{code.py} Z.\,45, \texttt{messen.py} Z.\,45 & Suche nur noch über UUID \\
+Paketkopf \texttt{"<BBIIH"} & \texttt{code.py} Z.\,149, \texttt{messen.py} Z.\,82 & Datenmüll \\
+Kennbuchstaben \texttt{0x44}, \texttt{0x54} & \texttt{code.py} Z.\,221, 316, \texttt{messen.py} Z.\,90, 98 & Pakete werden verworfen \\
+Starttext \texttt{rate=}, \texttt{g=}, \texttt{dps=} & \texttt{code.py} Z.\,253, \texttt{messen.py} Z.\,142--144 & falsche Umrechnung \\
+Einbaurichtung kopfüber & Stein, \texttt{messen.py} Z.\,62 & $y$ und $z$ mit falschem Vorzeichen \\
+Dateinamenschema & \texttt{messen.py} Z.\,571, \texttt{auswerten.py} Z.\,103 & falsche oder fehlende Stablänge \\
+CSV-Spaltennamen & \texttt{messen.py} Z.\,305--312, \texttt{auswerten.py} Z.\,114--117 & \texttt{KeyError} beim Auswerten \\
+Ordner \texttt{messungen/} & \texttt{messen.py} Z.\,40, \texttt{auswerten.py} Z.\,47 & keine Dateien gefunden \\
+Achsen des Körpersystems & \texttt{stein.py}, \texttt{messen.py}, \texttt{auswerten.py} & falsche Winkel und Physik \\
+\end{tabelle}
+
+\section{Zahlen zur Datenmenge}
+
+\begin{tabelle}{L{8.6cm}L{7.5cm}}{\sffamily\bfseries Größe & \sffamily\bfseries Wert}
+Messpunkte pro Sekunde & 416 (echt gut 1\,\% daneben, z.\,B. 421,7) \\
+Rohdaten pro Sekunde & $416 \times 12$ Byte $\approx$ \SI{5}{kB} \\
+Bluetooth-Pakete pro Sekunde & knapp 30 zu je 180 Byte \\
+Puffer im Sensor & \SI{0.8}{s} \\
+Zeilen in der CSV pro Minute & rund 25\,000 \\
+Kalibrierung & \SI{1}{s} Ruhe \\
+Typische Umkehrzeit (Beispiel, 20\,mm) & einige Sekunden \\
+\end{tabelle}
+
+\section{Wenn etwas nicht klappt: wo nachsehen}
+
+\begin{tabelle}{L{5.6cm}L{4.4cm}L{5.7cm}}{\sffamily\bfseries Meldung oder Beobachtung & \sffamily\bfseries Entsteht in & \sffamily\bfseries Erste Vermutung}
+„Board nicht gefunden“ & \texttt{messen.py} \Verb{verbindung_halten} & Board aus, Akku leer, Firmware fehlt, UUID verschieden \\
+„antwortet nicht auf START“ & \texttt{messen.py} \Verb{messung_starten} & alte Firmware auf dem Board \\
+„Funk kam nicht hinterher, N fehlen“ & \texttt{code.py} Überlauf $\to$ \Verb{_text} & Abstand zum Mac, Akku schwach \\
+„seit X s keine Messwerte“ & \texttt{messen.py} \Verb{anzeige} & Akku leer, Verbindung gestört \\
+„Fehler auf dem Board: \dots“ & \texttt{code.py} \Verb{except} & I²C- oder Funkfehler \\
+\texttt{kalibrierung\_ruhig,nein} & \texttt{messen.py} \Verb{ruhefenster} & Stein lag nie \SI{1}{s} ruhig \\
+Neigung $> \SI{8}{\degree}$ & \texttt{messen.py} Zusammenfassung & Board schief eingebaut oder Unterlage schräg \\
+„keine Bewegung“ & \texttt{auswerten.py} \Verb{ereignisse} & Messung lief nicht, während der Stein gedreht wurde \\
+Datei \texttt{\dots\_roh.csv} & \texttt{messen.py} \Verb{rohdaten_speichern} & Fehler beim Auswerten in \texttt{messen.py}, Rohdaten sind gesichert \\
+„Das ging schief: \dots“ & \texttt{auswerten.py} \Verb{main} & Fehler bei einer Datei, die anderen laufen weiter \\
+\end{tabelle}
+
+\end{document}

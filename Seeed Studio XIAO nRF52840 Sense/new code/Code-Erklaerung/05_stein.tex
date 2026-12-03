@@ -1,0 +1,1204 @@
+% Kompilieren mit LuaLaTeX (zweimal, wegen der Code-Hervorhebung durch minted):
+%   lualatex DATEI.tex && lualatex DATEI.tex
+\documentclass[11pt,a4paper,parskip=half-,headings=normal]{scrartcl}
+\usepackage[a4paper,left=2.2cm,right=2.2cm,top=2.4cm,bottom=2.5cm,headsep=0.6cm]{geometry}
+\usepackage{fontspec}
+\setmonofont{DejaVu Sans Mono}[Scale=0.84]
+\usepackage[ngerman]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage[most,minted]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{longtable,booktabs,array,multirow}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,shapes.misc,arrows.meta,positioning,calc,fit,backgrounds,decorations.pathreplacing}
+\usepackage[locale=DE]{siunitx}
+\usepackage{scrlayer-scrpage}
+\usepackage[colorlinks=true,linkcolor=tinte,urlcolor=akzent]{hyperref}
+
+% Farben
+\definecolor{tinte}{HTML}{1F2A44}
+\definecolor{akzent}{HTML}{2A78D6}
+\definecolor{gruen}{HTML}{1B8A5A}
+\definecolor{orange}{HTML}{D9822B}
+\definecolor{lila}{HTML}{6250D6}
+\definecolor{rot}{HTML}{C8362F}
+\definecolor{codehg}{HTML}{F8F8F6}
+\definecolor{hlgelb}{HTML}{FFF1A8}
+\definecolor{inline}{HTML}{0B4F8A}
+
+% Überschriften und Kopfzeile
+\addtokomafont{disposition}{\color{tinte}}
+\setkomafont{pageheadfoot}{\normalfont\sffamily\small\color{tinte!70}}
+\pagestyle{scrheadings}
+\clearpairofpagestyles
+\cfoot*{\pagemark}
+
+% Code-Block mit den Zeilennummern der Originaldatei.
+% #1 erste Zeilennummer, #2 hervorgehobene Zeilen, #3 Titel
+\renewcommand{\theFancyVerbLine}{\sffamily\tiny\color{tinte!55}\arabic{FancyVerbLine}}
+\newtcblisting{code}[3]{enhanced,breakable,listing only,
+  colback=codehg,colframe=tinte!75,boxrule=0.5pt,arc=1.2mm,
+  left=8.5mm,right=1.5mm,top=0.8mm,bottom=0.8mm,
+  title={#3},fonttitle=\sffamily\footnotesize,coltitle=white,colbacktitle=tinte!85,
+  toptitle=0.4mm,bottomtitle=0.4mm,
+  before skip=6pt,after skip=6pt,
+  minted language=python,minted style=friendly,
+  minted options={firstnumber=#1,linenos,numbersep=6pt,breaklines,breakanywhere=false,
+    highlightlines={#2},highlightcolor=hlgelb,fontsize=\footnotesize,tabsize=4}}
+
+% Inline-Code: \Verb{...}
+\fvinlineset{formatcom=\leavevmode\color{inline},breaklines=true,breakanywhere=true}
+
+% Zeile-für-Zeile-Erklärung
+\newenvironment{zeilen}{\begin{description}[leftmargin=2.25cm,labelwidth=2.05cm,labelsep=0.2cm,
+  align=left,itemsep=3pt,parsep=2pt,topsep=4pt,font=\normalfont]}{\end{description}}
+\newcommand{\Z}[1]{\item[{\colorbox{akzent!12}{\strut\sffamily\footnotesize\color{akzent!60!black}Z.\,#1}}]}
+
+% Kästen
+\newcommand{\kastenstil}[1]{enhanced,breakable,colback=#1!5,colframe=#1!75!black,boxrule=0.6pt,
+  arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt}
+\newtcolorbox{vorab}[1][Vorher klären]{enhanced,breakable,colback=akzent!5,colframe=akzent!75!black,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{warum}[1][Warum so?]{enhanced,breakable,colback=gruen!5,colframe=gruen!75!black,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{achtung}[1][Achtung]{enhanced,breakable,colback=orange!6,colframe=orange!85!black,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{beispiel}[1][Zum Nachrechnen]{enhanced,breakable,colback=tinte!3,colframe=tinte!55,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{physik}[1][Physik dahinter]{enhanced,breakable,colback=lila!5,colframe=lila!75!black,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{kurz}[1][Kurz gesagt]{enhanced,breakable,colback=tinte!6,colframe=tinte!85,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+
+% Tabellen: Glossar (2 Spalten) und Variablen (3 Spalten), beide seitenübergreifend
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newenvironment{glossar}[1][Begriff]{\small\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}%
+  \begin{longtable}{@{}>{\raggedright\arraybackslash\sffamily\bfseries}p{3.4cm}L{12.75cm}@{}}
+  \toprule #1 & Bedeutung\\\midrule\endhead\bottomrule\endfoot}{\end{longtable}}
+\newenvironment{variablen}{\small\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}%
+  \begin{longtable}{@{}L{3.7cm}L{3.0cm}L{9.0cm}@{}}
+  \toprule \sffamily\bfseries Name & \sffamily\bfseries Typ & \sffamily\bfseries Inhalt und Bedeutung\\\midrule\endhead
+  \bottomrule\endfoot}{\end{longtable}}
+\newenvironment{tabelle}[2]{\small\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}%
+  \begin{longtable}{@{}#1@{}}\toprule #2\\\midrule\endhead\bottomrule\endfoot}{\end{longtable}}
+
+% Flussdiagramme
+\tikzset{
+  fc/.style={font=\sffamily\scriptsize,align=center},
+  start/.style={fc,rounded rectangle,draw=tinte,fill=gruen!18,minimum height=6.5mm,inner xsep=7pt,line width=0.6pt},
+  ende/.style={fc,rounded rectangle,draw=rot,fill=rot!12,minimum height=6.5mm,inner xsep=7pt,line width=0.6pt},
+  schritt/.style={fc,rectangle,rounded corners=1.2pt,draw=tinte,fill=akzent!9,minimum height=6.5mm,
+    text width=#1,inner sep=3pt,line width=0.6pt},
+  schritt/.default=4.6cm,
+  frage/.style={fc,diamond,aspect=3.3,draw=tinte,fill=orange!16,inner sep=0.5pt,text width=#1,line width=0.6pt},
+  frage/.default=2.5cm,
+  daten/.style={fc,trapezium,trapezium stretches body,trapezium left angle=72,trapezium right angle=108,
+    draw=tinte,fill=lila!12,minimum height=6.5mm,text width=#1,inner sep=2pt,line width=0.6pt},
+  daten/.default=4.0cm,
+  neben/.style={fc,rectangle,rounded corners=1.2pt,draw=tinte!70,fill=tinte!4,minimum height=6mm,
+    text width=#1,inner sep=3pt,line width=0.5pt},
+  neben/.default=3.4cm,
+  pfeil/.style={-{Stealth[length=2.2mm,width=1.6mm]},line width=0.7pt,draw=tinte!85},
+  linie/.style={line width=0.7pt,draw=tinte!85},
+  gestrichelt/.style={-{Stealth[length=2.2mm,width=1.6mm]},line width=0.7pt,draw=tinte!60,dashed},
+  ja/.style={font=\sffamily\tiny\bfseries,text=gruen!70!black,fill=white,inner sep=1pt},
+  nein/.style={font=\sffamily\tiny\bfseries,text=rot!80!black,fill=white,inner sep=1pt},
+  zeile/.style={font=\sffamily\tiny,text=tinte!60},
+}
+% Bitfeld eines Registers: \register{Name}{Adresse}{Bitnamen 7..0}{Bitwerte 7..0}
+\newcommand{\register}[4]{%
+  \begin{tikzpicture}[x=1.62cm,y=1cm]
+    \node[anchor=east,font=\sffamily\footnotesize\bfseries,text=tinte,align=right] at (-0.1,0.35) {#1\\[-1pt]\mdseries\scriptsize #2};
+    \foreach \name [count=\i from 0] in {#3} {
+      \node[font=\sffamily\tiny,text=tinte!70,align=center] at (\i+0.5,0.95) {\name};
+      \node[font=\sffamily\tiny,text=tinte!45] at (\i+0.5,1.3) {\pgfmathparse{int(7-\i)}Bit \pgfmathresult};
+    }
+    \foreach \wert [count=\i from 0] in {#4} {
+      \draw[tinte!70,fill=akzent!6] (\i,0) rectangle (\i+1,0.7);
+      \node[font=\ttfamily\small] at (\i+0.5,0.35) {\wert};
+    }
+  \end{tikzpicture}}
+
+\ohead{\texttt{stein.py} erklärt}
+\ihead{Wackelstein}
+
+\begin{document}
+
+\begin{titlepage}
+\vspace*{2cm}
+{\sffamily\color{tinte}
+{\Huge\bfseries stein.py\par}
+\vspace{4mm}
+{\Large Der Wackelstein als physikalisches Modell -- Zeile für Zeile erklärt\par}
+\vspace{8mm}
+{\normalsize Python-Modul, benutzt von \texttt{messen.py} und \texttt{auswerten.py}\\
+Stand des Codes: 26.11.2026, 432 Zeilen\par}
+}
+\vspace{1.2cm}
+
+\begin{kurz}[Was dieses Modul macht, in fünf Sätzen]
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+  \item Es ist kein eigenes Programm, sondern eine Sammlung von Funktionen, die \texttt{messen.py} und \texttt{auswerten.py} mit \texttt{import stein} laden.
+  \item Es beschreibt den Stein: Masse, Schwerpunkt und Trägheitstensor aus dem Fusion-Modell (je nach Länge der Eisenstäbe) und die Form der Unterseite als halbes Ellipsoid.
+  \item Es rechnet aus den Sensordaten die Lage des Steins (durch Aufintegrieren des Gyroskops), daraus Kipp-, Roll- und Drehwinkel und die Position auf dem Boden.
+  \item Es berechnet Energien, die zum Rollen nötige Reibung und löst die Bewegungsgleichungen nach Garcia \& Hubbard (1988).
+  \item Daraus folgen die Schwingungsfrequenzen, die Drehmomentkonstanten $K$, das Spinmodell und die Umkehrzeit.
+\end{enumerate}
+\end{kurz}
+
+\begin{vorab}[So ist dieses Dokument aufgebaut]
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+  \item \textbf{Abschnitt 1}: wer das Modul benutzt und wofür.
+  \item \textbf{Abschnitt 2}: alles Unbekannte vorab -- Python-Bausteine, NumPy und SciPy, Mathematik (Trägheitstensor, Steiner, Ellipsoid, Quaternionen, Ableitung im mitdrehenden System) und die Physik des rollenden Steins.
+  \item \textbf{Abschnitt 3}: Aufbau der Datei, das Körpersystem als Skizze, wer was aufruft, Flussdiagramme.
+  \item \textbf{Abschnitt 4}: der Code Schnipsel für Schnipsel, mit den echten Zeilennummern aus \texttt{stein.py}, \colorbox{hlgelb}{gelb} = Kernzeilen.
+  \item \textbf{Abschnitt 5}: Spickzettel.
+\end{itemize}
+Grundlagen, die schon in den Erklärungen zu \texttt{messen.py} und \texttt{auswerten.py} stehen (NumPy-Arrays, Broadcasting, \Verb{axis}, \Verb{Rotation}, f-Strings), werden hier nur kurz wiederholt.
+\end{vorab}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+% ------------------------------------------------------------------
+\section{Wer das Modul benutzt}
+
+\begin{tabelle}{L{4.6cm}L{4.4cm}L{6.7cm}}{\sffamily\bfseries Funktion & \sffamily\bfseries benutzt von & \sffamily\bfseries wofür}
+\Verb{stein_fuer} & \texttt{messen.py}, \texttt{auswerten.py} & Modell für die Stablänge \\
+\Verb{ruhephasen} & \texttt{messen.py} & wo der Stein ruht \\
+\Verb{lage_um_bezug} (mit \Verb{lage_berechnen}) & \texttt{messen.py} & Lage zu jedem Zeitpunkt \\
+\Verb{winkel} & \texttt{messen.py} & Kipp-, Roll-, Drehwinkel, Senkrechte \\
+\Verb{position_berechnen} & \texttt{messen.py} & Weg auf dem Boden \\
+\Verb{senkrechte_aus_winkeln} & \texttt{auswerten.py} & Senkrechte aus den CSV-Winkeln \\
+\Verb{energien} & \texttt{auswerten.py} & alle Energien \\
+\Verb{noetige_reibung} & \texttt{auswerten.py} & Rutschgefahr \\
+\Verb{lineare_moden} & \texttt{auswerten.py} & Frequenzen, Schwingungsformen \\
+\Verb{simuliere} & \texttt{auswerten.py} & Bewegungsgleichungen lösen \\
+\Verb{drehmomentkonstanten} & \texttt{auswerten.py} & $K$ aus dem Modell \\
+\Verb{spinmodell}, \Verb{umkehrzeit_gh} & \texttt{auswerten.py} & Gl.\,(45) und (46') \\
+\Verb{max_schwingungsenergie} & \texttt{auswerten.py} & Rutschgrenze Gl.\,(22) \\
+\end{tabelle}
+
+Alle Rechnungen laufen in SI-Einheiten: kg, m, s, rad. Die Tabellen im Code sind in den Einheiten von Fusion abgeschrieben (g, mm, g\,cm²) und werden beim Laden umgerechnet.
+
+% ------------------------------------------------------------------
+\section{Vorher klären}
+
+\subsection{Python-Bausteine}
+
+\begin{glossar}[Baustein]
+\Verb{@dataclass} & Ein Dekorator aus dem Modul \Verb{dataclasses}. Er baut aus einer Liste von Feldern automatisch eine Klasse mit Konstruktor: \Verb{Stein(h, quelle, masse, ...)} legt ein Objekt an, ohne dass man \Verb{__init__} schreiben muss. \\
+\Verb{masse: float} & Typangabe (\emph{Annotation}): sagt, welcher Typ in das Feld gehört. Python prüft das nicht, aber \Verb{@dataclass} erkennt daran die Felder. \\
+\Verb{@property} & Methode, die wie ein Attribut gelesen wird: \Verb{stein.a} statt \Verb{stein.a()}. Wird bei jedem Lesen neu berechnet. \\
+\Verb{_name} & Funktionen mit Unterstrich (\Verb{_zylinder}, \Verb{_steiner}, \dots) sind Hilfsfunktionen nur für dieses Modul. \\
+\Verb{h.is_integer()} & \Verb{True}, wenn eine Kommazahl keinen Nachkommaanteil hat: \Verb{20.0} ja, \Verb{12.5} nein. \\
+\Verb{math.sqrt}, \Verb{math.cos} & Wurzel, Kosinus usw.\ für \emph{einzelne} Zahlen. In einer Schleife über einzelne Zahlen viel schneller als die NumPy-Gegenstücke. \\
+\Verb{a.tolist()} & macht aus einem NumPy-Array eine normale Python-Liste (Zugriff auf einzelne Elemente ist dann schneller). \\
+\Verb{a, b, c = (..., ..., ...)} & mehrere Werte gleichzeitig zuweisen. Wichtig bei Formeln, in denen die neuen Werte aus den \emph{alten} berechnet werden (Quaternion-Update): Rechts wird alles fertig ausgerechnet, bevor links etwas überschrieben wird. \\
+\end{glossar}
+
+\subsection{NumPy und SciPy}
+
+\begin{glossar}[Funktion]
+\Verb{np.eye(3)} & Einheitsmatrix $E$ ($3\times3$). \\
+\Verb{a @ b} & Skalarprodukt (zwei Vektoren) bzw.\ Matrixprodukt. \Verb{s @ s} $= |\vec s|^2$. \\
+\Verb{np.outer(a, b)} & dyadisches Produkt $\vec a\,\vec b^\mathsf{T}$, eine $3\times3$-Matrix. \\
+\Verb{np.diag([...])} & Diagonalmatrix. \\
+\Verb{np.einsum("ni,ij,nj->n", w, J, w)} & Einstein-Summe: für jede Zeile $n$ die Zahl $\sum_{i,j} w_{ni} J_{ij} w_{nj} = \vec\omega_n^\mathsf{T} J\,\vec\omega_n$. So rechnet man die Drehenergie aller Messpunkte auf einmal. \\
+\Verb{axis=-1, keepdims=True} & \Verb{-1}: letzte Achse (die $x,y,z$-Komponenten), egal ob das Array die Form \texttt{(3,)} oder \texttt{(N, 3)} hat. \Verb{keepdims}: das Ergebnis behält die Dimension (Länge 1), damit es wieder mit dem Vektor verrechnet werden kann. \\
+\Verb{x[:, None]} & fügt eine Achse ein: aus Form \texttt{(N,)} wird \texttt{(N, 1)}. Dann geht \Verb{n[:, None] * u} zeilenweise. \Verb{x[None, :]} macht \texttt{(1, 3)} aus \texttt{(3,)}. \\
+\Verb{np.stack([...], axis=-1)} & mehrere \texttt{(N,)}-Arrays als Spalten zu \texttt{(N, 3)} zusammensetzen. \\
+\Verb{np.unwrap(winkel)} & entfernt Sprünge um $2\pi$: aus $3{,}1 \to -3{,}1$ wird $3{,}1 \to 3{,}18$. So zählt ein Drehwinkel über mehrere Umdrehungen weiter. \\
+\Verb{np.linalg.eigvalsh(J)} & Eigenwerte einer symmetrischen Matrix, aufsteigend sortiert. \\
+\Verb{np.linalg.solve(A, b)} & löst $A\vec x = \vec b$. \\
+\Verb{eigh(K, M)} (SciPy) & verallgemeinertes Eigenwertproblem $K\vec x = \lambda M\vec x$ für symmetrische Matrizen. Liefert Eigenwerte und Eigenvektoren (als Spalten). \\
+\Verb{maximum_filter1d}, \Verb{uniform_filter1d} & gleitendes Maximum bzw.\ gleitender Mittelwert über $k$ Werte. \\
+\Verb{cumulative_trapezoid(v, t, initial=0)} & laufendes Integral nach der Trapezregel: $x(t_k) = \int_{t_0}^{t_k} v\,\mathrm dt$. \Verb{initial=0}: Das Ergebnis beginnt mit 0 und ist so lang wie \texttt{t}. \\
+\Verb{solve_ivp(f, (t0, t1), y0, ...)} & löst die Differentialgleichung $\dot y = f(t, y)$ ab dem Startwert $y_0$. \Verb{method="DOP853"}: ein Runge-Kutta-Verfahren 8.\ Ordnung (sehr genau). \Verb{rtol}, \Verb{atol}: erlaubter relativer und absoluter Fehler pro Schritt. \Verb{t_eval}: Zeiten, an denen die Lösung ausgegeben wird. \Verb{args}: weitere Argumente für \texttt{f}. Ergebnis: \Verb{.t} (Zeiten), \Verb{.y} (Zustände, eine Zeile pro Komponente). \\
+\Verb{Rotation.from_quat(q)} & Drehung aus Quaternionen in der Reihenfolge $(x, y, z, w)$ (Skalarteil zuletzt). \Verb{.as_quat()} zurück, \Verb{.as_matrix()} als Drehmatrizen \texttt{(N, 3, 3)}, \Verb{.apply(v)} dreht Vektoren, \Verb{.inv()} ist die Umkehrdrehung, \Verb{from_rotvec(v)}: Drehung um $\vec v/|\vec v|$ um den Winkel $|\vec v|$. \\
+\end{glossar}
+
+\subsection{Mathematik}
+
+\begin{glossar}[Begriff]
+Trägheitstensor $J$ & $3\times3$-Matrix, die sagt, wie schwer sich ein Körper um verschiedene Achsen drehen lässt. Diagonale: Trägheitsmomente um $x$, $y$, $z$. Nebendiagonale (\emph{Deviationsmomente}, z.\,B. $J_{xy}$): Kopplung. Drehimpuls $\vec L = J\vec\omega$, Drehenergie $\tfrac12\vec\omega^\mathsf{T} J\vec\omega$. \\
+Hauptachsen, Hauptmomente & Es gibt drei senkrechte Achsen, in denen $J$ diagonal wird. Die Diagonalwerte dort sind die Hauptmomente $I_1 \le I_2 \le I_3$ (die Eigenwerte von $J$). \\
+Kielwinkel & Beim Wackelstein ist $J_{xy} \ne 0$: Die Hauptachse liegt um einen kleinen Winkel $\varphi$ gegen die lange Achse gedreht, $\tan 2\varphi = \dfrac{2J_{xy}}{J_{xx} - J_{yy}}$. Beim \SI{20}{mm}-Stein $\varphi \approx -2{,}4^\circ$. Diese Verdrehung ist die Ursache der Umkehr. \\
+Steinerscher Satz (Tensorform) & Trägheitstensor um einen Punkt im Abstand $\vec s$ vom Schwerpunkt: $J_\text{Punkt} = J_\text{S} + m\big(|\vec s|^2 E - \vec s\,\vec s^\mathsf{T}\big)$. Mit $-m$ rechnet man zurück in den Schwerpunkt. \\
+Vollzylinder & Masse $m$, Radius $r$, Länge $L$, Achse $z$: $J_{zz} = \tfrac12 m r^2$, $J_{xx} = J_{yy} = \tfrac1{12} m(3r^2 + L^2)$. \\
+Ellipsoid & $\dfrac{x^2}{A^2} + \dfrac{y^2}{B^2} + \dfrac{z^2}{C^2} = 1$. Die Unterseite des Steins ist die untere Hälfte ($z \le 0$) mit $A = 81{,}25$, $B = C = \SI{19.5}{mm}$. \\
+Krümmungsradius & Radius des Kreises, der eine Kurve an einer Stelle am besten annähert. Am tiefsten Punkt der Ellipse $x^2/A^2 + z^2/C^2 = 1$ ist er $\rho_x = A^2/C$ (längs, \SI{338.5}{mm}, sehr flach), quer $\rho_y = B^2/C = \SI{19.5}{mm}$. \\
+Flächennormale & Senkrechte auf einer Fläche. Beim Ellipsoid zeigt sie in Richtung $\big(x/A^2,\ y/B^2,\ z/C^2\big)$. \\
+Quaternion & Vier Zahlen $(w, x, y, z)$ mit $w^2 + x^2 + y^2 + z^2 = 1$, die eine Drehung beschreiben: um die Achse $\hat a$ um den Winkel $\alpha$ ist $q = \big(\cos\frac\alpha2,\ \hat a \sin\frac\alpha2\big)$. Zwei Drehungen hintereinander sind ein Quaternionen-Produkt. Vorteil gegenüber Winkeln: keine Sonderfälle, und kleine Rundungsfehler lassen sich durch Normieren auf Länge 1 beheben. \\
+Ableitung im mitdrehenden System & Ein Vektor, der in der Welt fest ist (z.\,B. die Senkrechte), ändert im Körpersystem seine Komponenten gemäß $\dot{\vec u} = \vec u \times \vec\omega$ (Gl.\,3). Allgemein gilt für einen Vektor $\vec v$ mit Körper-Komponenten: zeitliche Änderung in der Welt $= \dot{\vec v}_\text{Körper} + \vec\omega \times \vec v$. \\
+Verallgemeinertes Eigenwertproblem & Schwingungen $M\ddot{\vec q} + K\vec q = 0$ haben Lösungen $\vec q = \vec x\cos(\omega t)$ mit $K\vec x = \omega^2 M\vec x$. Die Eigenwerte sind $\omega^2$, die Eigenvektoren die Schwingungsformen. \\
+Runge-Kutta & Verfahren, eine Differentialgleichung Schritt für Schritt zu lösen, indem in jedem Schritt die Steigung an mehreren Zwischenstellen ausgewertet wird. \\
+\end{glossar}
+
+\subsection{Physik des rollenden Steins}
+
+\begin{glossar}[Begriff]
+Kontaktpunkt $\vec p$ & Der Punkt der Unterseite, der gerade den Boden berührt. Dort steht die Flächennormale genau senkrecht nach unten, also $\propto -\vec u$. \\
+$\vec r$ & Vektor vom Schwerpunkt $\vec s_S$ zum Kontaktpunkt: $\vec r = \vec p - \vec s_S$. \\
+$a$ & Höhe des Schwerpunkts über dem Boden, wenn der Stein ruhig liegt: $a = C + z_S$ (Abstand vom tiefsten Punkt $z = -C$ zum Schwerpunkt). Beim \SI{20}{mm}-Stein \SI{13.89}{mm}. \\
+Rollen ohne Gleiten & Der Kontaktpunkt hat die Geschwindigkeit null. Jeder Punkt $\vec x$ des Steins bewegt sich dann mit $\vec v = \vec\omega \times (\vec x - \vec p)$. Für den Schwerpunkt: $\vec v_S = \vec\omega \times (-\vec r) = \vec r \times \vec\omega$ (Gl.\,6). \\
+Stabilität & Der Stein liegt stabil, solange $a$ kleiner ist als der Krümmungsradius ($a < \rho$). Die rücktreibende „Federkonstante“ ist $M g(\rho - a)$. \\
+Kontaktkraft & Schwerpunktsatz: $M\dot{\vec v}_S = \vec f + M\vec g$ mit $\vec g = -g\vec u$, also $\vec f = M(\dot{\vec v}_S + g\vec u)$ (Gl.\,1). Normalanteil $f_n = \vec f\cdot\vec u$, Tangentialanteil $f_t$ = Rest. \\
+Bewegungsgleichungen (Gl.\,8a) & Drehimpulssatz um den Kontaktpunkt mit der Rollbedingung. Zustand: $\vec\omega$ und $\vec u$ (6 Zahlen). \\
+Komplementärfilter & Hier: Das Gyroskop wird aufintegriert (genau über kurze Zeit, driftet über lange), und in Ruhe zieht der Beschleunigungssensor die geschätzte Senkrechte sanft zur gemessenen (genau im Mittel, aber falsch, solange der Stein beschleunigt). \\
+\end{glossar}
+
+% ------------------------------------------------------------------
+\section{Aufbau}
+
+\subsection{Gliederung der Datei}
+
+\begin{tabelle}{L{2.2cm}L{13.9cm}}{\sffamily\bfseries Zeilen & \sffamily\bfseries Inhalt}
+1--24 & Beschreibung, Körpersystem, Einheiten \\
+25--32 & Importe \\
+34--70 & Konstanten: $g$, Unterseite, Sensorort, Fusion-Tabelle, Stahlzylinder \\
+73--123 & Klasse \Verb{Stein} mit abgeleiteten Größen \\
+126--174 & Modell bauen: \Verb{_zylinder}, \Verb{_steiner}, \Verb{_aus_tabelle}, \Verb{_berechnet}, \Verb{stein_fuer} \\
+177--246 & Kontaktpunkt und Energien: \Verb{kontaktpunkt}, \Verb{kontaktpunkt_ableitung}, \Verb{senkrechte_aus_winkeln}, \Verb{energien}, \Verb{noetige_reibung} \\
+249--345 & Lage und Position aus Sensordaten: \Verb{ruhephasen}, \Verb{lage_berechnen}, \Verb{lage_um_bezug}, \Verb{winkel}, \Verb{position_berechnen} \\
+348--432 & Bewegungsgleichungen: \Verb{lineare_moden}, \Verb{bewegungsgleichung}, \Verb{simuliere}, \Verb{drehmomentkonstanten}, \Verb{spinmodell}, \Verb{umkehrzeit_gh}, \Verb{max_schwingungsenergie} \\
+\end{tabelle}
+
+\subsection{Das Körpersystem und die wichtigsten Punkte}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.085]
+  % Seitenansicht (Schnitt x-z), mm
+  \fill[akzent!8] (-81.25,0) arc[start angle=180,end angle=360,x radius=81.25,y radius=19.5] -- cycle;
+  \draw[tinte,line width=0.8pt] (-81.25,0) arc[start angle=180,end angle=360,x radius=81.25,y radius=19.5] -- cycle;
+  \fill[tinte!25] (42,-10) rectangle (46,10); \fill[tinte!25] (-46,-10) rectangle (-42,10);
+  \draw[tinte!60] (42,-10) rectangle (46,10); \draw[tinte!60] (-46,-10) rectangle (-42,10);
+  \node[fc,text=tinte!70,above] at (44,10) {Stahl}; \node[fc,text=tinte!70,above] at (-44,10) {Stahl};
+  \draw[tinte!50,dashed] (-16.5,-14.6) rectangle (16.5,-1.6);
+  \node[fc,text=tinte!60] at (-8.5,-10.5) {Sensor+Akku};
+  \draw[pfeil] (0,0) -- (92,0) node[right,fc]{$x$};
+  \draw[pfeil] (0,0) -- (0,22) node[right,fc]{$z$};
+  \fill[tinte] (0,0) circle (1.2);
+  \node[fc,anchor=south east] at (-1,0.5) {Ursprung};
+  \fill[rot] (0,-5.6) circle (1.4);
+  \draw[rot!70,line width=0.4pt] (1.4,-5.6) -- (20,-5.6) -- (27,-24);
+  \node[fc,anchor=west,text=rot!80!black] at (27,-24) {Schwerpunkt, $z_S = -5{,}6$\,mm};
+  \fill[gruen!60!black] (0,-19.5) circle (1.4);
+  \node[fc,anchor=north,text=gruen!50!black] at (0,-21) {Kontaktpunkt in Ruhe ($z = -C$)};
+  \draw[<->,lila,line width=0.7pt] (6,-19.5) -- node[right,fc,text=lila]{$a$} (6,-5.6);
+  \draw[<->,tinte!70] (0,-31) -- node[below,fc]{$A = 81{,}25$\,mm} (81.25,-31);
+  \draw[tinte!40] (81.25,-1) -- (81.25,-32);
+  \draw[<->,tinte!70] (86,0) -- node[right,fc]{$C = 19{,}5$\,mm} (86,-19.5);
+  \draw[tinte!40] (1,-19.5) -- (87,-19.5);
+\end{tikzpicture}
+\end{center}
+{\footnotesize Schnitt längs der langen Achse ($y = 0$), maßstäblich in $x$ und $z$. +$x$ zeigt zur Spitze gegenüber der USB-Buchse, $z$ nach oben. Die Stahlzylinder sitzen eigentlich bei $y = -6$ bzw.\ $+6$\,mm, also leicht versetzt (Z.\,69). Die Wölbung liegt bei $z < 0$, die flache Oberseite bei $z = 0$.}
+
+\subsection{Wer ruft wen auf}
+
+\begin{center}
+\begin{tikzpicture}
+  \tikzset{f/.style={fc,rectangle,rounded corners=1.2pt,draw=tinte,line width=0.5pt,fill=akzent!8,inner sep=2.5pt,minimum height=5.5mm},
+           gruppe/.style={fc,text=tinte!55,anchor=south west,font=\sffamily\scriptsize\bfseries}}
+  % Modell bauen
+  \node[gruppe] at (-1.5,0.45) {Modell bauen};
+  \node[f,fill=orange!14] (sf) at (0.6,0) {\texttt{stein\_fuer}};
+  \node[f] (tab) at (-0.5,-1.2) {\texttt{\_aus\_tabelle}};
+  \node[f] (ber) at (1.9,-1.2) {\texttt{\_berechnet}};
+  \node[f] (zyl) at (0.9,-2.4) {\texttt{\_zylinder}};
+  \node[f] (ste) at (2.8,-2.4) {\texttt{\_steiner}};
+  \draw[pfeil] (sf) -- (tab); \draw[pfeil] (sf) -- (ber); \draw[pfeil] (ber) -- (tab);
+  \draw[pfeil] (ber) -- (zyl); \draw[pfeil] (ber) -- (ste);
+  % Lage
+  \node[gruppe] at (-1.5,-3.55) {Lage aus Sensordaten};
+  \node[f,fill=lila!10] (rp) at (-0.4,-4.2) {\texttt{ruhephasen}};
+  \node[f,fill=lila!10] (lub) at (2.3,-4.2) {\texttt{lage\_um\_bezug}};
+  \node[f,fill=lila!10] (lb) at (2.3,-5.4) {\texttt{lage\_berechnen}};
+  \node[f,fill=lila!10] (wi) at (-0.4,-5.4) {\texttt{winkel}};
+  \draw[pfeil] (lub) -- node[fc,right]{2$\times$} (lb);
+  % Physik
+  \node[gruppe] at (4.6,0.95) {Kontaktpunkt, Energien, Bewegung};
+  \node[f,fill=gruen!12] (kp) at (9.0,0) {\texttt{kontaktpunkt}};
+  \node[f,fill=gruen!12] (kpa) at (12.6,0) {\texttt{kontaktpunkt\_ableitung}};
+  \node[f] (nr) at (5.9,-1.2) {\texttt{noetige\_reibung}};
+  \node[f] (en) at (9.0,-1.2) {\texttt{energien}};
+  \node[f] (bg) at (12.6,-1.2) {\texttt{bewegungsgleichung}};
+  \node[f] (pos) at (5.9,-2.4) {\texttt{position\_berechnen}};
+  \node[f] (si) at (12.6,-2.4) {\texttt{simuliere}};
+  \node[f] (lm) at (9.0,-3.6) {\texttt{lineare\_moden}};
+  \node[f] (dk) at (12.6,-3.6) {\texttt{drehmomentkonstanten}};
+  \draw[pfeil] (nr.north) |- (kp.west);
+  \draw[pfeil] (pos.east) -- ++(0.5,0) |- ($(kp.west)+(0,-0.12)$);
+  \draw[pfeil] ($(nr.north)+(0.35,0)$) |- ($(kpa.north)+(0,0.45)$) -- (kpa.north);
+  \draw[pfeil] (en) -- (kp);
+  \draw[pfeil] (bg) -- (kpa);
+  \draw[pfeil] (bg.north west) -- (kp.south east);
+  \draw[pfeil] (si) -- (bg);
+  \draw[pfeil] (dk) -- (si);
+  \draw[pfeil] (dk) -- (lm);
+  \draw[pfeil] (dk.north west) -- (en.south east);
+  \node[fc,text=tinte!60,align=left,anchor=north west] at (4.6,-4.4) {Ohne eigene Aufrufe: \texttt{senkrechte\_aus\_winkeln}, \texttt{spinmodell},\\\texttt{umkehrzeit\_gh}. \texttt{max\_schwingungsenergie} nutzt \texttt{parameter\_gh}.\\Pfeil = „ruft auf“.};
+\end{tikzpicture}
+\end{center}
+
+\clearpage
+\subsection{Flussdiagramm: von den Sensordaten zu Winkeln und Weg (in \texttt{messen.py})}
+
+\begin{center}
+\begin{tikzpicture}[node distance=4mm]
+  \node[daten=6.2cm] (d) {$t$, $\vec a$, $\vec\omega$ (Körpersystem, Nullpunkt abgezogen)};
+  \node[schritt=6.2cm,below=of d] (r) {\texttt{ruhephasen}: wo ruht der Stein? \textcolor{tinte!60}{Z.\,251}};
+  \node[schritt=6.2cm,below=of r] (l) {\texttt{lage\_um\_bezug}: ab der Ruhephase vorwärts und\\rückwärts \texttt{lage\_berechnen} \textcolor{tinte!60}{Z.\,307}};
+  \node[schritt=6.2cm,below=of l] (w) {\texttt{winkel}: Kippen, Rollen, Drehen, $\vec u$ \textcolor{tinte!60}{Z.\,320}};
+  \node[schritt=6.2cm,below=of w] (p) {\texttt{position\_berechnen}: Rollbedingung,\\aufintegrieren \textcolor{tinte!60}{Z.\,336}};
+  \node[daten=6.2cm,below=of p] (c) {CSV-Spalten \texttt{kipp, roll, dreh, spin, x, y}};
+  \foreach \a/\b in {d/r,r/l,l/w,w/p,p/c} \draw[pfeil] (\a) -- (\b);
+  % lage_berechnen Schleife
+  \begin{scope}[xshift=8.6cm,yshift=-0.3cm]
+  \node[start] (s0) {\texttt{lage\_berechnen} \textcolor{tinte!60}{Z.\,262}};
+  \node[schritt=4.6cm,below=of s0] (s1) {$q = (1, 0, 0, 0)$: keine Drehung \textcolor{tinte!60}{Z.\,272}};
+  \node[schritt=4.6cm,below=of s1] (s2) {mittlere Drehrate im Schritt \textcolor{tinte!60}{Z.\,279--281}};
+  \node[frage=2.0cm,below=of s2] (s3) {ruht?};
+  \node[neben=3.0cm,right=5mm of s3] (s4) {Korrektur zur\\gemessenen Senk-\\rechten \textcolor{tinte!60}{Z.\,284--290}};
+  \node[schritt=4.6cm,below=of s3] (s5) {$q$ um $|\vec\omega|\,\Delta t$ weiterdrehen,\\normieren \textcolor{tinte!60}{Z.\,291--302}};
+  \node[frage=2.0cm,below=of s5] (s6) {noch ein\\Schritt?};
+  \node[ende,below=of s6] (s7) {\texttt{Rotation} zurück};
+  \draw[pfeil] (s0) -- (s1); \draw[pfeil] (s1) -- (s2); \draw[pfeil] (s2) -- (s3);
+  \draw[pfeil] (s3) -- node[ja,above]{ja} (s4); \draw[pfeil] (s3) -- node[nein,right]{nein} (s5);
+  \draw[pfeil] (s4) |- (s5); \draw[pfeil] (s5) -- (s6); \draw[pfeil] (s6) -- node[nein,right]{nein} (s7);
+  \draw[pfeil] (s6.west) -- node[ja,above]{ja} ++(-0.8,0) |- (s2.west);
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+% ------------------------------------------------------------------
+\clearpage
+\section{Der Code, Schnipsel für Schnipsel}
+
+\subsection{Beschreibung (Z.\,1--24)}
+
+\begin{code}{1}{15-20}{\texttt{stein.py} \textbullet{} Zeilen 1--24}
+"""Der Wackelstein als physikalisches Modell.
+
+Hier steht alles, was den Stein selbst beschreibt und was messen.py und
+auswerten.py gemeinsam brauchen:
+
+  * Masse, Schwerpunkt und Trägheitstensor aus dem Fusion-Modell (wackelstein_v6),
+    je nach Länge der Eisenstäbe
+  * die Form der Unterseite (halbes Ellipsoid) und daraus der Kontaktpunkt
+  * Lage (Kipp-, Roll- und Drehwinkel) und Position aus den Sensordaten
+  * Energien und die Bewegungsgleichungen nach Garcia & Hubbard (1988)
+
+Die Gleichungsnummern beziehen sich auf Garcia & Hubbard, Proc. R. Soc. Lond. A 418,
+165-197 (1988), so wie sie in der Ausarbeitung (Einlage 2) zitiert sind.
+
+Körpersystem, wie im Fusion-Modell:
+  Ursprung  Mitte der flachen Oberseite
+  x         lange Achse, von Spitze zu Spitze. +x zeigt zu der Spitze, die der
+            USB-Buchse des Boards gegenüberliegt
+  y         Querachse, von Seite zu Seite
+  z         senkrecht zur Oberseite nach oben (die Wölbung liegt bei z < 0)
+
+Gerechnet wird in SI-Einheiten (kg, m, s, rad). Die Tabellen sind in den Einheiten
+von Fusion abgeschrieben (g, mm, g·cm²) und werden beim Laden umgerechnet.
+"""
+\end{code}
+
+\begin{zeilen}
+\Z{3--10} Was das Modul enthält und wofür es da ist.
+\Z{12--13} Woher die Gleichungsnummern stammen.
+\Z{15--20} Das Körpersystem, wie im Fusion-Modell: Ursprung in der Mitte der flachen Oberseite, $x$ lange Achse, $y$ quer, $z$ nach oben (Skizze in Abschnitt 3.2).
+\Z{22--23} Einheiten: gerechnet wird in SI, die Tabellen sind in Fusion-Einheiten.
+\end{zeilen}
+
+\subsection{Importe und Fallbeschleunigung (Z.\,25--34)}
+
+\begin{code}{25}{}{\texttt{stein.py} \textbullet{} Zeilen 25--34}
+import math
+from dataclasses import dataclass
+
+import numpy as np
+from scipy.integrate import cumulative_trapezoid, solve_ivp
+from scipy.linalg import eigh
+from scipy.ndimage import maximum_filter1d, uniform_filter1d
+from scipy.spatial.transform import Rotation
+
+G = 9.81  # Fallbeschleunigung in m/s²
+\end{code}
+
+\begin{zeilen}
+\Z{25} \Verb{math}: Rechnen mit einzelnen Zahlen (für die schnelle Schleife in \Verb{lage_berechnen}).
+\Z{26} \Verb{dataclass} für die Klasse \Verb{Stein}.
+\Z{29--32} SciPy: Integration (\Verb{cumulative_trapezoid}, \Verb{solve_ivp}), verallgemeinertes Eigenwertproblem (\Verb{eigh}), gleitende Filter, Drehungen.
+\Z{34} $g = \SI{9.81}{m/s^2}$. (\texttt{messen.py} benutzt für die Umrechnung der Rohwerte \SI{9.80665}{m/s^2}, weil sich das Datenblatt darauf bezieht. Hier geht es um die echte Fallbeschleunigung im Labor.)
+\end{zeilen}
+
+\subsection{Form der Unterseite und Sensorort (Z.\,36--43)}
+
+\begin{code}{36}{38,43}{\texttt{stein.py} \textbullet{} Zeilen 36--43}
+# Unterseite: halbes Ellipsoid x²/A² + y²/B² + z²/C² = 1 mit z <= 0.
+# Fusion-Parameter a_halb, b_halb und Tiefe.
+HALBACHSEN_MM = (81.25, 19.5, 19.5)
+
+# Wo der IMU-Chip im Stein sitzt. Angenommen ist die Mitte der Tasche "Sensor+Akku"
+# (x -16,5...16,5, y -10...10, z -14,6...-1,6 mm). Geht nur in die Position ein,
+# und auch da kaum, weil der Schwerpunkt nur wenige mm daneben liegt.
+SENSOR_MM = (0.0, 0.0, -8.1)
+\end{code}
+
+\begin{variablen}
+\Verb{HALBACHSEN_MM} & \Verb{tuple} (3) & $(A, B, C) = (81{,}25;\ 19{,}5;\ 19{,}5)$\,mm: halbe Länge, halbe Breite, Tiefe der Wölbung (Fusion-Parameter). \\
+\Verb{SENSOR_MM} & \Verb{tuple} (3) & $(0, 0, -8{,}1)$\,mm: angenommener Ort des IMU-Chips, Mitte der Tasche „Sensor+Akku“. \\
+\end{variablen}
+
+\begin{zeilen}
+\Z{40--42} Der Sensorort ist nur angenommen. Er geht nur in die Position ein, und auch da kaum, weil der Schwerpunkt nur wenige mm daneben liegt.
+\end{zeilen}
+
+\subsection{Die Fusion-Tabelle (Z.\,45--63)}
+
+\begin{code}{45}{51,62}{\texttt{stein.py} \textbullet{} Zeilen 45--63}
+# Trägheitsdaten aus Fusion (wackelstein_v6, Auswertung vom 12.11.2026, ergebnisse.csv).
+# Gesamtkörper aus PLA-Stein, zwei Stahlzylindern und Sensor+Akku.
+# Je Länge h der Eisenstäbe in mm: Masse in g, Schwerpunkthöhe z_S in mm und der
+# Trägheitstensor im Schwerpunkt in g·cm². J_xz und J_yz sind null, weil der Stein bei
+# einer halben Drehung um z in sich übergeht. Der Schwerpunkt liegt auf der z-Achse.
+#     h:  (m,       z_S,      J_xx,      J_yy,      J_zz,     J_xy)
+FUSION_TABELLE = {
+    10: (86.7433, -7.1423,  82.3946, 1277.6649, 1323.1490, 27.7203),
+    11: (87.9999, -7.0331,  83.6500, 1302.7965, 1348.0870, 31.0378),
+    12: (89.2565, -6.9130,  85.0841, 1328.1067, 1373.0249, 34.3554),
+    13: (90.5132, -6.7823,  86.7140, 1353.6127, 1397.9629, 37.6729),
+    14: (91.7698, -6.6415,  88.5564, 1379.3312, 1422.9009, 40.9904),
+    15: (93.0264, -6.4910,  90.6272, 1405.2781, 1447.8388, 44.3079),
+    16: (94.2831, -6.3312,  92.9420, 1431.4690, 1472.7768, 47.6254),
+    17: (95.5397, -6.1624,  95.5156, 1457.9187, 1497.7148, 50.9430),
+    18: (96.7964, -5.9850,  98.3628, 1484.6420, 1522.6527, 54.2605),
+    19: (98.0530, -5.7994, 101.4976, 1511.6529, 1547.5907, 57.5780),
+    20: (99.3096, -5.6058, 104.9338, 1538.9652, 1572.5286, 60.8955),
+}
+\end{code}
+
+\begin{zeilen}
+\Z{45--49} Herkunft: Fusion-Modell \texttt{wackelstein\_v6} (Auswertung vom 12.11.2026). Gesamtkörper aus PLA-Stein, zwei Stahlzylindern, Sensor und Akku. Der Tensor ist im Schwerpunkt angegeben.
+\Z{48--49} Warum $J_{xz} = J_{yz} = 0$: Dreht man den Stein um \SI{180}{\degree} um $z$, sieht er genauso aus (die Stahlzylinder bei $(44, -6)$ und $(-44, 6)$ tauschen nur die Plätze). Bei dieser Symmetrie müssen diese beiden Einträge null sein, und der Schwerpunkt liegt auf der $z$-Achse.
+\Z{51--63} \Verb{FUSION_TABELLE}: Wörterbuch Stablänge $h$ (ganze mm, 10 bis 20) $\to$ Tupel aus sechs Zahlen: Masse in g, Schwerpunkthöhe $z_S$ in mm, $J_{xx}$, $J_{yy}$, $J_{zz}$, $J_{xy}$ in g\,cm².
+\end{zeilen}
+
+\begin{beispiel}
+Eintrag \texttt{20}: $M = 99{,}31$\,g, $z_S = -5{,}61$\,mm, $J_{xx} = 104{,}9$, $J_{yy} = 1539{,}0$, $J_{zz} = 1572{,}5$, $J_{xy} = 60{,}9$\,g\,cm². Um die lange Achse ($x$) dreht er sich also fast 15-mal leichter als um die Querachse. Pro Millimeter Stab kommen $2 \cdot \SI{8}{g/cm^3}\cdot\pi\,(\SI{0.5}{cm})^2\cdot\SI{0.1}{cm} = \SI{1.257}{g}$ dazu, genau der Schritt in der Massenspalte.
+\end{beispiel}
+
+\subsection{Die Stahlzylinder (Z.\,65--70)}
+
+\begin{code}{65}{}{\texttt{stein.py} \textbullet{} Zeilen 65--70}
+# Die beiden Stahlzylinder. Gebraucht für Stablängen, die nicht in der Tabelle stehen:
+# Sie stecken 10 mm tief im Stein und ragen um h - 10 mm oben heraus (wie in Fusion).
+STAHL_DURCHMESSER_MM = 10.0
+STAHL_DICHTE_G_CM3 = 8.0
+STAHL_ORTE_MM = ((44.0, -6.0), (-44.0, 6.0))
+BOHRUNG_TIEFE_MM = 10.0
+\end{code}
+
+\begin{variablen}
+\Verb{STAHL_DURCHMESSER_MM} & \Verb{float} & \SI{10}{mm}. \\
+\Verb{STAHL_DICHTE_G_CM3} & \Verb{float} & \SI{8.0}{g/cm^3}. \\
+\Verb{STAHL_ORTE_MM} & Tupel von Tupeln & $(x, y)$ der beiden Zylinder in mm. \\
+\Verb{BOHRUNG_TIEFE_MM} & \Verb{float} & \SI{10}{mm}: so tief stecken sie im Stein, der Rest $h - 10$\,mm ragt oben heraus. \\
+\end{variablen}
+
+\subsection{Klasse \texttt{Stein}: die Felder (Z.\,73--81)}
+
+\begin{code}{73}{73}{\texttt{stein.py} \textbullet{} Zeilen 73--81}
+@dataclass
+class Stein:
+    eisenstab_mm: float
+    quelle: str               # woher der Tensor kommt
+    masse: float              # kg
+    schwerpunkt: np.ndarray   # m, im Körpersystem
+    J: np.ndarray             # kg m², Trägheitstensor im Schwerpunkt
+    halbachsen: np.ndarray    # m, (A, B, C) der Unterseite
+    sensor: np.ndarray        # m, Ort des IMU-Chips
+\end{code}
+
+\begin{variablen}
+\Verb{eisenstab_mm} & \Verb{float} & Länge der Stäbe in mm. \\
+\Verb{quelle} & \Verb{str} & woher der Tensor kommt (Fusion-Tabelle oder berechnet). \\
+\Verb{masse} & \Verb{float} & Masse $M$ in kg. \\
+\Verb{schwerpunkt} & \Verb{ndarray (3,)} & $\vec s_S$ in m, im Körpersystem. \\
+\Verb{J} & \Verb{ndarray (3, 3)} & Trägheitstensor im Schwerpunkt in kg\,m². \\
+\Verb{halbachsen} & \Verb{ndarray (3,)} & $(A, B, C)$ in m. \\
+\Verb{sensor} & \Verb{ndarray (3,)} & Ort des IMU-Chips in m. \\
+\end{variablen}
+
+\begin{zeilen}
+\Z{73} \Verb{@dataclass} erzeugt daraus automatisch \Verb{__init__}: \Verb{Stein(eisenstab_mm, quelle, masse, schwerpunkt, J, halbachsen, sensor)} in genau dieser Reihenfolge.
+\end{zeilen}
+
+\subsection{Abgeleitete Größen (Z.\,83--107)}
+
+\begin{code}{83}{86,91,96,101,107}{\texttt{stein.py} \textbullet{} Zeilen 83--107}
+    @property
+    def a(self):
+        """Höhe des Schwerpunkts über dem Kontaktpunkt, wenn der Stein ruht."""
+        return self.halbachsen[2] + self.schwerpunkt[2]
+
+    @property
+    def rho_x(self):
+        """Krümmungsradius der Unterseite längs (beim Kippen von Spitze zu Spitze)."""
+        return self.halbachsen[0] ** 2 / self.halbachsen[2]
+
+    @property
+    def rho_y(self):
+        """Krümmungsradius der Unterseite quer (beim Rollen von Seite zu Seite)."""
+        return self.halbachsen[1] ** 2 / self.halbachsen[2]
+
+    @property
+    def hauptmomente(self):
+        """I1 <= I2 <= I3 in kg m²."""
+        return np.linalg.eigvalsh(self.J)
+
+    @property
+    def kielwinkel_grad(self):
+        """Winkel der Hauptachse e1 gegen die lange Achse x (tan 2φ = 2 J_xy / (J_xx - J_yy))."""
+        J = self.J
+        return np.degrees(0.5 * np.arctan(2 * J[0, 1] / (J[0, 0] - J[1, 1])))
+\end{code}
+
+\begin{zeilen}
+\Z{84--86} $a = C + z_S$: Der tiefste Punkt liegt bei $z = -C$, der Schwerpunkt bei $z_S$ (negativ). Abstand $= z_S - (-C) = C + z_S$. Beim \SI{20}{mm}-Stein $19{,}5 - 5{,}61 = \SI{13.89}{mm}$.
+\Z{89--91} $\rho_x = A^2/C = \SI{338.5}{mm}$: Krümmungsradius längs. Längs ist die Unterseite also kaum gekrümmt, quer dagegen stark.
+\Z{94--96} $\rho_y = B^2/C = \SI{19.5}{mm}$: Krümmungsradius quer (bei $B = C$ ein Kreis).
+\Z{99--101} Hauptmomente: Eigenwerte von $J$, aufsteigend.
+\Z{104--107} Kielwinkel nach $\tan 2\varphi = 2J_{xy}/(J_{xx} - J_{yy})$: \Verb{0.5 * np.arctan(...)} in Grad.
+\end{zeilen}
+
+\begin{beispiel}
+$20$\,mm: $\tan 2\varphi = \dfrac{2\cdot 60{,}9}{104{,}9 - 1539{,}0} = -0{,}0849$, also $2\varphi = -4{,}86^\circ$, $\varphi = -2{,}43^\circ$.
+\end{beispiel}
+
+\subsection{Parameter nach Gl.\,(9) und Kurztext (Z.\,109--123)}
+
+\begin{code}{109}{113-116}{\texttt{stein.py} \textbullet{} Zeilen 109--123}
+    def parameter_gh(self):
+        """Die dimensionslosen Größen aus Gl. (9). Im Paper ist Achse 1 die Kippachse
+        (quer), Achse 2 die lange Achse und Achse 3 die Hochachse."""
+        I1, I2, I3 = self.hauptmomente
+        ma2 = self.masse * self.a ** 2
+        return {"alpha": (I2 + ma2) / ma2, "beta": (I1 + ma2) / ma2, "gamma": I3 / ma2,
+                "theta": self.a / self.rho_y, "phi": self.a / self.rho_x,
+                "xi_grad": self.kielwinkel_grad}
+
+    def kurztext(self):
+        """Eine Zeile mit den wichtigsten Daten, z. B. für Plot-Untertitel."""
+        I = self.hauptmomente * 1e7  # in g cm²
+        return (f"M = {self.masse * 1e3:.1f} g, a = {self.a * 1e3:.2f} mm, "
+                f"I₁/I₂/I₃ = {I[0]:.1f}/{I[1]:.1f}/{I[2]:.1f} g·cm², Kielwinkel {self.kielwinkel_grad:+.2f}°, "
+                f"ρ_x = {self.rho_x * 1e3:.0f} mm, ρ_y = {self.rho_y * 1e3:.1f} mm")
+\end{code}
+
+\begin{zeilen}
+\Z{112} Die drei Hauptmomente.
+\Z{113} $M a^2$: Trägheitsmoment, das der Schwerpunkt im Abstand $a$ um den Kontaktpunkt beiträgt.
+\Z{114--116} Die dimensionslosen Größen aus Gl.\,(9):
+$\alpha = \dfrac{I_2 + Ma^2}{Ma^2}$, $\beta = \dfrac{I_1 + Ma^2}{Ma^2}$, $\gamma = \dfrac{I_3}{Ma^2}$, $\theta = a/\rho_y$, $\varphi = a/\rho_x$, dazu der Kielwinkel. Beim \SI{20}{mm}-Stein z.\,B.\ $\alpha \approx 9{,}04$.
+\Z{118--123} \Verb{kurztext}: alle Kenndaten in einer Zeile. \Verb{* 1e7} rechnet kg\,m² in g\,cm² um ($10^3 \cdot 10^4$).
+\end{zeilen}
+
+\subsection{Zylinder und Steiner (Z.\,126--139)}
+
+\begin{code}{126}{131-134,139}{\texttt{stein.py} \textbullet{} Zeilen 126--139}
+def _zylinder(h_mm, x_mm, y_mm):
+    """Masse (g), Schwerpunkt (cm) und Trägheitstensor bezogen auf den Ursprung (g·cm²)
+    eines Stahlzylinders der Länge h, der 10 mm tief im Stein steckt."""
+    radius = STAHL_DURCHMESSER_MM / 20
+    laenge = h_mm / 10
+    m = STAHL_DICHTE_G_CM3 * np.pi * radius ** 2 * laenge
+    c = np.array([x_mm, y_mm, h_mm / 2 - BOHRUNG_TIEFE_MM]) / 10
+    J = np.diag([m * (3 * radius ** 2 + laenge ** 2) / 12] * 2 + [m * radius ** 2 / 2])
+    return m, c, J + m * (c @ c * np.eye(3) - np.outer(c, c))  # Steiner
+
+
+def _steiner(m, s, J):
+    """Verschiebt einen Tensor vom Schwerpunkt s in den Ursprung (oder mit -m zurück)."""
+    return J + m * (s @ s * np.eye(3) - np.outer(s, s))
+\end{code}
+
+\begin{zeilen}
+\Z{129--130} In cm: Radius $10/20 = 0{,}5$\,cm, Länge $h/10$.
+\Z{131} Masse $= \varrho\,\pi r^2 L$ in g.
+\Z{132} Mittelpunkt des Zylinders in cm. In $z$: Er reicht von $-10$\,mm bis $h - 10$\,mm, die Mitte liegt bei $h/2 - 10$\,mm.
+\Z{133} Tensor im eigenen Mittelpunkt (Achse $z$): zweimal $\tfrac1{12} m(3r^2 + L^2)$ für $x$ und $y$, einmal $\tfrac12 m r^2$ für $z$. \Verb{[...] * 2 + [...]} baut die Liste aus drei Werten.
+\Z{134} Mit Steiner in den Ursprung verschoben. Rückgabe: Masse, Mittelpunkt, Tensor um den Ursprung.
+\Z{137--139} \Verb{_steiner}: $J + m(|\vec s|^2 E - \vec s\,\vec s^\mathsf{T})$. Mit positivem $m$ vom Schwerpunkt zum Ursprung, mit $-m$ zurück.
+\end{zeilen}
+
+\subsection{Tabelle lesen oder berechnen (Z.\,142--161)}
+
+\begin{code}{142}{144,153,157-161}{\texttt{stein.py} \textbullet{} Zeilen 142--161}
+def _aus_tabelle(h):
+    m, z_s, jxx, jyy, jzz, jxy = FUSION_TABELLE[h]
+    J = np.array([[jxx, jxy, 0.0], [jxy, jyy, 0.0], [0.0, 0.0, jzz]])
+    return m, np.array([0.0, 0.0, z_s / 10]), J  # g, cm, g·cm²
+
+
+def _berechnet(h):
+    """Für Längen außerhalb der Tabelle: Vom 10-mm-Eintrag die beiden 10-mm-Zylinder
+    abziehen und zwei Zylinder der Länge h dazurechnen. Für 10...20 mm gibt das die
+    Fusion-Werte bis auf 1e-7 g·cm² genau wieder."""
+    m, s, J = _aus_tabelle(10)
+    moment, J_ursprung = m * s, _steiner(m, s, J)
+    for x, y in STAHL_ORTE_MM:
+        m_alt, c_alt, J_alt = _zylinder(10, x, y)
+        m_neu, c_neu, J_neu = _zylinder(h, x, y)
+        m += m_neu - m_alt
+        moment += m_neu * c_neu - m_alt * c_alt
+        J_ursprung += J_neu - J_alt
+    s = moment / m
+    return m, s, _steiner(-m, s, J_ursprung)
+\end{code}
+
+\begin{zeilen}
+\Z{143} Sechs Zahlen aus der Tabelle auspacken.
+\Z{144} Tensor zusammensetzen, symmetrisch ($J_{xy}$ zweimal), ohne $xz$- und $yz$-Anteil.
+\Z{145} Rückgabe in g, cm (deshalb \Verb{z_s / 10}), g\,cm².
+\Z{148--151} \Verb{_berechnet(h)} für Stablängen außerhalb der Tabelle (z.\,B.\ \SI{12.5}{mm} oder \SI{25}{mm}). Idee: Vom \SI{10}{mm}-Eintrag die beiden \SI{10}{mm}-Zylinder abziehen und zwei Zylinder der Länge $h$ dazurechnen. Für 10 bis 20\,mm trifft das die Fusion-Werte auf $10^{-7}$\,g\,cm².
+\Z{153} Alles im Ursprung: \Verb{moment} $= m\vec s$ (statisches Moment, braucht man für den neuen Schwerpunkt), Tensor mit Steiner in den Ursprung.
+\Z{154--159} Für beide Zylinder: alte Masse, altes Moment, alten Tensor abziehen, neue addieren. Im Ursprung darf man einfach addieren und subtrahieren, weil dort alle Tensoren denselben Bezugspunkt haben.
+\Z{160} Neuer Schwerpunkt $= \text{Moment}/\text{Masse}$.
+\Z{161} Tensor zurück in den neuen Schwerpunkt (Steiner mit $-m$).
+\end{zeilen}
+
+\subsection{\texttt{stein\_fuer}: das Modell bauen (Z.\,164--174)}
+
+\begin{code}{164}{167,173-174}{\texttt{stein.py} \textbullet{} Zeilen 164--174}
+def stein_fuer(eisenstab_mm):
+    """Das Modell des Steins für eine Länge der Eisenstäbe in mm."""
+    h = float(eisenstab_mm)
+    if h.is_integer() and int(h) in FUSION_TABELLE:
+        m, s, J = _aus_tabelle(int(h))
+        quelle = "Fusion-Tabelle"
+    else:
+        m, s, J = _berechnet(h)
+        quelle = "aus den Zylindermaßen berechnet (nicht in der Fusion-Tabelle)"
+    return Stein(h, quelle, m / 1e3, s / 1e2, J * 1e-7,
+                 np.array(HALBACHSEN_MM) / 1e3, np.array(SENSOR_MM) / 1e3)
+\end{code}
+
+\begin{zeilen}
+\Z{166} Länge als \Verb{float}.
+\Z{167--169} Ganze Zahl und in der Tabelle: Fusion-Werte.
+\Z{170--172} Sonst berechnet.
+\Z{173--174} \Verb{Stein}-Objekt in SI: g $\to$ kg (\Verb{/ 1e3}), cm $\to$ m (\Verb{/ 1e2}), g\,cm² $\to$ kg\,m² (\Verb{* 1e-7}), mm $\to$ m (\Verb{/ 1e3}).
+\end{zeilen}
+
+\subsection{\texttt{kontaktpunkt} (Z.\,179--187)}
+
+\begin{code}{179}{185-187}{\texttt{stein.py} \textbullet{} Zeilen 179--187}
+def kontaktpunkt(stein, u):
+    """Punkt der Unterseite, der den Boden berührt, im Körpersystem.
+
+    u ist die Senkrechte (nach oben) im Körpersystem, einzeln (3,) oder als Feld (N, 3). Beim Ellipsoid ist das der Punkt, an dem die Flächennormale genau
+    nach unten zeigt: p = -D u / sqrt(u·D u) mit D = diag(A², B², C²).
+    """
+    D = stein.halbachsen ** 2
+    Du = D * u
+    return -Du / np.sqrt(np.sum(u * Du, axis=-1, keepdims=True))
+\end{code}
+
+\begin{physik}[Herleitung]
+Am Kontaktpunkt zeigt die Flächennormale des Ellipsoids, $\big(x/A^2, y/B^2, z/C^2\big)$, nach unten, also in Richtung $-\vec u$: $x_i/A_i^2 = -\lambda u_i$ mit einer Zahl $\lambda > 0$. Also $x_i = -\lambda A_i^2 u_i$, kurz $\vec p = -\lambda D\vec u$ mit $D = \operatorname{diag}(A^2, B^2, C^2)$. Einsetzen in die Ellipsoidgleichung: $\sum_i \lambda^2 A_i^4 u_i^2/A_i^2 = \lambda^2\,\vec u\cdot D\vec u = 1$, also $\lambda = 1/\sqrt{\vec u\cdot D\vec u}$ und
+\[ \vec p = -\frac{D\vec u}{\sqrt{\vec u \cdot D\vec u}}. \]
+Liegt der Stein flach ($\vec u = (0,0,1)$), kommt $\vec p = (0, 0, -C)$ heraus, der tiefste Punkt.
+\end{physik}
+
+\begin{zeilen}
+\Z{185} \Verb{D}: nur die Diagonale als Vektor $(A^2, B^2, C^2)$.
+\Z{186} \Verb{D * u}: elementweise, das ist $D\vec u$. Klappt für \texttt{(3,)} und \texttt{(N, 3)} gleichermaßen (Broadcasting).
+\Z{187} \Verb{np.sum(u * Du, axis=-1, keepdims=True)} ist $\vec u\cdot D\vec u$ je Zeile, mit erhaltener Dimension, damit die Division zeilenweise klappt.
+\end{zeilen}
+
+\subsection{Ableitung des Kontaktpunkts, Senkrechte aus Winkeln (Z.\,190--201)}
+
+\begin{code}{190}{195,200-201}{\texttt{stein.py} \textbullet{} Zeilen 190--201}
+def kontaktpunkt_ableitung(stein, u, u_punkt):
+    """Wie schnell der Kontaktpunkt über die Unterseite wandert, wenn sich u mit u' ändert."""
+    D = stein.halbachsen ** 2
+    Du, Dup = D * u, D * u_punkt
+    S = np.sqrt(np.sum(u * Du, axis=-1, keepdims=True))
+    return -Dup / S + Du * np.sum(u * Dup, axis=-1, keepdims=True) / S ** 3
+
+
+def senkrechte_aus_winkeln(kipp, roll):
+    """Senkrechte im Körpersystem aus Kipp- und Rollwinkel in rad (so stehen sie in der CSV)."""
+    ux, uy = np.sin(kipp), np.sin(roll)
+    return np.stack([ux, uy, np.sqrt(np.clip(1 - ux ** 2 - uy ** 2, 0, 1))], axis=-1)
+\end{code}
+
+\begin{zeilen}
+\Z{190--195} Zeitableitung von $\vec p = -D\vec u/S$ mit $S = \sqrt{\vec u\cdot D\vec u}$. Produkt- und Kettenregel, mit $\dot S = (\vec u\cdot D\dot{\vec u})/S$ (weil $D$ symmetrisch ist):
+\[ \dot{\vec p} = -\frac{D\dot{\vec u}}{S} + D\vec u\,\frac{\vec u\cdot D\dot{\vec u}}{S^3}. \]
+Gebraucht für die Bewegungsgleichungen und die Reibung, mit $\dot{\vec u} = \vec u\times\vec\omega$.
+\Z{198--201} \Verb{senkrechte_aus_winkeln}: Die CSV speichert Kipp- und Rollwinkel als $\arcsin u_x$ und $\arcsin u_y$. Rückwärts: $u_x = \sin\theta_K$, $u_y = \sin\theta_R$, $u_z = \sqrt{1 - u_x^2 - u_y^2}$ (Länge 1). \Verb{np.clip(..., 0, 1)} verhindert eine negative Zahl unter der Wurzel durch Rundung.
+\end{zeilen}
+
+\subsection{\texttt{energien} (Z.\,204--230)}
+
+\begin{code}{204}{215-223,224-228}{\texttt{stein.py} \textbullet{} Zeilen 204--230}
+def energien(stein, u, w):
+    """Energien des rollenden Steins aus der Senkrechten u und der Drehrate w
+    (beide im Körpersystem, Form (N, 3)). Alles in J.
+
+    Beim Rollen ohne Gleiten (Gl. 6) bewegt sich der Schwerpunkt mit v = r × w, r zeigt
+    vom Schwerpunkt zum Kontaktpunkt. Die Lageenergie zählt ab der Ruhelage.
+    E_spin = ½ I_3 n² und E_0 = E_ges - E_spin sind die Größen aus Gl. (43).
+    E_kipp und E_roll teilen die Schwingungsenergie für kleine Winkel auf die beiden
+    Schwingungen auf, so wie in Gl. (40), aber ohne den Spinanteil der Drehrate.
+    """
+    M, J, a = stein.masse, stein.J, stein.a
+    r = kontaktpunkt(stein, u) - stein.schwerpunkt
+    v = np.cross(r, w)
+    n = np.sum(u * w, axis=1)
+    E_rot = 0.5 * np.einsum("ni,ij,nj->n", w, J, w)
+    E_trans = 0.5 * M * np.sum(v ** 2, axis=1)
+    hoehe = -np.sum(u * r, axis=1)                    # Schwerpunkt über dem Boden
+    E_pot = M * G * (hoehe - a)
+    E_ges = E_rot + E_trans + E_pot
+    E_spin = 0.5 * J[2, 2] * n ** 2
+    w_schwingung = w - n[:, None] * u                 # Drehrate ohne den Spin
+    E_kipp = (0.5 * (J[1, 1] + M * a ** 2) * w_schwingung[:, 1] ** 2
+              + 0.5 * M * G * (stein.rho_x - a) * u[:, 0] ** 2)
+    E_roll = (0.5 * (J[0, 0] + M * a ** 2) * w_schwingung[:, 0] ** 2
+              + 0.5 * M * G * (stein.rho_y - a) * u[:, 1] ** 2)
+    return {"E_rot": E_rot, "E_trans": E_trans, "E_pot": E_pot, "E_ges": E_ges,
+            "E_spin": E_spin, "E_0": E_ges - E_spin, "E_kipp": E_kipp, "E_roll": E_roll}
+\end{code}
+
+\begin{zeilen}
+\Z{214} Kurznamen.
+\Z{215} $\vec r = \vec p - \vec s_S$: vom Schwerpunkt zum Kontaktpunkt, für jeden Messpunkt.
+\Z{216} Schwerpunktgeschwindigkeit beim Rollen: $\vec v = \vec r\times\vec\omega$ (Gl.\,6).
+\Z{217} Spin $n = \vec u\cdot\vec\omega$.
+\Z{218} $E_\text{rot} = \tfrac12\vec\omega^\mathsf{T} J\vec\omega$ (mit \Verb{einsum}).
+\Z{219} $E_\text{trans} = \tfrac12 M|\vec v|^2$.
+\Z{220} Höhe des Schwerpunkts über dem Boden: $(\vec s_S - \vec p)\cdot\vec u = -\vec r\cdot\vec u$.
+\Z{221} Lageenergie ab der Ruhelage: $M g\,(h - a)$. Liegt der Stein flach, ist sie 0.
+\Z{222} Gesamtenergie.
+\Z{223} $E_\text{spin} = \tfrac12 J_{zz} n^2$.
+\Z{224} Drehrate ohne den Spinanteil: $\vec\omega - n\vec u$. \Verb{n[:, None]} macht aus \texttt{(N,)} eine Spalte \texttt{(N, 1)}, damit jede Zeile von $\vec u$ mit ihrem $n$ multipliziert wird.
+\Z{225--226} Kippschwingung (Drehung um $y$): kinetisch $\tfrac12 (J_{yy} + Ma^2)\,\omega_y^2$ (Trägheitsmoment um den Kontaktpunkt, Steiner mit $a$), potentiell $\tfrac12 Mg(\rho_x - a)\,u_x^2$ (Feder durch die Krümmung längs, $u_x \approx$ Kippwinkel).
+\Z{227--228} Rollschwingung entsprechend um $x$ mit $\rho_y$ und $u_y$.
+\Z{229--230} Alles als Wörterbuch, dazu $E_0 = E - E_\text{spin}$ (Gl.\,43).
+\end{zeilen}
+
+\subsection{\texttt{noetige\_reibung} (Z.\,233--246)}
+
+\begin{code}{233}{241-246}{\texttt{stein.py} \textbullet{} Zeilen 233--246}
+def noetige_reibung(stein, u, w, w_punkt):
+    """Verhältnis von Tangential- zu Normalkraft am Kontaktpunkt, das der Stein für
+    Rollen ohne Gleiten braucht. Ist es größer als der Haftreibungskoeffizient, rutscht er.
+
+    Kontaktkraft aus Gl. (1): f = M (dv/dt + g u), und dv/dt folgt aus v = r × w:
+    dv/dt = r' × w + r × w' + w × (r × w)   (Ableitung im mitbewegten Körpersystem).
+    """
+    r = kontaktpunkt(stein, u) - stein.schwerpunkt
+    r_punkt = kontaktpunkt_ableitung(stein, u, np.cross(u, w))
+    a_s = np.cross(r_punkt, w) + np.cross(r, w_punkt) + np.cross(w, np.cross(r, w))
+    f = stein.masse * (a_s + G * u)
+    normal = np.sum(f * u, axis=1)
+    tangential = np.linalg.norm(f - normal[:, None] * u, axis=1)
+    return tangential / normal
+\end{code}
+
+\begin{zeilen}
+\Z{240} $\vec r$ wie oben.
+\Z{241} $\dot{\vec r} = \dot{\vec p}$ (der Schwerpunkt ist im Körper fest), mit $\dot{\vec u} = \vec u\times\vec\omega$.
+\Z{242} Beschleunigung des Schwerpunkts, in Körperkomponenten. $\vec v = \vec r\times\vec\omega$ ableiten (Produktregel) und, weil das System mitdreht, $\vec\omega\times\vec v$ dazu:
+\[ \dot{\vec v} = \dot{\vec r}\times\vec\omega + \vec r\times\dot{\vec\omega} + \vec\omega\times(\vec r\times\vec\omega). \]
+\Z{243} Kontaktkraft $\vec f = M(\dot{\vec v} + g\vec u)$ (Gl.\,1).
+\Z{244} Normalkraft: Anteil entlang $\vec u$.
+\Z{245} Tangentialkraft: Betrag des Rests.
+\Z{246} Verhältnis $f_t/f_n$. Ist es größer als die Haftreibungszahl, müsste der Stein rutschen.
+\end{zeilen}
+
+\subsection{\texttt{ruhephasen} (Z.\,251--259)}
+
+\begin{code}{251}{255,258-259}{\texttt{stein.py} \textbullet{} Zeilen 251--259}
+def ruhephasen(t, acc, w, fenster_s=0.3):
+    """True, wo der Stein ruhig liegt: kaum Drehung und gleichbleibende Beschleunigung."""
+    rate = (len(t) - 1) / (t[-1] - t[0])
+    k = max(3, int(round(fenster_s * rate)))
+    w_max = maximum_filter1d(np.linalg.norm(w, axis=1), k, mode="nearest")
+    betrag = np.linalg.norm(acc, axis=1)
+    mittel = uniform_filter1d(betrag, k, mode="nearest")
+    streuung = np.sqrt(np.maximum(uniform_filter1d(betrag ** 2, k, mode="nearest") - mittel ** 2, 0))
+    return (w_max < 0.05) & (streuung < 0.08)
+\end{code}
+
+\begin{zeilen}
+\Z{253} Messrate aus den Zeiten.
+\Z{254} Fensterlänge $k$ in Messpunkten für \SI{0.3}{s}, mindestens 3.
+\Z{255} Größter Betrag der Drehrate im Fenster um jeden Punkt.
+\Z{256--257} Betrag der Beschleunigung und sein gleitender Mittelwert.
+\Z{258} Gleitende Streuung über $\sqrt{\overline{x^2} - \bar x^2}$ (Mittel der Quadrate minus Quadrat des Mittels). \Verb{np.maximum(..., 0)} fängt winzige negative Rundungsfehler ab.
+\Z{259} Ruhe, wo die Drehrate unter \SI{0.05}{rad/s} \emph{und} die Streuung unter \SI{0.08}{m/s^2} bleibt. \Verb{&} verknüpft zwei Wahrheits-Arrays elementweise.
+\end{zeilen}
+
+\subsection{\texttt{lage\_berechnen}, Teil 1: Schleife und Korrektur (Z.\,262--290)}
+
+\begin{code}{262}{272-274,276,279-281,284,288-290}{\texttt{stein.py} \textbullet{} Zeilen 262--290}
+def lage_berechnen(t, acc, w, ruhe, k_ruhe=1.0):
+    """Lage des Steins (Drehung Körper -> Welt) zu jedem Messpunkt, als scipy-Rotation.
+
+    Das Gyroskop wird aufintegriert. Der Beschleunigungssensor korrigiert die Lage nur,
+    solange der Stein ruht: Beim Schaukeln beschleunigt der Schwerpunkt so stark, dass
+    der Sensor die Senkrechte falsch anzeigen würde (beim Kippen um etwa das 2,5-Fache
+    des wahren Winkels, sogar mit falschem Vorzeichen).
+    Die Startlage ist das Weltsystem. Die Lage bei der Kalibrierung ist also der Bezug
+    für alle Winkel und für die Position.
+    """
+    qw, qx, qy, qz = 1.0, 0.0, 0.0, 0.0
+    quaternionen = np.empty((len(t), 4))
+    quaternionen[0] = (qx, qy, qz, qw)               # scipy will die Reihenfolge x, y, z, w
+    # Python-Zahlen statt numpy in der Schleife, das ist hier viel schneller
+    t_l, acc_l, w_l, ruhe_l = t.tolist(), acc.tolist(), w.tolist(), ruhe.tolist()
+    for k in range(1, len(t_l)):
+        dt = t_l[k] - t_l[k - 1]
+        wx = 0.5 * (w_l[k - 1][0] + w_l[k][0])       # mittlere Drehrate im Zeitschritt
+        wy = 0.5 * (w_l[k - 1][1] + w_l[k][1])
+        wz = 0.5 * (w_l[k - 1][2] + w_l[k][2])
+        if ruhe_l[k]:
+            # die Senkrechte, wie sie die bisherige Lage sieht, zur gemessenen hindrehen
+            ux, uy, uz = 2 * (qx * qz - qw * qy), 2 * (qy * qz + qw * qx), 1 - 2 * (qx * qx + qy * qy)
+            ax, ay, az = acc_l[k]
+            betrag = math.sqrt(ax * ax + ay * ay + az * az)
+            ax, ay, az = ax / betrag, ay / betrag, az / betrag
+            wx += k_ruhe * (ay * uz - az * uy)
+            wy += k_ruhe * (az * ux - ax * uz)
+            wz += k_ruhe * (ax * uy - ay * ux)
+\end{code}
+
+\begin{zeilen}
+\Z{265--268} Warum der Beschleunigungssensor nur in Ruhe benutzt wird: Beim Schaukeln beschleunigt der Schwerpunkt so stark, dass die gemessene „Senkrechte“ beim Kippen um etwa das 2,5-Fache des wahren Winkels falsch wäre, sogar mit falschem Vorzeichen.
+\Z{269--270} Die Startlage ist „keine Drehung“. Damit ist das Weltsystem das Körpersystem zu Beginn, und alle Winkel und Positionen beziehen sich darauf.
+\Z{272} Quaternion $q = (w, x, y, z) = (1, 0, 0, 0)$: keine Drehung.
+\Z{273--274} Array für alle Lagen. SciPy will die Reihenfolge $(x, y, z, w)$.
+\Z{276} Alles in Python-Listen umwandeln: Der Zugriff auf einzelne Zahlen ist so viel schneller als in NumPy, und die Schleife läuft zehntausende Male.
+\Z{277} Für jeden Messpunkt ab dem zweiten.
+\Z{278} Zeitschritt.
+\Z{279--281} Mittlere Drehrate im Schritt (Trapezregel).
+\Z{282} In Ruhe: Korrektur.
+\Z{284} Die Senkrechte, wie die bisherige Lage sie sieht: dritte Zeile der Drehmatrix von $q$, $\vec u = \big(2(xz - wy),\ 2(yz + wx),\ 1 - 2(x^2 + y^2)\big)$.
+\Z{285--287} Gemessene Beschleunigung auf Länge 1 bringen: die gemessene Senkrechte $\hat a$.
+\Z{288--290} Zusatzdrehrate $k\,(\hat a\times\vec u)$. Dreht man mit ihr, bewegt sich die geschätzte Senkrechte in Richtung der gemessenen: $\dot{\vec u} = \vec u\times k(\hat a\times\vec u) = k\big(\hat a - \vec u(\vec u\cdot\hat a)\big)$. Mit $k = 1$ (\Verb{k_ruhe}) halbiert sich ein Fehler in Ruhe etwa alle \SI{0.7}{s}.
+\end{zeilen}
+
+\subsection{\texttt{lage\_berechnen}, Teil 2: Quaternion weiterdrehen (Z.\,291--304)}
+
+\begin{code}{291}{294-300,302}{\texttt{stein.py} \textbullet{} Zeilen 291--304}
+        betrag = math.sqrt(wx * wx + wy * wy + wz * wz)
+        if betrag > 1e-12:
+            # um den Winkel |w| dt weiterdrehen: q = q * (cos, sin * Achse)
+            halb = 0.5 * betrag * dt
+            c, s = math.cos(halb), math.sin(halb) / betrag
+            dx, dy, dz = wx * s, wy * s, wz * s
+            qw, qx, qy, qz = (qw * c - qx * dx - qy * dy - qz * dz,
+                              qw * dx + qx * c + qy * dz - qz * dy,
+                              qw * dy - qx * dz + qy * c + qz * dx,
+                              qw * dz + qx * dy - qy * dx + qz * c)
+            norm = math.sqrt(qw * qw + qx * qx + qy * qy + qz * qz)
+            qw, qx, qy, qz = qw / norm, qx / norm, qy / norm, qz / norm
+        quaternionen[k] = (qx, qy, qz, qw)
+    return Rotation.from_quat(quaternionen)
+\end{code}
+
+\begin{zeilen}
+\Z{291--292} Betrag der Drehrate. Ist er praktisch null, bleibt die Lage gleich.
+\Z{294} Halber Drehwinkel in diesem Schritt: $\tfrac12|\vec\omega|\,\Delta t$.
+\Z{295} \Verb{c} $= \cos$ des halben Winkels, \Verb{s} $= \sin$ des halben Winkels geteilt durch $|\vec\omega|$.
+\Z{296} \Verb{(dx, dy, dz)} $= \hat\omega\sin\frac{\alpha}{2}$: der Vektorteil der kleinen Drehung $\Delta q = (c, dx, dy, dz)$.
+\Z{297--300} $q \leftarrow q\otimes\Delta q$ (Quaternionen-Produkt, ausgeschrieben). Von \emph{rechts} multipliziert, weil $\vec\omega$ im Körpersystem gemessen ist. Alle vier neuen Werte werden aus den alten berechnet, bevor zugewiesen wird.
+\Z{301--302} Auf Länge 1 normieren, damit sich Rundungsfehler nicht aufsummieren.
+\Z{303} Speichern in SciPy-Reihenfolge.
+\Z{304} Alle Lagen als ein \Verb{Rotation}-Objekt.
+\end{zeilen}
+
+\subsection{\texttt{lage\_um\_bezug}: vorwärts und rückwärts (Z.\,307--317)}
+
+\begin{code}{307}{312,315-317}{\texttt{stein.py} \textbullet{} Zeilen 307--317}
+def lage_um_bezug(t, acc, w, ruhe, i_bezug):
+    """Wie lage_berechnen, aber mit dem Bezug beim Messpunkt i_bezug (der Ruhephase der
+    Kalibrierung): von dort vorwärts bis zum Ende und rückwärts bis zum Anfang. So zählt
+    auch, was vor der Ruhephase passiert ist, z. B. wenn der Stein gleich angedreht wurde.
+    Rückwärts heißt: Zeit umdrehen, und die Drehrate wechselt dabei das Vorzeichen."""
+    vor = lage_berechnen(t[i_bezug:], acc[i_bezug:], w[i_bezug:], ruhe[i_bezug:]).as_quat()
+    if i_bezug == 0:
+        return Rotation.from_quat(vor)
+    s = slice(i_bezug, None, -1)                     # von i_bezug rückwärts bis 0
+    zurueck = lage_berechnen(-t[s], acc[s], -w[s], ruhe[s]).as_quat()
+    return Rotation.from_quat(np.concatenate([zurueck[:0:-1], vor]))
+\end{code}
+
+\begin{zeilen}
+\Z{312} Vorwärts ab dem Bezugspunkt bis zum Ende. Dort ist die Lage „keine Drehung“.
+\Z{313--314} Ist der Bezug der erste Messpunkt, war es das.
+\Z{315} \Verb{slice(i_bezug, None, -1)}: Indizes $i, i-1, \dots, 0$ (rückwärts).
+\Z{316} Rückwärts rechnen: Zeit umgedreht ($-t$, wieder aufsteigend), Drehrate mit umgekehrtem Vorzeichen (wer einen Film rückwärts abspielt, sieht alles andersherum drehen).
+\Z{317} \Verb{zurueck[:0:-1]}: wieder in Vorwärtsreihenfolge und ohne das erste Element (das ist der Bezugspunkt selbst, der schon in \Verb{vor} steht). Dann beide Teile aneinander.
+\end{zeilen}
+
+\subsection{\texttt{winkel} (Z.\,320--333)}
+
+\begin{code}{320}{329-332}{\texttt{stein.py} \textbullet{} Zeilen 320--333}
+def winkel(lage):
+    """Kipp-, Roll- und Drehwinkel in rad und die Senkrechte u im Körpersystem.
+
+    kipp  wie hoch die +x-Spitze über der Waagrechten steht (Kippen von Spitze zu Spitze)
+    roll  wie hoch die +y-Seite über der Waagrechten steht (Rollen von Seite zu Seite)
+    dreh  Richtung der langen Achse in der Waagrechten, von oben gesehen gegen den
+          Uhrzeigersinn, fortlaufend über mehrere Umdrehungen, 0 bei der Kalibrierung
+    """
+    R = lage.as_matrix()
+    u = R[:, 2, :]                                   # 3. Zeile = Welt-z im Körpersystem
+    kipp = np.arcsin(np.clip(u[:, 0], -1, 1))
+    roll = np.arcsin(np.clip(u[:, 1], -1, 1))
+    dreh = np.unwrap(np.arctan2(R[:, 1, 0], R[:, 0, 0]))
+    return kipp, roll, dreh, u
+\end{code}
+
+\begin{zeilen}
+\Z{328} Alle Drehmatrizen, Form \texttt{(N, 3, 3)}. Sie drehen vom Körper- ins Weltsystem.
+\Z{329} \Verb{R[:, 2, :]}: dritte Zeile jeder Matrix. Das ist die Welt-$z$-Achse (die Senkrechte) in Körperkomponenten, also $\vec u$.
+\Z{330--331} Kippwinkel $= \arcsin u_x$, Rollwinkel $= \arcsin u_y$. Ist die +$x$-Spitze angehoben, zeigt die Senkrechte etwas in Richtung +$x$, also $u_x > 0$. \Verb{np.clip} schützt vor Werten knapp über 1.
+\Z{332} Richtung der langen Achse in der Waagrechten: Die erste Spalte von $R$ ist die Körper-$x$-Achse in der Welt, ihr Winkel in der Ebene ist $\operatorname{atan2}(R_{10}, R_{00})$. \Verb{np.unwrap} lässt ihn über mehrere Umdrehungen weiterlaufen.
+\end{zeilen}
+
+\subsection{\texttt{position\_berechnen} (Z.\,336--345)}
+
+\begin{code}{336}{343-345}{\texttt{stein.py} \textbullet{} Zeilen 336--345}
+def position_berechnen(stein, t, lage, u, w):
+    """Weg des Sensors im Weltsystem in m, 0 bei der Kalibrierung.
+
+    Beim Rollen ohne Gleiten dreht sich der Stein in jedem Moment um den Kontaktpunkt p,
+    der Sensor bei s bewegt sich also mit v = w × (s - p). Das wird aufintegriert.
+    Solange der Stein rutscht oder von Hand bewegt wird, stimmt die Position nicht.
+    """
+    p = kontaktpunkt(stein, u)
+    v = lage.apply(np.cross(w, stein.sensor - p))
+    return cumulative_trapezoid(v, t, axis=0, initial=0)
+\end{code}
+
+\begin{zeilen}
+\Z{343} Kontaktpunkt zu jedem Zeitpunkt.
+\Z{344} Geschwindigkeit des Sensors beim Rollen ohne Gleiten: $\vec\omega\times(\vec s_\text{Sensor} - \vec p)$, im Körpersystem. \Verb{lage.apply} dreht sie ins Weltsystem.
+\Z{345} Aufintegrieren (Trapezregel), Start bei 0.
+\end{zeilen}
+
+\subsection{\texttt{lineare\_moden} (Z.\,350--363)}
+
+\begin{code}{350}{359-363}{\texttt{stein.py} \textbullet{} Zeilen 350--363}
+def lineare_moden(stein):
+    """Kipp- und Rollschwingung bei kleinen Winkeln und ohne Spin.
+
+    Für kleine Drehwinkel q = (um x, um y) gilt Mq'' + Kq = 0. Massenmatrix ist der
+    Trägheitstensor um den Kontaktpunkt (J + M a² im xy-Block), Steifigkeit
+    M g (ρ - a) zur jeweiligen Krümmung. J_xy (Kielwinkel) koppelt beide ein wenig.
+    Rückgabe: Frequenzen in Hz und Schwingungsformen als Spalten, Reihenfolge [Kippen, Rollen].
+    """
+    M, a = stein.masse, stein.a
+    massen = stein.J[:2, :2] + M * a ** 2 * np.eye(2)
+    steifigkeit = M * G * np.diag([stein.rho_y - a, stein.rho_x - a])
+    omega2, formen = eigh(steifigkeit, massen)
+    reihenfolge = np.argsort(np.abs(formen[0]))      # Kippen dreht fast nur um y
+    return np.sqrt(omega2[reihenfolge]) / (2 * np.pi), formen[:, reihenfolge]
+\end{code}
+
+\begin{zeilen}
+\Z{359} Massenmatrix: $xy$-Block des Tensors plus $Ma^2$ auf der Diagonale (Steiner zum Kontaktpunkt). $J_{xy}$ bleibt drin und koppelt die beiden Drehungen.
+\Z{360} Steifigkeitsmatrix: um $x$ (Rollen) $Mg(\rho_y - a)$, um $y$ (Kippen) $Mg(\rho_x - a)$.
+\Z{361} $K\vec x = \omega^2 M\vec x$ lösen: \Verb{omega2} sind die $\omega^2$, \Verb{formen} die Eigenvektoren als Spalten.
+\Z{362} Reihenfolge so, dass Kippen zuerst kommt: Die Kippform hat den kleinsten Anteil um $x$ (Zeile 0).
+\Z{363} Frequenzen $f = \omega/2\pi$ in Hz und die Formen in derselben Reihenfolge.
+\end{zeilen}
+
+\begin{beispiel}
+\SI{20}{mm}, ohne die kleine Kopplung: Kippen $\omega^2 = \dfrac{Mg(\rho_x - a)}{J_{yy} + Ma^2} = \dfrac{0{,}0993\cdot9{,}81\cdot0{,}3246}{1{,}539\cdot10^{-4} + 1{,}92\cdot10^{-5}} \approx 1827\,\text{s}^{-2}$, $f \approx \SI{6.8}{Hz}$. Rollen $\omega^2 = \dfrac{Mg(\rho_y - a)}{J_{xx} + Ma^2} = \dfrac{0{,}0993\cdot9{,}81\cdot0{,}0056}{1{,}05\cdot10^{-5} + 1{,}92\cdot10^{-5}} \approx 184\,\text{s}^{-2}$, $f \approx \SI{2.16}{Hz}$.
+\end{beispiel}
+
+\subsection{\texttt{bewegungsgleichung} (Z.\,366--383)}
+
+\begin{code}{366}{376,379,381-383}{\texttt{stein.py} \textbullet{} Zeilen 366--383}
+def bewegungsgleichung(t, zustand, stein):
+    """Rechte Seite der Bewegungsgleichungen, Rollen ohne Gleiten und ohne Verluste.
+
+    Zustand: Drehrate w und Senkrechte u, beide im Körpersystem.
+        u' = u × w                                               (Gl. 3)
+        I' w' = M r × (r' × w + (w × r) × w + g u) - w × (J w)   (Gl. 8a)
+    r zeigt vom Schwerpunkt zum Kontaktpunkt, I' = J + M (|r|² E - r rᵀ) ist der
+    Trägheitstensor um den Kontaktpunkt.
+    """
+    w = zustand[:3]
+    u = zustand[3:] / np.linalg.norm(zustand[3:])
+    M, J = stein.masse, stein.J
+    r = kontaktpunkt(stein, u) - stein.schwerpunkt
+    u_punkt = np.cross(u, w)
+    r_punkt = kontaktpunkt_ableitung(stein, u, u_punkt)
+    I_strich = J + M * (r @ r * np.eye(3) - np.outer(r, r))
+    rechts = M * np.cross(r, np.cross(r_punkt, w) + np.cross(np.cross(w, r), w) + G * u) - np.cross(w, J @ w)
+    return np.concatenate([np.linalg.solve(I_strich, rechts), u_punkt])
+\end{code}
+
+\begin{zeilen}
+\Z{366} Diese Funktion ist die rechte Seite $f(t, y)$ für \Verb{solve_ivp}. \Verb{zustand} hat 6 Zahlen: $\vec\omega$ und $\vec u$.
+\Z{369--373} Die Gleichungen: $\dot{\vec u} = \vec u\times\vec\omega$ (Gl.\,3) und $I'\dot{\vec\omega} = M\vec r\times\big(\dot{\vec r}\times\vec\omega + (\vec\omega\times\vec r)\times\vec\omega + g\vec u\big) - \vec\omega\times(J\vec\omega)$ (Gl.\,8a), mit dem Trägheitstensor um den Kontaktpunkt $I' = J + M(|\vec r|^2E - \vec r\vec r^\mathsf{T})$.
+\Z{375} Erste drei Komponenten: $\vec\omega$.
+\Z{376} Letzte drei: $\vec u$, auf Länge 1 normiert (der Löser macht winzige Fehler, die sich sonst aufsummieren).
+\Z{378--380} $\vec r$, $\dot{\vec u}$, $\dot{\vec r}$.
+\Z{381} $I'$ (Steiner zum Kontaktpunkt).
+\Z{382} Rechte Seite von Gl.\,(8a).
+\Z{383} $\dot{\vec\omega} = I'^{-1}\cdot$ rechte Seite (\Verb{solve} statt Inverse, genauer), dahinter $\dot{\vec u}$: zusammen die 6 Ableitungen.
+\end{zeilen}
+
+\subsection{\texttt{simuliere} (Z.\,386--392)}
+
+\begin{code}{386}{389-390}{\texttt{stein.py} \textbullet{} Zeilen 386--392}
+def simuliere(stein, w0, u0, t):
+    """Löst die Bewegungsgleichungen ab dem Zustand (w0, u0) für die Zeiten t.
+    Gibt die erreichten Zeiten, w und u zurück."""
+    loesung = solve_ivp(bewegungsgleichung, (t[0], t[-1]), np.concatenate([w0, u0]), t_eval=t,
+                        args=(stein,), method="DOP853", rtol=1e-9, atol=1e-11)
+    u = loesung.y[3:].T
+    return loesung.t, loesung.y[:3].T, u / np.linalg.norm(u, axis=1, keepdims=True)
+\end{code}
+
+\begin{zeilen}
+\Z{389--390} Lösen von $t_0$ bis $t_\text{end}$, Startzustand $(\vec\omega_0, \vec u_0)$ hintereinander, Ausgabe an den Zeiten \Verb{t}. \Verb{args=(stein,)}: das Modell wird an \Verb{bewegungsgleichung} durchgereicht. Sehr kleine Toleranzen, damit die Energie über viele Sekunden erhalten bleibt.
+\Z{391} \Verb{loesung.y} hat die Form \texttt{(6, N)}. \Verb{[3:].T} sind die $\vec u$ als \texttt{(N, 3)}.
+\Z{392} Zeiten, $\vec\omega$ als \texttt{(N, 3)} und normiertes $\vec u$ zurück.
+\end{zeilen}
+
+\subsection{\texttt{drehmomentkonstanten} (Z.\,395--413)}
+
+\begin{code}{395}{406-407,409,411-412}{\texttt{stein.py} \textbullet{} Zeilen 395--413}
+def drehmomentkonstanten(stein, amplitude_grad=0.3, perioden=10):
+    """K für Kipp- und Rollschwingung (Gl. 41: mittleres Drehmoment um die Senkrechte
+    = K mal Schwingungsenergie), dimensionslos. Rückgabe (K_kipp, K_roll).
+
+    Statt der langen Formel (42) wird K direkt aus den Bewegungsgleichungen bestimmt:
+    Der Stein startet ohne Spin mit einer kleinen reinen Kipp- bzw. Rollschwingung.
+    Dann wächst der Spin im Mittel gleichmäßig mit dn/dt = K E_0 / I_3 (Gl. 41, 44).
+    """
+    frequenzen, formen = lineare_moden(stein)
+    K = []
+    for f, form in zip(frequenzen, formen.T):
+        q = np.radians(amplitude_grad) * form / np.abs(form).max()
+        u0 = Rotation.from_rotvec([q[0], q[1], 0.0]).inv().apply([0.0, 0.0, 1.0])
+        t = np.linspace(0, perioden / f, 40 * perioden)
+        t, w, u = simuliere(stein, np.zeros(3), u0, t)
+        n = np.sum(u * w, axis=1)
+        E_0 = energien(stein, u0[None, :], np.zeros((1, 3)))["E_ges"][0]
+        K.append(stein.J[2, 2] * np.polyfit(t, n, 1)[0] / E_0)
+    return K[0], K[1]
+\end{code}
+
+\begin{zeilen}
+\Z{399--401} Statt der langen Formel (42) wird $K$ durch ein Simulationsexperiment bestimmt.
+\Z{403} Frequenzen und Formen beider Schwingungen.
+\Z{405} Für Kippen und für Rollen.
+\Z{406} Anfangsauslenkung: Form so skaliert, dass der größte Drehwinkel der gewünschten Amplitude entspricht.
+\Z{407} Welche Senkrechte sieht der Stein, wenn er um $(q_x, q_y)$ gedreht ist? Die Welt-$z$-Achse ins Körpersystem drehen: Umkehrdrehung (\Verb{.inv()}) auf $(0, 0, 1)$ anwenden.
+\Z{408} 10 Perioden mit je 40 Zeitpunkten.
+\Z{409} Ohne Drehrate starten (losgelassen aus der Auslenkung) und simulieren.
+\Z{410} Spin der Simulation.
+\Z{411} Anfangsenergie (nur Lage, weil $\vec\omega = 0$). Am Anfang ist kein Spin da, also ist sie gleich $E_0$. \Verb{u0[None, :]} macht die Form \texttt{(1, 3)}, die \Verb{energien} erwartet.
+\Z{412} Gl.\,(41): $I_3\dot n = KE_0$. Die mittlere Steigung $\dot n$ kommt aus einer Ausgleichsgerade durch den Spinverlauf (\Verb{np.polyfit(t, n, 1)[0]}), also $K = I_3\dot n/E_0$.
+\Z{413} $(K_\text{kipp}, K_\text{roll})$.
+\end{zeilen}
+
+\begin{physik}[Ergebnis beim 20-mm-Stein]
+Bei \SI{0.3}{\degree}: $K_\text{kipp} \approx -0{,}58$, $K_\text{roll} \approx +0{,}058$. Entgegengesetzte Vorzeichen: Kippschwingungen treiben den Spin in die eine Richtung, Rollschwingungen (zehnmal schwächer) in die andere. Das ist die Umkehr des Wackelsteins. Mit wachsender Amplitude wird $|K_\text{kipp}|$ deutlich kleiner (bei \SI{8}{\degree} nur noch $\approx -0{,}22$).
+\end{physik}
+
+\subsection{Spinmodell, Umkehrzeit, Rutschgrenze (Z.\,416--432)}
+
+\begin{code}{416}{420,426,432}{\texttt{stein.py} \textbullet{} Zeilen 416--432}
+def spinmodell(t, n0, K, t_r):
+    """Spin nach Gl. (45), umgeschrieben mit dem Umkehrzeitpunkt t_r (dort ist n = 0):
+    n(t) = n0 tanh(K n0 (t - t_r) / 2). n0 gehört zur gesamten Energie (½ I_3 n0² = E)
+    und hat das Vorzeichen des Spins nach der Umkehr."""
+    return n0 * np.tanh(0.5 * K * n0 * (t - t_r))
+
+
+def umkehrzeit_gh(K, n0, p):
+    """Zeit vom Loslassen bis zur Umkehr nach Gl. (46'). p ist der Anteil der
+    Anfangsenergie im Spin, 1 - p der Anteil in der Schwingung."""
+    return np.log((1 + np.sqrt(p)) ** 2 / (1 - p)) / (K * n0)
+
+
+def max_schwingungsenergie(stein, mu):
+    """Größte Schwingungsenergie, bei der der Stein noch ohne Rutschen schwingt, Gl. (22)."""
+    gh = stein.parameter_gh()
+    return 0.5 * mu ** 2 * gh["alpha"] ** 2 * gh["phi"] / (1 - gh["phi"]) * stein.masse * G * stein.a
+\end{code}
+
+\begin{zeilen}
+\Z{416--420} \Verb{spinmodell}: $n(t) = n_0\tanh\big(\tfrac12 K n_0 (t - t_r)\big)$ (Gl.\,45, umgeschrieben mit dem Umkehrzeitpunkt). Herleitung in der Erklärung zu \texttt{auswerten.py}, Abschnitt 2.5.
+\Z{423--426} \Verb{umkehrzeit_gh}: $\Delta t_r = \ln\big((1 + \sqrt p)^2/(1 - p)\big)/(K n_0)$ (Gl.\,46'). Funktioniert auch mit Arrays.
+\Z{429--432} \Verb{max_schwingungsenergie}: $E_\text{ms} = \tfrac12\mu^2\alpha^2\dfrac{\varphi}{1 - \varphi}\,Mga$ (Gl.\,22) mit $\alpha$ und $\varphi$ aus \Verb{parameter_gh}.
+\end{zeilen}
+
+\begin{beispiel}
+\SI{20}{mm}, $\mu = 0{,}3$: $\alpha = 9{,}04$, $\varphi = a/\rho_x = 13{,}89/338{,}5 = 0{,}0410$. $E_\text{ms} = 0{,}5\cdot0{,}09\cdot81{,}7\cdot\frac{0{,}0410}{0{,}959}\cdot0{,}0993\cdot9{,}81\cdot0{,}01389 \approx \SI{2.1}{mJ}$, wie \texttt{E\_ms\_mJ} in \texttt{ergebnis.json}.
+\end{beispiel}
+
+% ------------------------------------------------------------------
+\section{Spickzettel}
+
+\begin{tabelle}{L{4.9cm}L{4.4cm}L{6.4cm}}{\sffamily\bfseries Funktion & \sffamily\bfseries Eingabe & \sffamily\bfseries Rückgabe}
+\Verb{stein_fuer} & Stablänge (mm) & \Verb{Stein} (SI) \\
+\Verb{Stein.a}, \Verb{.rho_x}, \Verb{.rho_y} & -- & m \\
+\Verb{Stein.hauptmomente} & -- & $I_1 \le I_2 \le I_3$ (kg\,m²) \\
+\Verb{Stein.kielwinkel_grad} & -- & Grad \\
+\Verb{Stein.parameter_gh()} & -- & \Verb{dict} Gl.\,(9) \\
+\Verb{kontaktpunkt} & Modell, $\vec u$ & $\vec p$ (m) \\
+\Verb{kontaktpunkt_ableitung} & Modell, $\vec u$, $\dot{\vec u}$ & $\dot{\vec p}$ \\
+\Verb{senkrechte_aus_winkeln} & Kipp, Roll (rad) & $\vec u$ \\
+\Verb{energien} & Modell, $\vec u$, $\vec\omega$ & \Verb{dict} mit 8 Energien (J) \\
+\Verb{noetige_reibung} & Modell, $\vec u$, $\vec\omega$, $\dot{\vec\omega}$ & $f_t/f_n$ \\
+\Verb{ruhephasen} & $t$, $\vec a$, $\vec\omega$ & Wahrheits-Array \\
+\Verb{lage_berechnen} & $t$, $\vec a$, $\vec\omega$, Ruhe & \Verb{Rotation} (Start = keine Drehung) \\
+\Verb{lage_um_bezug} & dazu Bezugsindex & \Verb{Rotation} (Bezug = keine Drehung) \\
+\Verb{winkel} & \Verb{Rotation} & Kipp, Roll, Dreh (rad), $\vec u$ \\
+\Verb{position_berechnen} & Modell, $t$, Lage, $\vec u$, $\vec\omega$ & Weg (m), Weltsystem \\
+\Verb{lineare_moden} & Modell & $f$ (Hz), Formen \\
+\Verb{bewegungsgleichung} & $t$, Zustand, Modell & Ableitungen (6) \\
+\Verb{simuliere} & Modell, $\vec\omega_0$, $\vec u_0$, $t$ & $t$, $\vec\omega$, $\vec u$ \\
+\Verb{drehmomentkonstanten} & Modell, Amplitude & $(K_\text{kipp}, K_\text{roll})$ \\
+\Verb{spinmodell} & $t$, $n_0$, $K$, $t_r$ & $n(t)$ \\
+\Verb{umkehrzeit_gh} & $K$, $n_0$, $p$ & $\Delta t_r$ (s) \\
+\Verb{max_schwingungsenergie} & Modell, $\mu$ & $E_\text{ms}$ (J) \\
+\end{tabelle}
+
+\begin{tabelle}{L{8.6cm}L{7.5cm}}{\sffamily\bfseries Größe (20-mm-Stein) & \sffamily\bfseries Wert}
+Masse & \SI{99.3}{g} \\
+Halbachsen $A$, $B$, $C$ & 81,25 / 19,5 / \SI{19.5}{mm} \\
+Schwerpunkt $z_S$, Höhe $a$ & $-5{,}61$\,mm, \SI{13.89}{mm} \\
+Krümmungsradien $\rho_x$, $\rho_y$ & 338,5 / \SI{19.5}{mm} \\
+Kielwinkel & $-2{,}43^\circ$ \\
+Frequenzen Kippen / Rollen & 6,8 / \SI{2.16}{Hz} \\
+$K_\text{kipp}$ / $K_\text{roll}$ (kleine Amplitude) & $-0{,}58$ / $+0{,}058$ \\
+Ruhe & $|\vec\omega| < \SI{0.05}{rad/s}$, Streuung $|\vec a| < \SI{0.08}{m/s^2}$ in \SI{0.3}{s} \\
+Korrektur in Ruhe & $k = 1$ \\
+Simulation & DOP853, $\text{rtol} = 10^{-9}$, $\text{atol} = 10^{-11}$ \\
+\end{tabelle}
+
+\end{document}

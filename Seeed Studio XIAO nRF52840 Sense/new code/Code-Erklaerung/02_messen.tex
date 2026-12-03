@@ -1,0 +1,1912 @@
+% Kompilieren mit LuaLaTeX (zweimal, wegen der Code-Hervorhebung durch minted):
+%   lualatex DATEI.tex && lualatex DATEI.tex
+\documentclass[11pt,a4paper,parskip=half-,headings=normal]{scrartcl}
+\usepackage[a4paper,left=2.2cm,right=2.2cm,top=2.4cm,bottom=2.5cm,headsep=0.6cm]{geometry}
+\usepackage{fontspec}
+\setmonofont{DejaVu Sans Mono}[Scale=0.84]
+\usepackage[ngerman]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage[most,minted]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{longtable,booktabs,array,multirow}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,shapes.misc,arrows.meta,positioning,calc,fit,backgrounds,decorations.pathreplacing}
+\usepackage[locale=DE]{siunitx}
+\usepackage{scrlayer-scrpage}
+\usepackage[colorlinks=true,linkcolor=tinte,urlcolor=akzent]{hyperref}
+
+% Farben
+\definecolor{tinte}{HTML}{1F2A44}
+\definecolor{akzent}{HTML}{2A78D6}
+\definecolor{gruen}{HTML}{1B8A5A}
+\definecolor{orange}{HTML}{D9822B}
+\definecolor{lila}{HTML}{6250D6}
+\definecolor{rot}{HTML}{C8362F}
+\definecolor{codehg}{HTML}{F8F8F6}
+\definecolor{hlgelb}{HTML}{FFF1A8}
+\definecolor{inline}{HTML}{0B4F8A}
+
+% Überschriften und Kopfzeile
+\addtokomafont{disposition}{\color{tinte}}
+\setkomafont{pageheadfoot}{\normalfont\sffamily\small\color{tinte!70}}
+\pagestyle{scrheadings}
+\clearpairofpagestyles
+\cfoot*{\pagemark}
+
+% Code-Block mit den Zeilennummern der Originaldatei.
+% #1 erste Zeilennummer, #2 hervorgehobene Zeilen, #3 Titel
+\renewcommand{\theFancyVerbLine}{\sffamily\tiny\color{tinte!55}\arabic{FancyVerbLine}}
+\newtcblisting{code}[3]{enhanced,breakable,listing only,
+  colback=codehg,colframe=tinte!75,boxrule=0.5pt,arc=1.2mm,
+  left=8.5mm,right=1.5mm,top=0.8mm,bottom=0.8mm,
+  title={#3},fonttitle=\sffamily\footnotesize,coltitle=white,colbacktitle=tinte!85,
+  toptitle=0.4mm,bottomtitle=0.4mm,
+  before skip=6pt,after skip=6pt,
+  minted language=python,minted style=friendly,
+  minted options={firstnumber=#1,linenos,numbersep=6pt,breaklines,breakanywhere=false,
+    highlightlines={#2},highlightcolor=hlgelb,fontsize=\footnotesize,tabsize=4}}
+
+% Inline-Code: \Verb{...}
+\fvinlineset{formatcom=\leavevmode\color{inline},breaklines=true,breakanywhere=true}
+
+% Zeile-für-Zeile-Erklärung
+\newenvironment{zeilen}{\begin{description}[leftmargin=2.25cm,labelwidth=2.05cm,labelsep=0.2cm,
+  align=left,itemsep=3pt,parsep=2pt,topsep=4pt,font=\normalfont]}{\end{description}}
+\newcommand{\Z}[1]{\item[{\colorbox{akzent!12}{\strut\sffamily\footnotesize\color{akzent!60!black}Z.\,#1}}]}
+
+% Kästen
+\newcommand{\kastenstil}[1]{enhanced,breakable,colback=#1!5,colframe=#1!75!black,boxrule=0.6pt,
+  arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt}
+\newtcolorbox{vorab}[1][Vorher klären]{enhanced,breakable,colback=akzent!5,colframe=akzent!75!black,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{warum}[1][Warum so?]{enhanced,breakable,colback=gruen!5,colframe=gruen!75!black,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{achtung}[1][Achtung]{enhanced,breakable,colback=orange!6,colframe=orange!85!black,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{beispiel}[1][Zum Nachrechnen]{enhanced,breakable,colback=tinte!3,colframe=tinte!55,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{physik}[1][Physik dahinter]{enhanced,breakable,colback=lila!5,colframe=lila!75!black,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{kurz}[1][Kurz gesagt]{enhanced,breakable,colback=tinte!6,colframe=tinte!85,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+
+% Tabellen: Glossar (2 Spalten) und Variablen (3 Spalten), beide seitenübergreifend
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newenvironment{glossar}[1][Begriff]{\small\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}%
+  \begin{longtable}{@{}>{\raggedright\arraybackslash\sffamily\bfseries}p{3.4cm}L{12.75cm}@{}}
+  \toprule #1 & Bedeutung\\\midrule\endhead\bottomrule\endfoot}{\end{longtable}}
+\newenvironment{variablen}{\small\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}%
+  \begin{longtable}{@{}L{3.7cm}L{3.0cm}L{9.0cm}@{}}
+  \toprule \sffamily\bfseries Name & \sffamily\bfseries Typ & \sffamily\bfseries Inhalt und Bedeutung\\\midrule\endhead
+  \bottomrule\endfoot}{\end{longtable}}
+\newenvironment{tabelle}[2]{\small\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}%
+  \begin{longtable}{@{}#1@{}}\toprule #2\\\midrule\endhead\bottomrule\endfoot}{\end{longtable}}
+
+% Flussdiagramme
+\tikzset{
+  fc/.style={font=\sffamily\scriptsize,align=center},
+  start/.style={fc,rounded rectangle,draw=tinte,fill=gruen!18,minimum height=6.5mm,inner xsep=7pt,line width=0.6pt},
+  ende/.style={fc,rounded rectangle,draw=rot,fill=rot!12,minimum height=6.5mm,inner xsep=7pt,line width=0.6pt},
+  schritt/.style={fc,rectangle,rounded corners=1.2pt,draw=tinte,fill=akzent!9,minimum height=6.5mm,
+    text width=#1,inner sep=3pt,line width=0.6pt},
+  schritt/.default=4.6cm,
+  frage/.style={fc,diamond,aspect=3.3,draw=tinte,fill=orange!16,inner sep=0.5pt,text width=#1,line width=0.6pt},
+  frage/.default=2.5cm,
+  daten/.style={fc,trapezium,trapezium stretches body,trapezium left angle=72,trapezium right angle=108,
+    draw=tinte,fill=lila!12,minimum height=6.5mm,text width=#1,inner sep=2pt,line width=0.6pt},
+  daten/.default=4.0cm,
+  neben/.style={fc,rectangle,rounded corners=1.2pt,draw=tinte!70,fill=tinte!4,minimum height=6mm,
+    text width=#1,inner sep=3pt,line width=0.5pt},
+  neben/.default=3.4cm,
+  pfeil/.style={-{Stealth[length=2.2mm,width=1.6mm]},line width=0.7pt,draw=tinte!85},
+  linie/.style={line width=0.7pt,draw=tinte!85},
+  gestrichelt/.style={-{Stealth[length=2.2mm,width=1.6mm]},line width=0.7pt,draw=tinte!60,dashed},
+  ja/.style={font=\sffamily\tiny\bfseries,text=gruen!70!black,fill=white,inner sep=1pt},
+  nein/.style={font=\sffamily\tiny\bfseries,text=rot!80!black,fill=white,inner sep=1pt},
+  zeile/.style={font=\sffamily\tiny,text=tinte!60},
+}
+% Bitfeld eines Registers: \register{Name}{Adresse}{Bitnamen 7..0}{Bitwerte 7..0}
+\newcommand{\register}[4]{%
+  \begin{tikzpicture}[x=1.62cm,y=1cm]
+    \node[anchor=east,font=\sffamily\footnotesize\bfseries,text=tinte,align=right] at (-0.1,0.35) {#1\\[-1pt]\mdseries\scriptsize #2};
+    \foreach \name [count=\i from 0] in {#3} {
+      \node[font=\sffamily\tiny,text=tinte!70,align=center] at (\i+0.5,0.95) {\name};
+      \node[font=\sffamily\tiny,text=tinte!45] at (\i+0.5,1.3) {\pgfmathparse{int(7-\i)}Bit \pgfmathresult};
+    }
+    \foreach \wert [count=\i from 0] in {#4} {
+      \draw[tinte!70,fill=akzent!6] (\i,0) rectangle (\i+1,0.7);
+      \node[font=\ttfamily\small] at (\i+0.5,0.35) {\wert};
+    }
+  \end{tikzpicture}}
+
+\ohead{\texttt{messen.py} erklärt}
+\ihead{Wackelstein}
+
+\begin{document}
+
+\begin{titlepage}
+\vspace*{2cm}
+{\sffamily\color{tinte}
+{\Huge\bfseries messen.py\par}
+\vspace{4mm}
+{\Large Das Messprogramm auf dem Mac -- Zeile für Zeile erklärt\par}
+\vspace{8mm}
+{\normalsize Python 3 auf dem Mac (oder Windows), Start über \texttt{messen.command}\\
+Stand des Codes: 26.11.2026, 698 Zeilen\par}
+}
+\vspace{1.2cm}
+
+\begin{kurz}[Was dieses Programm macht, in sechs Sätzen]
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+  \item Es sucht im Hintergrund das Board per Bluetooth, verbindet sich und verbindet sich nach einem Abbruch selbst neu.
+  \item Es wartet im Terminal auf Befehle wie \texttt{-k -csv messung1} (Messung starten) und \texttt{end} (beenden und speichern).
+  \item Während der Messung sammelt es die Datenpakete des Boards und prüft laufend, ob der Stein für die Kalibrierung ruhig liegt.
+  \item Beim Speichern setzt es die Pakete zusammen, baut eine genaue Zeitachse, rechnet die Rohwerte in SI-Einheiten um und dreht sie ins Achsensystem des Steins.
+  \item Mit \texttt{stein.py} berechnet es daraus Kipp-, Roll- und Drehwinkel, den Spin und die Position auf dem Boden.
+  \item Alles landet als CSV-Datei in \texttt{messungen/}, und im Terminal erscheint eine kurze Zusammenfassung.
+\end{enumerate}
+\end{kurz}
+
+\begin{vorab}[So ist dieses Dokument aufgebaut]
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+  \item \textbf{Abschnitt 1}: Überblick, Befehle, was hinein- und herauskommt.
+  \item \textbf{Abschnitt 2}: alle Begriffe vorab -- nebenläufiges Programmieren mit \texttt{asyncio}, Python-Bausteine, NumPy, pandas, SciPy, Bluetooth-Bibliothek, Physik und die benutzten Funktionen aus \texttt{stein.py}.
+  \item \textbf{Abschnitt 3}: Aufbau der Datei, die beiden Klassen, das Zusammenspiel der gleichzeitig laufenden Teile, das CSV-Format und die Flussdiagramme.
+  \item \textbf{Abschnitt 4}: der Code Schnipsel für Schnipsel. Zeilennummern im Code = echte Zeilennummern in \texttt{messen.py}, \colorbox{hlgelb}{gelb} = Kernzeilen, \colorbox{akzent!12}{\sffamily\footnotesize\color{akzent!60!black}Z.\,85} = Erklärung zu Zeile 85.
+  \item \textbf{Abschnitt 5}: Spickzettel.
+\end{itemize}
+\end{vorab}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+% ------------------------------------------------------------------
+\section{Worum es geht}
+
+\subsection{Die Befehle im Terminal}
+
+\begin{tabelle}{L{4.6cm}L{11.5cm}}{\sffamily\bfseries Eingabe & \sffamily\bfseries Wirkung}
+\Verb{-k -csv messung1} & Kiko misst, Eisenstab \SI{20}{mm} $\to$ \texttt{messungen/messung1\_kiko\_20mm.csv} \\
+\Verb{-j -15 -csv messung1} & Janosch misst, Eisenstab \SI{15}{mm} $\to$ \texttt{messungen/messung1\_janosch\_15mm.csv} \\
+\Verb{end} (auch \Verb{ende}, \Verb{stop}) & Messung beenden, auswerten, speichern \\
+\Verb{abbruch} (auch \Verb{abbrechen}) & Messung beenden, nichts speichern \\
+\Verb{akku} & Akkustand des Boards anzeigen \\
+\Verb{hilfe} (auch \Verb{help}, \Verb{h}, \Verb{?}) & Übersicht der Befehle \\
+\Verb{exit} (auch \Verb{quit}, \Verb{beenden}, Strg+C, Strg+D) & Programm beenden, eine laufende Messung wird vorher gespeichert \\
+\end{tabelle}
+
+\subsection{Ablauf einer Messung aus Sicht der Benutzer}
+
+\begin{enumerate}[itemsep=1pt]
+  \item \texttt{messen.command} doppelklicken. Das Programm sucht das Board und meldet „Verbunden mit dem Board. Akku \dots“.
+  \item Startbefehl eingeben, z.\,B. \texttt{-k -csv messung1}.
+  \item Den Stein etwa \SI{1}{s} ruhig liegen lassen, bis „Kalibriert \dots\ Jetzt den Stein andrehen!“ erscheint.
+  \item Stein andrehen. Alle \SI{2}{s} erscheint eine Zeile mit Spin und Wackeln.
+  \item \texttt{end} eingeben. Das Programm rechnet und speichert, dann erscheint die Zusammenfassung.
+\end{enumerate}
+
+\subsection{Was hineingeht und was herauskommt}
+
+\begin{tabelle}{L{3.2cm}L{12.9cm}}{\sffamily\bfseries Richtung & \sffamily\bfseries Inhalt}
+vom Terminal & Befehle (Text) \\
+vom Board & Bluetooth-Nachrichten mit Datenpaketen \texttt{'D'} (Rohwerte) und Textpaketen \texttt{'T'} (\texttt{start}, \texttt{stop}, \texttt{akku}, \texttt{luecke}, \texttt{fehler}). Format: siehe Erklärung zu \texttt{Board/code.py}, Abschnitt 3.4. \\
+zum Board & Textbefehle \texttt{START}, \texttt{STOP}, \texttt{AKKU} \\
+von \texttt{stein.py} & Modell des Steins (Masse, Trägheitstensor, Form) und Rechenfunktionen für Lage, Winkel und Position \\
+Datei & \texttt{messungen/NAME\_PERSON\_LÄNGEmm.csv}: Kopfzeilen mit \texttt{\#} und eine Tabelle mit 13 Spalten (Abschnitt~\ref{sec:csv}). Im Notfall zusätzlich \texttt{\dots\_roh.csv}. \\
+Terminal & Meldungen: Verbindung, Kalibrierung, Zwischenstand, Zusammenfassung, Warnungen (beginnen mit \texttt{!!}). \\
+\end{tabelle}
+
+% ------------------------------------------------------------------
+\section{Vorher klären: Begriffe, Typen, Bibliotheken}
+
+\subsection{Nebenläufig programmieren mit \texttt{asyncio}}
+
+Das Programm muss mehrere Dinge \emph{gleichzeitig} tun: auf Tastatureingaben warten, Bluetooth-Nachrichten annehmen, die Verbindung überwachen und alle \SI{0.25}{s} den Stand anzeigen. Normaler Python-Code macht eins nach dem anderen und blockiert beim Warten. \texttt{asyncio} löst das, ohne echte Parallelität: Eine \textbf{Ereignisschleife} wechselt zwischen mehreren Aufgaben, und zwar immer dann, wenn eine Aufgabe auf etwas wartet.
+
+\begin{glossar}
+Ereignisschleife (event loop) & Der „Dirigent“: Er führt immer eine Aufgabe so lange aus, bis diese an einem \Verb{await} warten muss, und macht dann mit einer anderen weiter. Gestartet wird er mit \Verb{asyncio.run(main())} (Z.\,698). \Verb{asyncio.get_running_loop()} liefert den laufenden Dirigenten. \\
+\Verb{async def} & Definiert eine \textbf{Koroutine}: eine Funktion, die unterwegs pausieren kann. Ein Aufruf wie \Verb{board.anzeige()} führt sie noch nicht aus, sondern erzeugt nur ein Koroutinen-Objekt. \\
+\Verb{await x} & „Warte auf \texttt{x}, und lass in der Zwischenzeit andere Aufgaben laufen.“ Geht nur innerhalb von \Verb{async def}. Beispiel: \Verb{await asyncio.sleep(0.25)} pausiert diese Aufgabe \SI{0.25}{s}, ohne das Programm anzuhalten. \\
+Task, Aufgabe & Eine Koroutine, die die Ereignisschleife selbstständig im Hintergrund ausführt. \Verb{asyncio.ensure_future(koroutine)} macht daraus einen Task. Mit \Verb{task.cancel()} bricht man ihn ab. \\
+Future & Ein Platzhalter für ein Ergebnis, das später kommt. \Verb{loop.create_future()} legt einen an, \Verb{future.set_result(wert)} liefert das Ergebnis, \Verb{await future} wartet darauf. \Verb{future.done()} sagt, ob es schon da ist. Hier: Wer einen Befehl ans Board schickt, wartet auf einen Future, den die Antwort des Boards erfüllt. \\
+\Verb{asyncio.Event} & Eine Art Signal-Fahne. \Verb{event.set()} hisst sie, \Verb{event.clear()} holt sie ein, \Verb{await event.wait()} wartet, bis sie gehisst ist. Hier: „Verbindung getrennt“. \\
+\Verb{asyncio.wait_for(x, t)} & Wartet auf \texttt{x}, aber höchstens \texttt{t} Sekunden. Sonst kommt der Fehler \Verb{asyncio.TimeoutError}. \\
+\Verb{asyncio.to_thread(f, ...)} & Führt die \emph{normale} (nicht async) Funktion \texttt{f} in einem eigenen \textbf{Thread} aus und wartet darauf. So blockiert eine lange Rechnung nicht die Ereignisschleife. Hier: das Auswerten und Speichern. \\
+Thread & Ein zweiter Ausführungsstrang im selben Programm, der wirklich nebenher läuft. \\
+Callback & Eine Funktion, die man einer Bibliothek übergibt und die die Bibliothek später aufruft, wenn etwas passiert. Hier: \Verb{_bei_nachricht} (bei jeder Bluetooth-Nachricht) und \Verb{_bei_trennung} (wenn die Verbindung abreißt). \\
+\Verb{loop.call_soon_threadsafe(f)} & Bittet die Ereignisschleife, \texttt{f} bei nächster Gelegenheit auszuführen. Sicher auch dann, wenn der Aufruf aus einem anderen Thread kommt (Callbacks von Bluetooth können das). \\
+\end{glossar}
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm]
+  \node[schritt=3.6cm,fill=gruen!12] (main) {\textbf{Task: \texttt{main}}\\Eingabe lesen, Befehle ausführen};
+  \node[schritt=3.6cm,right=6mm of main] (verb) {\textbf{Task: \texttt{verbindung\_halten}}\\suchen, verbinden, auf Trennung warten};
+  \node[schritt=3.6cm,right=6mm of verb] (anz) {\textbf{Task: \texttt{anzeige}}\\alle 0,25\,s: kalibrieren, Stand zeigen};
+  \begin{scope}[on background layer]
+  \node[draw=tinte,rounded corners,fill=tinte!4,fit=(main)(verb)(anz),inner sep=3mm,label={[fc,anchor=south west]north west:\textbf{eine Ereignisschleife} (ein Thread, wechselt bei jedem \texttt{await})}] (loop) {};
+  \end{scope}
+  \node[daten=3.8cm,below=12mm of verb] (cb) {Callbacks von \texttt{bleak}:\\\texttt{\_bei\_nachricht}, \texttt{\_bei\_trennung}};
+  \node[neben=3.8cm,below=12mm of anz] (thr) {eigener Thread:\\\texttt{auswerten\_und\_speichern}};
+  \node[daten=3.0cm,below=12mm of main] (bt) {Bluetooth\\(Board)};
+  \draw[pfeil] (bt) -- (cb);
+  \draw[pfeil] (cb) -- node[fc,right]{rufen auf} (loop.south -| cb);
+  \draw[pfeil,<->] (thr) -- node[fc,right]{\texttt{to\_thread}} (loop.south -| thr);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Python-Bausteine}
+
+\begin{glossar}[Baustein]
+\Verb{class A:} & Eine Klasse ist ein Bauplan für Objekte. Hier gibt es \Verb{Messung} (eine Messung mit ihren Daten) und \Verb{Board} (die Verbindung). \\
+\Verb{self.x = ...} & Ein \textbf{Attribut}: eine Variable, die zum Objekt gehört und so lange lebt wie das Objekt. \\
+\Verb{_name} & Ein Unterstrich am Anfang heißt nach Vereinbarung „nur für innen“. Python verbietet den Zugriff nicht. \\
+\Verb{@property} & Macht aus einer Methode ein Attribut, das bei jedem Lesen neu berechnet wird: \Verb{board.verbunden} ohne Klammern. \\
+f-String & \Verb{f"Akku {volt:.2f} V"}: Text, in den Werte in \Verb{{...}} eingesetzt werden. Hinter dem Doppelpunkt steht das Format (Tabelle unten). \\
+Zeilenfortsetzung & Steht ein Ausdruck in Klammern, darf er über mehrere Zeilen gehen. Zwei Textstücke direkt hintereinander (\Verb{"ab" "cd"}) werden zu einem verbunden. \\
+\Verb{a, b = f()} & Auspacken: Gibt \texttt{f} ein Tupel aus zwei Werten zurück, landen sie in \texttt{a} und \texttt{b}. \Verb{_} steht für einen Wert, den man nicht braucht. \\
+\Verb{f(*liste)} & Sternchen beim Aufruf: Die Elemente der Liste werden einzelne Argumente. \Verb{Messung(*self._geplant, info)} ist \Verb{Messung(name, person, stab, pfad, info)}. \\
+\Verb{zip(*paare)} & Teilt eine Liste von Paaren in zwei Folgen: aus \Verb{[(3.27, 0), (3.61, 5)]} werden \Verb{(3.27, 3.61)} und \Verb{(0, 5)}. \\
+Generator-Ausdruck & \Verb{",".join(f"{x:.5f}" for x in werte)}: erzeugt für jedes \texttt{x} einen Text und verbindet alle mit Kommas. \\
+Dict-Erzeugung & \Verb{dict(teil.split("=", 1) for teil in ...)}: aus Paaren \texttt{[schlüssel, wert]} wird ein Wörterbuch. \\
+\Verb{d.get(k, std)} & Wert zum Schlüssel \texttt{k}, oder \texttt{std}, wenn es ihn nicht gibt. \\
+\Verb{d.pop(k, None)} & Holt den Wert zum Schlüssel \texttt{k} heraus und entfernt ihn, oder \Verb{None}. \\
+\Verb{getattr(obj, "a", std)} & Attribut \texttt{a} von \texttt{obj}, oder \texttt{std}, wenn es keins gibt. \\
+\Verb{s.partition(",")} & Teilt beim ersten Komma: \Verb{"akku,3.9,0".partition(",")} $\to$ \Verb{("akku", ",", "3.9,0")}. \\
+\Verb{s.split()} & Teilt an Leerzeichen in eine Liste von Wörtern. \Verb{s.split("=", 1)} teilt höchstens einmal am \texttt{=}. \\
+\Verb{s.lstrip("-")} & Entfernt Minuszeichen links. \Verb{s.strip("_")} beidseitig. \\
+\Verb{s.removesuffix(".csv")} & Entfernt \texttt{.csv} am Ende, falls vorhanden. \\
+\Verb{str.maketrans}, \Verb{translate} & Ersetzungstabelle für einzelne Zeichen, z.\,B. \texttt{ä} $\to$ \texttt{ae}. \\
+\Verb{with open(...) as datei:} & Öffnet eine Datei und schließt sie am Ende des Blocks garantiert wieder, auch bei einem Fehler. \Verb{"w"} = schreiben (überschreiben), \Verb{encoding="utf-8"} für Umlaute, \Verb{newline=""} = Zeilenenden nicht umwandeln. \\
+\Verb{type(fehler).__name__} & Name der Fehlerart, z.\,B. \Verb{"ValueError"}. \\
+\Verb{__file__} & Pfad dieser Python-Datei. \\
+\Verb{if __name__ == "__main__":} & Wahr, wenn die Datei direkt gestartet wurde (nicht importiert). Nur dann wird \Verb{main()} ausgeführt. \\
+\Verb{time.monotonic()} & Sekunden (float) seit einem festen, unbekannten Zeitpunkt. Läuft nie rückwärts, gut für Zeitabstände. \\
+\Verb{datetime.datetime.now()} & Datum und Uhrzeit jetzt (für den Dateikopf). \\
+\end{glossar}
+
+\begin{tabelle}{L{3.3cm}L{3.4cm}L{9.0cm}}{\sffamily\bfseries Format & \sffamily\bfseries Beispiel & \sffamily\bfseries Bedeutung}
+\Verb{:.2f} & \Verb{3.912} $\to$ \texttt{3.91} & Kommazahl, 2 Nachkommastellen \\
+\Verb{:+.2f} & \Verb{1.5} $\to$ \texttt{+1.50} & mit Vorzeichen, auch bei positiven Zahlen \\
+\Verb{:6.1f} & \Verb{3.14} $\to$ \texttt{\ \ \ 3.1} & mindestens 6 Zeichen breit (rechtsbündig), 1 Nachkommastelle \\
+\Verb{:+6.2f} & \Verb{-0.5} $\to$ \texttt{\ -0.50} & breit 6, mit Vorzeichen \\
+\Verb{:.0f} & \Verb{63.7} $\to$ \texttt{64} & gerundet ohne Nachkommastellen \\
+\Verb{:g} & \Verb{20.0} $\to$ \texttt{20}, \Verb{12.5} $\to$ \texttt{12.5} & „allgemein“: keine überflüssigen Nullen \\
+\Verb{:%Y-%m-%d %H:%M:%S} & \texttt{2026-11-26 15:21:28} & Datum: Jahr, Monat, Tag, Stunde, Minute, Sekunde \\
+\end{tabelle}
+
+\subsection{Reguläre Ausdrücke (Modul \texttt{re})}
+
+Ein regulärer Ausdruck ist ein Suchmuster für Text. Die Muster stehen in \Verb{r"..."} (\emph{raw string}: der Rückstrich \texttt{\textbackslash} bleibt ein Rückstrich).
+
+\begin{tabelle}{L{3.6cm}L{12.5cm}}{\sffamily\bfseries Teil & \sffamily\bfseries Bedeutung}
+\Verb{\d} & eine Ziffer 0--9 \\
+\Verb{+} & das Vorherige ein- oder mehrmals \\
+\Verb{?} & das Vorherige null- oder einmal (optional) \\
+\Verb{[.,]} & ein Zeichen aus der Menge: Punkt oder Komma \\
+\Verb{[^A-Za-z0-9_-]} & ein Zeichen, das \emph{nicht} in der Menge ist (\texttt{\textasciicircum} am Anfang verneint): kein Buchstabe, keine Ziffer, kein \texttt{\_}, kein \texttt{-} \\
+\Verb{( ... )} & Gruppe, deren Inhalt man später mit \Verb{.group(1)} holen kann \\
+\Verb{(?: ... )} & Gruppe nur zum Zusammenfassen, wird nicht gemerkt \\
+\Verb{re.fullmatch(m, s)} & passt das Muster auf den \emph{ganzen} Text? Treffer-Objekt oder \Verb{None} \\
+\Verb{re.sub(m, ersatz, s)} & ersetzt jeden Treffer durch \texttt{ersatz} \\
+\end{tabelle}
+
+\subsection{NumPy, pandas und SciPy}
+
+\begin{glossar}[Baustein]
+\Verb{np.ndarray} & Ein NumPy-Array: eine Tabelle aus Zahlen gleichen Typs, beliebig viele Dimensionen. Rechnungen wirken auf alle Elemente auf einmal (ohne Schleife) und sind schnell. \\
+Form (shape) & Größe eines Arrays je Dimension. Hier oft \texttt{(N, 3)}: $N$ Zeilen (Messpunkte), 3 Spalten ($x, y, z$). \texttt{(N,)} ist eine einfache Folge. \\
+dtype \Verb{"<i2"} & Datentyp: \texttt{<} little-endian, \texttt{i} ganze Zahl mit Vorzeichen, \texttt{2} Byte. Also int16, wie die Rohwerte im Paket. \\
+Indizieren & \Verb{a[:, 3:]} alle Zeilen, Spalten ab 3. \Verb{a[:, :3]} Spalten 0--2. \Verb{a[-1]} letztes Element. \Verb{a[::-1]} umgekehrt. \Verb{a[i:j]} Zeilen $i$ bis $j-1$. \\
+Maske & \Verb{a[a > 1]}: nur die Elemente, für die die Bedingung wahr ist. \\
+Broadcasting & Rechnet ein \texttt{(N, 3)}-Array mit einem \texttt{(3,)}-Array, wird das kleine auf jede Zeile angewandt: \Verb{roh[:, 3:] * self.acc_faktor} multipliziert jede Spalte mit ihrem eigenen Faktor. \\
+\Verb{axis=0} / \Verb{axis=1} & Richtung einer Rechnung. \Verb{w.mean(axis=0)}: Mittelwert jeder Spalte (über alle Zeilen). \Verb{np.linalg.norm(acc, axis=1)}: Betrag jeder Zeile. \\
+\Verb{np.frombuffer} & macht aus Bytes ein Array, ohne zu kopieren. \\
+\Verb{reshape(n, 6)} & ordnet eine Folge von $6n$ Zahlen als $n$ Zeilen mit 6 Spalten an. \\
+\Verb{np.arange(a, b)} & ganze Zahlen $a, a+1, \dots, b-1$. \\
+\Verb{np.concatenate} & hängt mehrere Arrays aneinander. \\
+\Verb{np.diff(a)} & Differenzen aufeinanderfolgender Elemente: $a_1-a_0, a_2-a_1, \dots$ (ein Element kürzer). \\
+\Verb{np.cumsum(a)} & laufende Summe: $a_0, a_0+a_1, \dots$ \\
+\Verb{np.searchsorted(g, x, side="right")} & für jedes $x$: wie viele Elemente der sortierten Folge $g$ sind $\le x$. Damit findet man heraus, in welchem Abschnitt ein Wert liegt. \\
+\Verb{np.linalg.lstsq(A, b)} & Lösung $\vec{x}$ von $A\vec{x} \approx \vec{b}$ nach der Methode der kleinsten Quadrate (Ausgleichsrechnung). \Verb{[0]} ist die Lösung. \\
+\Verb{np.linalg.norm} & Betrag (Länge) eines Vektors. \\
+\Verb{np.cross(a, b)} & Kreuzprodukt $\vec a \times \vec b$. \\
+\Verb{std}, \Verb{mean} & Standardabweichung (Streuung) und Mittelwert. \\
+\Verb{np.interp(x, xs, ys)} & lineare Interpolation: der $y$-Wert zu $x$ auf der Geraden zwischen den Stützstellen. \\
+\Verb{np.convolve(a, k, mode="same")} & Faltung. Mit \Verb{k = np.ones(b) / b} ist das ein gleitender Mittelwert über $b$ Punkte, gleich lang wie \texttt{a}. \\
+\Verb{np.radians}, \Verb{np.degrees} & Umrechnung Grad $\leftrightarrow$ Bogenmaß. \\
+\Verb{slice(a, b)} & ein Bereichs-Objekt. \Verb{x[slice(a, b)]} ist dasselbe wie \Verb{x[a:b]}. Man kann es speichern und mehrmals benutzen. \\
+\Verb{max(initial=0)} & Maximum, aber 0, falls das Array leer ist (sonst gäbe es einen Fehler). \\
+\Verb{pd.DataFrame} & pandas-Tabelle mit benannten Spalten. \Verb{.round({spalte: stellen})} rundet spaltenweise, \Verb{.to_csv(datei, index=False)} schreibt sie als CSV ohne Zeilennummern. \\
+\Verb{Rotation} & SciPy-Objekt für eine Drehung im Raum (\Verb{scipy.spatial.transform}). \Verb{Rotation.identity()} = keine Drehung. \Verb{Rotation.from_rotvec(v)} = Drehung um die Achse $\vec v/|\vec v|$ um den Winkel $|\vec v|$ (in rad). \Verb{.apply(vektoren)} dreht Vektoren. \Verb{.magnitude()} = Drehwinkel in rad. \\
+\end{glossar}
+
+\subsection{Bluetooth und Terminal}
+
+\begin{glossar}[Baustein]
+\Verb{bleak} & Python-Bibliothek für Bluetooth Low Energy auf Mac, Windows und Linux. Arbeitet mit \texttt{asyncio}. \\
+\Verb{BleakScanner.find_device_by_filter(f, timeout=8)} & sucht bis zu \SI{8}{s} nach einem Gerät, für das die Funktion \texttt{f(gerät, werbung)} \Verb{True} liefert. Gibt das Gerät zurück oder \Verb{None}. \\
+Werbedaten & Was das Board beim Werben sendet: \Verb{werbung.service_uuids} (Liste der angebotenen Dienste), \Verb{werbung.local_name} (Name). \\
+\Verb{BleakClient(gerät, disconnected_callback=f)} & Objekt für eine Verbindung. \Verb{f} wird bei einer Trennung aufgerufen. \\
+\Verb{client.connect()} & verbinden (async). \\
+\Verb{client.start_notify(uuid, f)} & Benachrichtigungen dieser Characteristic einschalten. Bei jeder Nachricht ruft \texttt{bleak} \Verb{f(sender, daten)} auf, \texttt{daten} ist ein \Verb{bytearray}. \\
+\Verb{client.write_gatt_char(uuid, bytes, response=False)} & schreibt in die Characteristic, ohne Bestätigung (passt zu \texttt{WRITE\_NO\_RESPONSE} auf dem Board). \\
+\Verb{client.is_connected} & steht die Verbindung? \\
+\Verb{prompt_toolkit} & Bibliothek für Eingabezeilen im Terminal. \\
+\Verb{PromptSession().prompt_async("> ")} & zeigt \texttt{>} und wartet auf eine Eingabezeile, ohne die Ereignisschleife zu blockieren. \\
+\Verb{patch_stdout()} & sorgt dafür, dass \Verb{print}-Ausgaben anderer Aufgaben \emph{über} der Eingabezeile erscheinen, statt mitten in das Getippte zu schreiben. \\
+\end{glossar}
+
+\subsection{Physik und Messtechnik}
+
+\begin{glossar}
+Körpersystem & Achsen, die fest mit dem Stein verbunden sind und sich mit ihm drehen: $x$ lange Achse (+$x$ zur Spitze gegenüber der USB-Buchse), $y$ quer, $z$ senkrecht zur flachen Oberseite nach oben. Alle Werte in der CSV sind in diesem System. \\
+Kopfüber-Einbau & Das Board liegt mit der Bauteilseite nach unten im Stein, also um seine lange Achse ($x$) um \SI{180}{\degree} gedreht. Eine solche Drehung macht aus $(x, y, z)$ den Vektor $(x, -y, -z)$. Deshalb werden $y$ und $z$ mit $-1$ multipliziert (\Verb{KOPFUEBER}). \\
+Was der Beschleunigungssensor in Ruhe misst & Nicht die Schwerkraft selbst, sondern die Kraft pro Masse, mit der die Unterlage den Sensor hält. Die zeigt nach \emph{oben}. Liegt der Stein ruhig, misst er also $+\SI{9.81}{m/s^2}$ entlang der Senkrechten nach oben. Im Code heißt dieser Vektor \Verb{schwerkraft}, er gibt die Richtung der Senkrechten an. \\
+Gyro-Nullpunkt (Offset) & Auch in Ruhe zeigt ein Gyroskop nicht genau 0, sondern einen kleinen festen Wert (z.\,B. \SI{0.04}{rad/s}). Er wird in einer Ruhephase gemessen und von allen Werten abgezogen. Sonst würde sich beim Aufintegrieren ein falscher Drehwinkel aufsummieren. \\
+Kalibrierung & Hier: in einer Ruhephase von \SI{1}{s} den Gyro-Nullpunkt und die Senkrechte bestimmen. \\
+Ruhig & Gemessen an der Streuung (Standardabweichung) in \SI{1}{s}: Gyroskop unter \SI{0.015}{rad/s} in jeder Achse, Betrag der Beschleunigung unter \SI{0.15}{m/s^2}. \\
+Einbaukorrektur & Sitzt das Board leicht schief, liegt die gemessene Senkrechte nicht genau auf $z$. Die kleinste Drehung, die sie auf $z$ legt, wird auf alle Werte angewandt. Ihr Winkel ist die „Neigung“. \\
+Kippwinkel $\theta_K$ & Wie hoch die +$x$-Spitze über der Waagrechten steht (Wippen von Spitze zu Spitze), \si{\degree}. \\
+Rollwinkel $\theta_R$ & Wie hoch die +$y$-Seite über der Waagrechten steht (Schaukeln von Seite zu Seite), \si{\degree}. \\
+Drehwinkel $\psi$ & Richtung der langen Achse in der Waagrechten, von oben gesehen gegen den Uhrzeigersinn, fortlaufend über mehrere Umdrehungen, 0 bei der Kalibrierung. \\
+Senkrechte $\vec u$ & Einheitsvektor nach oben, ausgedrückt im Körpersystem. Liegt der Stein flach, ist $\vec u = (0, 0, 1)$. \\
+Spin $n$ & Drehrate um die Senkrechte: $n = \vec u \cdot \vec\omega$ (Skalarprodukt). Das ist die Größe, deren Vorzeichenwechsel die „Umkehr“ des Wackelsteins ist. \\
+Rollen ohne Gleiten & Der Stein dreht sich in jedem Moment um den Punkt, mit dem er den Boden berührt. Daraus folgt die Geschwindigkeit jedes Punkts und, aufintegriert, der Weg. \\
+Ausgleichsgerade & Gerade, die möglichst gut durch Messpunkte geht (kleinste Summe der quadrierten Abweichungen). Hier: Board-Zeit über Messpunktnummer, die Steigung ist die echte Zeit pro Messpunkt. \\
+Taktabweichung & Der Sensor taktet mit eigenem, ungenauem Oszillator (gut 1\,\% neben \SI{416}{Hz}). Die Uhr des Boards läuft mit einem Quarz und ist viel genauer. \\
+Zählerüberlauf & Der µs-Zähler im Paket hat 32 Bit und springt nach $2^{32}\,\text{µs} \approx 71{,}6$\,min zurück auf 0. \\
+LiPo-Kennlinie & Zusammenhang Ruhespannung $\leftrightarrow$ Ladestand. Nur ein Richtwert, weil er von Temperatur, Alter und Last abhängt. \\
+\end{glossar}
+
+\subsection{Was aus \texttt{stein.py} benutzt wird}
+
+\texttt{stein.py} liegt im selben Ordner und wird mit \Verb{import stein} geladen. Seine Funktionen werden hier als „schwarze Kästen“ benutzt: Was hineingeht und was herauskommt.
+
+\begin{tabelle}{L{3.9cm}L{12.2cm}}{\sffamily\bfseries Funktion & \sffamily\bfseries Eingabe $\to$ Ausgabe, und was dahintersteckt}
+\Verb{stein_fuer(stab_mm)} & Länge der Eisenstäbe in mm $\to$ ein \Verb{Stein}-Objekt mit Masse, Schwerpunkt, Trägheitstensor, Form der Unterseite und Ort des Sensors. \Verb{.quelle} ist \Verb{"Fusion-Tabelle"}, wenn die Werte aus dem CAD-Modell stammen (ganze Längen 10--20\,mm), sonst aus den Zylindermaßen berechnet. \\
+\Verb{ruhephasen(t, acc, w)} & Zeit, Beschleunigung, Drehrate $\to$ Array aus \Verb{True}/\Verb{False}: wo der Stein ruht (in \SI{0.3}{s} kaum Drehung und gleichbleibende Beschleunigung). \\
+\Verb{lage_um_bezug(t, acc, w, ruhe, i)} & $\to$ die Lage des Steins zu jedem Messpunkt als \Verb{Rotation} (Körper $\to$ Welt). Das Gyroskop wird aufintegriert, vorwärts und rückwärts ab Messpunkt \texttt{i}. Der Beschleunigungssensor korrigiert nur in Ruhephasen (beim Schaukeln würde er die Senkrechte falsch anzeigen). Bei \texttt{i} ist die Lage „keine Drehung“: Das Weltsystem ist das Körpersystem in der Ruhephase. \\
+\Verb{winkel(lage)} & $\to$ Kipp-, Roll-, Drehwinkel (rad) und die Senkrechte $\vec u$ im Körpersystem (Form \texttt{(N, 3)}). \\
+\Verb{position_berechnen(modell, t, lage, u, w)} & $\to$ Weg des Sensors im Weltsystem in m, Form \texttt{(N, 3)}. Aus der Rollbedingung: $\vec v = \vec\omega \times (\vec s - \vec p)$ mit Sensorort $\vec s$ und Kontaktpunkt $\vec p$, aufintegriert. Stimmt nur, solange der Stein rollt (nicht rutscht und nicht in der Hand ist). \\
+\end{tabelle}
+
+% ------------------------------------------------------------------
+\section{Aufbau und Datenformate}
+
+\subsection{Gliederung der Datei}
+
+\begin{tabelle}{L{2.2cm}L{13.9cm}}{\sffamily\bfseries Zeilen & \sffamily\bfseries Inhalt}
+1--22 & Beschreibung (Docstring) \\
+23--38 & Importe \\
+40--82 & Konstanten: Ordner, UUIDs, Personen, Grenzen der Kalibrierung, Umrechnungsfaktoren, Einbaurichtung, Hilfetext, Befehle, Akkukennlinie, Paketkopf \\
+85--133 & Hilfsfunktionen \Verb{zerlege}, \Verb{einbau_korrektur}, \Verb{akku_text} \\
+136--363 & Klasse \Verb{Messung}: Pakete sammeln, kalibrieren, Zeitachse, auswerten, CSV schreiben \\
+366--561 & Klasse \Verb{Board}: Verbindung, Nachrichten, Befehle, Speichern, Anzeige \\
+564--630 & Hilfsfunktionen \Verb{ist_wackelstein}, \Verb{freier_dateiname}, \Verb{lies_befehl} \\
+633--669 & \Verb{befehl_ausfuehren}: Eingabe ausführen \\
+672--698 & \Verb{main} und Programmstart \\
+\end{tabelle}
+
+\subsection{Die beiden Klassen}
+
+\begin{tabelle}{L{3.4cm}L{12.7cm}}{\sffamily\bfseries Klasse & \sffamily\bfseries Attribute und Methoden}
+\Verb{Messung} (eine pro Messung) & \textbf{Attribute:} \Verb{name}, \Verb{person}, \Verb{stab_mm}, \Verb{pfad}, \Verb{info}, \Verb{rate}, \Verb{acc_faktor}, \Verb{gyro_faktor}, \Verb{beginn}, \Verb{t_start}, \Verb{nummern}, \Verb{rohwerte}, \Verb{zeitmarken}, \Verb{anzahl}, \Verb{luecken}, \Verb{kalibrierung}, \Verb{akku}, \Verb{t_daten}, \Verb{board_gezaehlt}, später \Verb{warum}.\newline
+\textbf{Methoden:} \Verb{datenpaket}, \Verb{umrechnen}, \Verb{letzte_werte}, \Verb{kalibrieren}, \Verb{zeitachse}, \Verb{ruhefenster}, \Verb{auswerten_und_speichern}, \Verb{rohdaten_speichern}. \\
+\Verb{Board} (eins im ganzen Programm) & \textbf{Attribute:} \Verb{loop}, \Verb{client}, \Verb{getrennt}, \Verb{messung}, \Verb{akku}, \Verb{ende}, \Verb{_antworten}, \Verb{_geplant}; Eigenschaft \Verb{verbunden}.\newline
+\textbf{Methoden:} \Verb{verbindung_halten}, \Verb{_bei_trennung}, \Verb{_getrennt}, \Verb{_bei_nachricht}, \Verb{_text}, \Verb{_antwort}, \Verb{anfrage}, \Verb{messung_starten}, \Verb{messung_beenden}, \Verb{speichern}, \Verb{anzeige}. \\
+\end{tabelle}
+
+\subsection{Zusammenspiel mit dem Board bei einer Messung}
+
+\begin{center}
+\begin{tikzpicture}[y=-0.62cm]
+  \node[schritt=2.6cm,fill=gruen!12] (n) at (0,0) {Terminal};
+  \node[schritt=3.4cm] (m) at (5.2,0) {\texttt{messen.py}};
+  \node[schritt=2.6cm,fill=lila!10] (b) at (11.4,0) {Board};
+  \foreach \x in {0,5.2,11.4} \draw[tinte!40,dashed] (\x,0.7) -- (\x,17.6);
+  \def\msg#1#2#3#4{\draw[pfeil] (#1,#3) -- node[fc,above,pos=0.5,fill=white,inner sep=1pt]{#4} (#2,#3);}
+  \msg{0}{5.2}{1.6}{\texttt{-k -csv messung1}}
+  \node[fc,anchor=west] at (5.4,2.3) {\texttt{\_geplant} merken};
+  \msg{5.2}{11.4}{3.4}{\texttt{START}}
+  \node[fc,anchor=east] at (11.2,4.2) {FIFO an};
+  \msg{11.4}{5.2}{5.1}{\texttt{T start,...,rate=416,...}}
+  \node[fc,anchor=west] at (5.4,5.9) {\texttt{Messung} anlegen};
+  \msg{11.4}{5.2}{6.9}{\texttt{T akku,...}}
+  \msg{11.4}{5.2}{8.0}{\texttt{D} Pakete (rund 30 pro Sekunde)}
+  \node[fc,anchor=west] at (5.4,8.8) {\texttt{zerlege} $\to$ \texttt{datenpaket}};
+  \msg{5.2}{0}{9.9}{„Kalibriert \dots\ andrehen!“}
+  \msg{5.2}{0}{11.1}{alle 2\,s: Spin, Wackeln}
+  \msg{0}{5.2}{12.4}{\texttt{end}}
+  \msg{5.2}{11.4}{13.5}{\texttt{STOP}}
+  \msg{11.4}{5.2}{14.6}{\texttt{T stop,12345}}
+  \node[fc,anchor=west] at (5.4,15.4) {auswerten $\to$ CSV};
+  \msg{5.2}{0}{16.6}{Zusammenfassung}
+\end{tikzpicture}
+\end{center}
+
+\subsection{Das CSV-Format}\label{sec:csv}
+
+Die Datei beginnt mit Kopfzeilen, die mit \texttt{\#} anfangen (\texttt{schlüssel,wert}). Danach kommt eine Zeile mit Spaltennamen und eine Zeile pro Messpunkt. Beispiel aus \texttt{probemessung1\_janosch\_20mm.csv}:
+
+\begin{tcolorbox}[enhanced,colback=codehg,colframe=tinte!40,boxrule=0.4pt,arc=1mm,left=2mm,right=2mm]
+\scriptsize\ttfamily
+\# Wackelstein-Messung (messen.py)\\
+\# stand,26.11.2026, speichert alles ab dem Startbefehl\\
+\# name,probemessung1 \quad\# person,janosch \quad\# eisenstab\_mm,20 \quad\# datum,2026-11-26 15:21:28\\
+\# board,wackelstein-1 \quad\# rate\_nominal\_hz,416 \quad\# rate\_gemessen\_hz,421.7169\\
+\# bereich\_g,16 \quad\# bereich\_dps,2000 \quad\# messwerte,10086 \quad\# verloren,0\\
+\# kalibrierung\_von\_s,2.725 \quad\# kalibrierung\_bis\_s,3.711 \quad\# kalibrierung\_ruhig,ja\\
+\# gyro\_offset\_rad\_s,0.01738,0.04259,-0.01100 \quad\# einbau\_korrektur\_grad,8.14 \quad\# akku\_v,3.777\\
+\# modell,Fusion-Tabelle \quad\# achsen,Körpersystem des Steins: \dots\\
+t\_s,ax\_m\_s2,ay\_m\_s2,az\_m\_s2,wx\_rad\_s,wy\_rad\_s,wz\_rad\_s,kipp\_grad,roll\_grad,dreh\_grad,spin\_rad\_s,x\_mm,y\_mm\\
+0.0,0.0588,0.0264,9.6837,-0.05077,-0.02332,0.00046,0.107,-0.0498,0.082,0.00039,-0.022,0.01\\
+0.00237,0.0496,0.0091,9.6476,-0.05931,-0.01476,0.00076,0.1096,-0.0573,0.082,0.00067,-0.023,0.012
+\end{tcolorbox}
+{\footnotesize (In der echten Datei steht jede Kopfzeile in einer eigenen Zeile, hier platzsparend zusammengefasst.)}
+
+\begin{tabelle}{L{2.6cm}L{1.4cm}L{1.2cm}L{9.9cm}}{\sffamily\bfseries Spalte & \sffamily\bfseries Einheit & \sffamily\bfseries Stellen & \sffamily\bfseries Bedeutung}
+\texttt{t\_s} & s & 5 & Zeit seit dem ersten gespeicherten Messpunkt (echte Rate, Abschnitt~\ref{sec:zeit}) \\
+\texttt{ax/ay/az\_m\_s2} & m/s² & 4 & Beschleunigung im Körpersystem (nach Einbaukorrektur) \\
+\texttt{wx/wy/wz\_rad\_s} & rad/s & 5 & Drehrate im Körpersystem, Nullpunkt abgezogen \\
+\texttt{kipp\_grad} & ° & 4 & Kippwinkel ($>0$: +$x$-Spitze oben) \\
+\texttt{roll\_grad} & ° & 4 & Rollwinkel ($>0$: +$y$-Seite oben) \\
+\texttt{dreh\_grad} & ° & 3 & Drehwinkel um die Senkrechte, 0 in der Ruhephase \\
+\texttt{spin\_rad\_s} & rad/s & 5 & Spin $n = \vec u\cdot\vec\omega$ \\
+\texttt{x\_mm}, \texttt{y\_mm} & mm & 3 & Position des Sensors auf dem Boden, 0 in der Ruhephase \\
+\end{tabelle}
+
+\clearpage
+\subsection{Flussdiagramm: Hauptprogramm und Befehle}
+
+\begin{center}
+\begin{tikzpicture}[node distance=4mm]
+  \node[start] (s) {\texttt{asyncio.run(main())} \textcolor{tinte!60}{Z.\,698}};
+  \node[schritt,below=of s] (a1) {\texttt{Board()} anlegen, Hintergrund-Tasks starten:\\\texttt{verbindung\_halten}, \texttt{anzeige} \textcolor{tinte!60}{Z.\,673--675}};
+  \node[schritt,below=of a1] (a2) {Eingabezeile, Hilfe ausgeben \textcolor{tinte!60}{Z.\,676--678}};
+  \node[daten,below=of a2] (a3) {Zeile lesen: \texttt{> } \\(Strg+C/D $\to$ \texttt{"exit"}) \textcolor{tinte!60}{Z.\,681--683}};
+  \node[schritt,below=of a3] (a4) {\texttt{lies\_befehl(zeile)} $\to$ \texttt{(art, daten)} \textcolor{tinte!60}{Z.\,635}};
+  \node[frage=2.2cm,below=7mm of a4] (q) {\texttt{art}?};
+  \node[neben=2.55cm,minimum height=11mm,below=10mm of q] (k2) {\texttt{akku}:\\\texttt{anfrage("AKKU")}};
+  \node[neben=2.55cm,minimum height=11mm,left=3mm of k2] (k1) {\texttt{leer}: nichts\\\texttt{fehler}/\texttt{hilfe}:\\Text ausgeben};
+  \node[neben=2.55cm,minimum height=11mm,left=3mm of k1] (k0) {\texttt{exit}: läuft eine Messung, erst speichern};
+  \node[neben=2.55cm,minimum height=11mm,right=3mm of k2] (k3) {\texttt{start}:\\\texttt{messung\_starten}};
+  \node[neben=2.55cm,minimum height=11mm,right=3mm of k3] (k4) {\texttt{end}/\texttt{abbruch}:\\\texttt{messung\_beenden}};
+  \coordinate (RR) at ($(k4.east)+(0.35,0)$);
+  \node[frage=2.2cm,below=8mm of k2] (q2) {weiter?};
+  \node[schritt,below=8mm of q2] (e1) {\texttt{board.ende = True}, Tasks abbrechen,\\trennen \textcolor{tinte!60}{Z.\,686--693}};
+  \node[ende,below=of e1] (e2) {„Tschüss.“};
+  \draw[pfeil] (s) -- (a1); \draw[pfeil] (a1) -- (a2); \draw[pfeil] (a2) -- (a3); \draw[pfeil] (a3) -- (a4); \draw[pfeil] (a4) -- (q);
+  \foreach \k in {k0,k1,k2,k3,k4} \draw[pfeil] (q.south) -- (\k.north);
+  \foreach \k in {k0,k1,k3,k4} \draw[pfeil] (\k.south) -- (q2.north);
+  \draw[pfeil] (k2) -- (q2);
+  \draw[pfeil] (q2) -- node[nein,right]{nein (exit)} (e1);
+  \draw[pfeil] (e1) -- (e2);
+  \draw[pfeil] (q2.east) -- node[ja,above,pos=0.3]{ja} (q2.east -| RR) |- (a3.east);
+  \node[fc,text=tinte!70,align=left,right=8mm of e1] {Bei \texttt{akku}, \texttt{start}, \texttt{end}, \texttt{abbruch}\\gilt vorher: Board nicht verbunden $\to$ Hinweis\\\textcolor{tinte!60}{Z.\,649--651}};
+\end{tikzpicture}
+\end{center}
+
+\clearpage
+\subsection{Flussdiagramm: die beiden Hintergrund-Tasks}
+
+\begin{center}
+\begin{tikzpicture}[node distance=4mm]
+  % verbindung_halten
+  \node[start] (v0) {\texttt{verbindung\_halten} \textcolor{tinte!60}{Z.\,383}};
+  \node[frage=2.2cm,below=of v0] (v1) {\texttt{ende}?};
+  \node[schritt=4.2cm,below=of v1] (v2) {Board suchen, höchstens 8\,s \textcolor{tinte!60}{Z.\,389}};
+  \node[frage=2.2cm,below=of v2] (v3) {gefunden?};
+  \node[schritt=4.2cm,below=of v3] (v4) {verbinden, Benachrichtigungen an\\\textcolor{tinte!60}{Z.\,400--404}};
+  \node[frage=2.2cm,below=of v4] (v5) {geklappt?};
+  \node[schritt=4.2cm,below=of v5] (v6) {Akku abfragen, „Bereit“ \textcolor{tinte!60}{Z.\,413--419}};
+  \node[schritt=4.2cm,below=of v6] (v7) {warten, bis \texttt{getrennt} gesetzt wird\\\textcolor{tinte!60}{Z.\,420}};
+  \node[schritt=4.2cm,below=of v7] (v8) {\texttt{client = None}, Meldung \textcolor{tinte!60}{Z.\,421--423}};
+  \node[ende,right=8mm of v1] (vE) {Ende};
+  \draw[pfeil] (v0) -- (v1); \draw[pfeil] (v1) -- node[nein,right]{nein} (v2); \draw[pfeil] (v2) -- (v3);
+  \draw[pfeil] (v3) -- node[ja,right]{ja} (v4); \draw[pfeil] (v4) -- (v5); \draw[pfeil] (v5) -- node[ja,right]{ja} (v6);
+  \draw[pfeil] (v6) -- (v7); \draw[pfeil] (v7) -- (v8);
+  \draw[pfeil] (v1) -- node[ja,above]{ja} (vE);
+  \coordinate (L) at ($(v4.west)+(-0.6,0)$);
+  \draw[pfeil] (v3.west) -- node[nein,above]{nein} (v3.west -| L) |- ($(v0.south)!0.5!(v1.north)$);
+  \draw[linie] (v5.west) -- node[nein,above]{nein} (v5.west -| L);
+  \draw[linie] (v8.west) -- (v8.west -| L) -- (v3.west -| L);
+  % anzeige
+  \begin{scope}[xshift=8.0cm]
+  \node[start] (z0) {\texttt{anzeige} \textcolor{tinte!60}{Z.\,526}};
+  \node[schritt=3.8cm,below=of z0] (z1) {0,25\,s warten \textcolor{tinte!60}{Z.\,530}};
+  \node[frage=2.2cm,below=of z1] (z2) {Messung läuft?};
+  \node[frage=2.2cm,below=of z2] (z3) {schon\\kalibriert?};
+  \node[schritt=3.8cm,below=of z3] (z4) {\texttt{m.kalibrieren()}: bei Erfolg\\„Kalibriert \dots“, sonst ab und\\zu den Grund \textcolor{tinte!60}{Z.\,536--545}};
+  \node[frage=2.2cm,below=of z4] (z5) {seit 1\,s\\keine Daten?};
+  \node[schritt=3.8cm,below=of z5] (z6) {alle 2\,s: Zeit, Spin, Wackeln,\\Anzahl, verloren \textcolor{tinte!60}{Z.\,554--561}};
+  \node[neben=2.6cm,right=6mm of z5] (z7) {alle 2\,s Warnung\\\textcolor{tinte!60}{Z.\,548--553}};
+  \coordinate (R) at ($(z7.east)+(0.4,0)$);
+  \draw[pfeil] (z0) -- (z1); \draw[pfeil] (z1) -- (z2); \draw[pfeil] (z2) -- node[ja,right]{ja} (z3);
+  \draw[pfeil] (z3) -- node[nein,right]{nein} (z4); \draw[pfeil] (z5) -- node[nein,right]{nein} (z6);
+  \draw[pfeil] (z5) -- node[ja,above]{ja} (z7);
+  \draw[pfeil] (z3.east) -- node[ja,above]{ja} ++(0.9,0) |- (z5.north);
+  \draw[linie] (z2.east) -- node[nein,above]{nein} (z2.east -| R);
+  \draw[linie] (z4.east) -- (z4.east -| R);
+  \draw[linie] (z7.east) -- (z7.east -| R);
+  \draw[linie] (z6.east) -- (z6.east -| R);
+  \draw[pfeil] (z6.east -| R) -- (z1.east -| R) -- (z1.east);
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\subsection{Flussdiagramm: von den Paketen zur CSV}
+
+\begin{center}
+\begin{tikzpicture}[node distance=3.5mm]
+  \node[daten=5.4cm] (p1) {Bluetooth-Nachricht (\texttt{bytearray}) \textcolor{tinte!60}{Z.\,435}};
+  \node[schritt=5.4cm,below=of p1] (p2) {\texttt{zerlege}: in \texttt{D}- und \texttt{T}-Pakete \textcolor{tinte!60}{Z.\,85}};
+  \node[schritt=5.4cm,below=of p2] (p3) {\texttt{datenpaket}: Nummern, Rohwerte, Zeitmarken\\an Listen anhängen \textcolor{tinte!60}{Z.\,157}};
+  \node[neben=4.2cm,right=8mm of p2] (pt) {\texttt{\_text}: \texttt{start}, \texttt{stop},\\\texttt{akku}, \texttt{luecke}, \texttt{fehler} \textcolor{tinte!60}{Z.\,443}};
+  \node[schritt=5.4cm,below=7mm of p3,fill=orange!12] (p4) {\texttt{end}: \texttt{STOP}, dann im Thread\\\texttt{auswerten\_und\_speichern} \textcolor{tinte!60}{Z.\,247}};
+  \node[schritt=5.4cm,below=of p4] (p5) {\texttt{zeitachse}: Ausgleichsgerade $\to$ $t$, echte Rate \textcolor{tinte!60}{Z.\,255}};
+  \node[schritt=5.4cm,below=of p5] (p6) {\texttt{umrechnen}: Rohwerte $\to$ m/s², rad/s \textcolor{tinte!60}{Z.\,256}};
+  \node[schritt=5.4cm,below=of p6] (p7) {\texttt{ruhefenster}: erste ruhige Sekunde;\\Gyro-Nullpunkt abziehen \textcolor{tinte!60}{Z.\,257--260}};
+  \node[schritt=5.4cm,below=of p7] (p8) {\texttt{einbau\_korrektur}: Senkrechte $\to$ $z$ \textcolor{tinte!60}{Z.\,263--265}};
+  \node[schritt=5.4cm,below=of p8,fill=lila!10] (p9) {\texttt{stein}: Modell, Ruhephasen, Lage,\\Winkel, Spin, Position \textcolor{tinte!60}{Z.\,267--275}};
+  \node[daten=5.4cm,below=of p9] (p10) {CSV schreiben: Kopf + Tabelle \textcolor{tinte!60}{Z.\,277--320}};
+  \node[schritt=5.4cm,below=of p10] (p11) {Zusammenfassung fürs Terminal \textcolor{tinte!60}{Z.\,322--352}};
+  \node[neben=4.2cm,right=8mm of p10] (pr) {bei Fehler: \texttt{rohdaten\_speichern}\\$\to$ \texttt{\dots\_roh.csv} \textcolor{tinte!60}{Z.\,519--520}};
+  \draw[pfeil] (p1) -- (p2); \draw[pfeil] (p2) -- (p3); \draw[pfeil] (p2) -- (pt);
+  \draw[pfeil] (p3) -- node[fc,right]{viele Pakete \dots} (p4);
+  \foreach \a/\b in {p4/p5,p5/p6,p6/p7,p7/p8,p8/p9,p9/p10,p10/p11} \draw[pfeil] (\a) -- (\b);
+  \draw[gestrichelt] (p6.east) -| (pr.north);
+\end{tikzpicture}
+\end{center}
+
+% ------------------------------------------------------------------
+\clearpage
+\section{Der Code, Schnipsel für Schnipsel}
+
+\subsection{Beschreibung (Z.\,1--22)}
+
+\begin{code}{1}{6-12,19-21}{\texttt{messen.py} \textbullet{} Zeilen 1--22}
+"""Messprogramm für den Wackelstein (läuft auf dem Mac).
+
+Start per Doppelklick auf messen.command. Das Programm sucht das Board, verbindet
+sich und wartet dann auf Befehle im Terminal:
+
+    -k -csv messung1          Kiko misst (Eisenstab 20 mm)  -> messung1_kiko_20mm.csv
+    -j -15 -csv messung1      Janosch misst, Eisenstab 15 mm -> messung1_janosch_15mm.csv
+    end                       Messung beenden und speichern
+    abbruch                   laufende Messung verwerfen
+    akku                      Akkustand des Boards
+    hilfe                     alle Befehle
+    exit                      Programm beenden
+
+Ablauf einer Messung: Nach dem Startbefehl den Stein etwa 2 s ruhig liegen lassen.
+In der Zeit werden der Nullpunkt des Gyroskops und die Senkrechte bestimmt
+(Kalibrierung). Sobald "Kalibriert" erscheint, den Stein andrehen. Mit "end"
+beenden. Die CSV landet im Unterordner messungen/ neben diesem Programm.
+
+Das Board schickt nur Rohwerte. Beim Speichern rechnet dieses Programm sie in
+SI-Einheiten um, dreht sie ins Achsensystem des Steins und berechnet daraus
+Kipp-, Roll- und Drehwinkel, den Spin und die Position auf dem Boden (stein.py).
+"""
+\end{code}
+
+\begin{zeilen}
+\Z{1--22} Ein Text in dreifachen Anführungszeichen ganz am Anfang einer Datei ist der \emph{Docstring} des Moduls. Er wird nicht ausgeführt, sondern beschreibt das Programm.
+\Z{6--12} Die Befehle, wie in Abschnitt 1.1.
+\Z{14--17} Der Ablauf einer Messung: Startbefehl, ruhig liegen lassen, andrehen, \texttt{end}.
+\Z{19--21} Arbeitsteilung: Das Board schickt nur Rohwerte, alles Umrechnen passiert hier beim Speichern, die Physik des Steins steckt in \texttt{stein.py}.
+\end{zeilen}
+
+\subsection{Importe (Z.\,23--38)}
+
+\begin{code}{23}{31-36,38}{\texttt{messen.py} \textbullet{} Zeilen 23--38}
+import asyncio
+import datetime
+import re
+import struct
+import time
+import unicodedata
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from bleak import BleakClient, BleakScanner
+from prompt_toolkit import PromptSession
+from prompt_toolkit.patch_stdout import patch_stdout
+from scipy.spatial.transform import Rotation
+
+import stein
+\end{code}
+
+\begin{zeilen}
+\Z{23--29} Standardbibliothek: \Verb{asyncio} (Nebenläufigkeit), \Verb{datetime} (Datum), \Verb{re} (reguläre Ausdrücke), \Verb{struct} (Bytes $\leftrightarrow$ Zahlen), \Verb{time} (Zeitabstände), \Verb{unicodedata} (Umlaute vereinheitlichen), \Verb{Path} aus \Verb{pathlib} (Dateipfade).
+\Z{31--32} \Verb{import numpy as np}: NumPy unter dem kurzen Namen \Verb{np}. Ebenso pandas als \Verb{pd}. Das sind übliche Abkürzungen.
+\Z{33} Aus \texttt{bleak} die beiden Klassen für Suche und Verbindung.
+\Z{34--35} Aus \texttt{prompt\_toolkit} die Eingabezeile und \Verb{patch_stdout}.
+\Z{36} \Verb{Rotation} aus SciPy für die Einbaukorrektur.
+\Z{38} \Verb{import stein}: die Datei \texttt{stein.py} im selben Ordner. Python findet sie, weil der Ordner des gestarteten Skripts automatisch im Suchpfad liegt.
+\end{zeilen}
+
+\subsection{Ordner, Stand und UUIDs (Z.\,40--45)}
+
+\begin{code}{40}{40}{\texttt{messen.py} \textbullet{} Zeilen 40--45}
+MESSORDNER = Path(__file__).resolve().parent / "messungen"
+STAND = "26.11.2026, speichert alles ab dem Startbefehl"   # steht beim Start und in jeder CSV
+
+DIENST_UUID = "6e57a001-1c4b-4d2e-9f3a-5b8c7d2e1f40"   # wie in Board/code.py
+KANAL_UUID = "6e57a002-1c4b-4d2e-9f3a-5b8c7d2e1f40"
+GERAETENAME = "Wackelstein"
+\end{code}
+
+\begin{variablen}
+\Verb{MESSORDNER} & \Verb{Path} & Ordner \texttt{messungen} neben dieser Datei. \\
+\Verb{STAND} & \Verb{str} & Stand des Programms, steht beim Start und in jeder CSV. \\
+\Verb{DIENST_UUID}, \Verb{KANAL_UUID} & \Verb{str} & exakt wie in \texttt{Board/code.py}. \\
+\Verb{GERAETENAME} & \Verb{str} & \Verb{"Wackelstein"}, wie \Verb{NAME} auf dem Board. \\
+\end{variablen}
+
+\begin{zeilen}
+\Z{40} Von innen nach außen: \Verb{Path(__file__)} ist der Pfad dieser Datei, \Verb{.resolve()} macht ihn absolut und löst Verknüpfungen auf, \Verb{.parent} ist der Ordner, in dem sie liegt, \Verb{/ "messungen"} hängt den Unterordner an (bei \Verb{Path} bedeutet \texttt{/} „Pfad verbinden“, nicht teilen).
+\end{zeilen}
+
+\begin{warum}
+Kein fester Pfad wie \texttt{/Users/\dots}: Das Programm funktioniert so auf jedem Rechner und in jedem Ordner, solange \texttt{messungen/} neben \texttt{messen.py} liegt. Den Ordner legt es bei Bedarf selbst an (Z.\,316).
+\end{warum}
+
+\subsection{Personen, Kalibrierung, Umrechnung (Z.\,47--58)}
+
+\begin{code}{47}{48,50-53,56-58}{\texttt{messen.py} \textbullet{} Zeilen 47--58}
+# Wer misst: Kürzel -> (Name, Länge des Eisenstabs in mm). None = muss angegeben werden.
+PERSONEN = {"k": ("kiko", 20.0), "j": ("janosch", None)}
+
+KALIBRIER_S = 1.0      # so lange muss der Stein einmal ruhig liegen (für den Gyro-Nullpunkt reicht das)
+ANLAUF_S = 0.3         # die ersten Werte nach dem Start nicht zum Kalibrieren nehmen
+GRENZE_GYRO = 0.015    # rad/s, so ruhig muss das Gyroskop beim Kalibrieren sein (wie im alten Code)
+GRENZE_BESCHL = 0.15   # m/s², ebenso der Betrag der Beschleunigung
+
+# Umrechnung der Rohwerte laut Datenblatt LSM6DS3TR-C (mg bzw. m°/s pro Bit)
+MG_PRO_BIT = {2: 0.061, 4: 0.122, 8: 0.244, 16: 0.488}
+MDPS_PRO_BIT = {250: 8.75, 500: 17.5, 1000: 35.0, 2000: 70.0}
+G_NORM = 9.80665       # auf diese Fallbeschleunigung beziehen sich die mg
+\end{code}
+
+\begin{variablen}
+\Verb{PERSONEN} & \Verb{dict[str, tuple]} & Kürzel $\to$ (Name, Standardlänge des Eisenstabs in mm). Bei Janosch \Verb{None}: Die Länge muss angegeben werden. \\
+\Verb{KALIBRIER_S} & \Verb{float} & 1,0\,s: so lange muss der Stein ruhig liegen. \\
+\Verb{ANLAUF_S} & \Verb{float} & 0,3\,s: die ersten Werte nach dem Start werden für die Kalibrierung nicht benutzt (die Hand hat den Stein vielleicht gerade erst losgelassen). \\
+\Verb{GRENZE_GYRO} & \Verb{float} & \SI{0.015}{rad/s}: größte erlaubte Streuung jeder Gyro-Achse in Ruhe. \\
+\Verb{GRENZE_BESCHL} & \Verb{float} & \SI{0.15}{m/s^2}: größte erlaubte Streuung des Beschleunigungsbetrags in Ruhe. \\
+\Verb{MG_PRO_BIT} & \Verb{dict[int, float]} & Messbereich in $g$ $\to$ Milli-$g$ pro Bit (Datenblatt). \\
+\Verb{MDPS_PRO_BIT} & \Verb{dict[int, float]} & Messbereich in °/s $\to$ Milli-°/s pro Bit (Datenblatt). \\
+\Verb{G_NORM} & \Verb{float} & \SI{9.80665}{m/s^2}, die Norm-Fallbeschleunigung. Darauf bezieht sich das „$g$“ im Datenblatt. \\
+\end{variablen}
+
+\begin{beispiel}
+Rohwert $a_z = 2016$ bei $\pm16\,g$: $2016 \cdot \SI{0.488}{mg} = \SI{983.8}{mg} = 0{,}9838\,g$, mal $\SI{9.80665}{m/s^2}$ ergibt \SI{9.648}{m/s^2}. Wegen des Kopfüber-Einbaus noch mal $-1$: Ein Rohwert von $-2016$ wird zu $+\SI{9.648}{m/s^2}$.
+\end{beispiel}
+
+\subsection{Einbaurichtung (Z.\,60--62)}
+
+\begin{code}{60}{62}{\texttt{messen.py} \textbullet{} Zeilen 60--62}
+# Das Board liegt kopfüber im Stein: Bauteilseite nach unten, also um seine lange
+# Achse (x, Richtung USB-Buchse) um 180° gedreht. Dabei kehren sich y und z um.
+KOPFUEBER = np.array([1.0, -1.0, -1.0])
+\end{code}
+
+\begin{zeilen}
+\Z{62} \Verb{np.array([1.0, -1.0, -1.0])} ist ein Array mit 3 Zahlen (Form \texttt{(3,)}). Multipliziert man einen Vektor $(x, y, z)$ elementweise damit, kommt $(x, -y, -z)$ heraus: genau die Drehung um \SI{180}{\degree} um die $x$-Achse.
+\end{zeilen}
+
+\subsection{Hilfetext und einfache Befehle (Z.\,64--75)}
+
+\begin{code}{64}{73-75}{\texttt{messen.py} \textbullet{} Zeilen 64--75}
+HILFE = """Befehle:
+  -k -csv NAME           Messung starten, Kiko (Eisenstab 20 mm)
+  -j -LÄNGE -csv NAME    Messung starten, Janosch, z. B. -j -15 -csv messung1
+  end                    Messung beenden und speichern
+  abbruch                laufende Messung verwerfen
+  akku                   Akkustand anzeigen
+  hilfe                  diese Übersicht
+  exit                   Programm beenden"""
+
+EINFACHE_BEFEHLE = {"end": "end", "ende": "end", "stop": "end", "abbruch": "abbruch",
+                    "abbrechen": "abbruch", "akku": "akku", "hilfe": "hilfe", "help": "hilfe",
+                    "h": "hilfe", "?": "hilfe", "exit": "exit", "quit": "exit", "beenden": "exit"}
+\end{code}
+
+\begin{zeilen}
+\Z{64--71} \Verb{HILFE}: mehrzeiliger Text in dreifachen Anführungszeichen. Die Zeilenumbrüche gehören zum Text.
+\Z{73--75} \Verb{EINFACHE_BEFEHLE}: Wörterbuch Eingabewort $\to$ einheitlicher Befehl. So verstehen \texttt{end}, \texttt{ende} und \texttt{stop} dasselbe. Nur Befehle, die aus einem einzigen Wort bestehen.
+\end{zeilen}
+
+\subsection{Akkukennlinie und Paketkopf (Z.\,77--82)}
+
+\begin{code}{77}{82}{\texttt{messen.py} \textbullet{} Zeilen 77--82}
+# Ruhespannung einer LiPo-Zelle -> Ladestand (typische Kennlinie, nur ein Richtwert)
+LIPO_KURVE = [(3.27, 0), (3.61, 5), (3.69, 10), (3.71, 15), (3.73, 20), (3.75, 25), (3.77, 30),
+              (3.79, 35), (3.80, 40), (3.82, 45), (3.84, 50), (3.85, 55), (3.87, 60), (3.91, 65),
+              (3.95, 70), (3.98, 75), (4.02, 80), (4.08, 85), (4.11, 90), (4.15, 95), (4.20, 100)]
+
+KOPF = struct.Struct("<BBIIH")   # Datenpaket: 'D', n, idx, t_us, fifo
+\end{code}
+
+\begin{zeilen}
+\Z{78--80} \Verb{LIPO_KURVE}: Liste von Tupeln (Spannung in V, Ladestand in \%). \SI{3.27}{V} = 0\,\%, \SI{4.20}{V} = 100\,\%. Dazwischen wird später linear interpoliert.
+\Z{82} \Verb{struct.Struct("<BBIIH")}: Das Format des Datenpaket-Kopfs (wie \Verb{KOPF} auf dem Board) als fertiges Objekt. \Verb{KOPF.size} ist 12, \Verb{KOPF.unpack_from(daten, i)} liest die fünf Zahlen ab Byte \texttt{i}.
+\end{zeilen}
+
+\subsection{\texttt{zerlege}: Nachricht in Pakete teilen (Z.\,85--104)}
+
+\begin{code}{85}{90-96,98-101}{\texttt{messen.py} \textbullet{} Zeilen 85--104}
+def zerlege(daten):
+    """Zerlegt eine Bluetooth-Nachricht in Pakete. Eine Nachricht kann mehrere enthalten,
+    weil das Board kurze Textpakete an ein wartendes Datenpaket anhängt."""
+    pakete, i = [], 0
+    while i < len(daten):
+        if daten[i] == 0x44 and i + KOPF.size <= len(daten):            # 'D'
+            _, n, idx, t_us, fifo = KOPF.unpack_from(daten, i)
+            ende = i + KOPF.size + 12 * n
+            if ende > len(daten):
+                break
+            werte = np.frombuffer(bytes(daten[i + KOPF.size:ende]), dtype="<i2").reshape(n, 6)
+            pakete.append(("D", idx, t_us, fifo, werte))
+            i = ende
+        elif daten[i] == 0x54 and i + 2 <= len(daten):                   # 'T'
+            laenge = daten[i + 1]
+            pakete.append(("T", bytes(daten[i + 2:i + 2 + laenge]).decode(errors="replace")))
+            i += 2 + laenge
+        else:
+            break   # unbekannter Inhalt, Rest verwerfen
+    return pakete
+\end{code}
+
+\begin{vorab}
+Eine Bluetooth-Nachricht ist ein \Verb{bytearray}. \Verb{daten[i]} ist das Byte an Stelle \texttt{i} als \Verb{int}. Meist enthält eine Nachricht genau ein Paket. Das Board darf aber ein kurzes Textpaket an ein wartendes Datenpaket hängen, deshalb kann eine Nachricht mehrere Pakete hintereinander enthalten.
+\end{vorab}
+
+\begin{zeilen}
+\Z{88} \Verb{pakete, i = [], 0}: leere Ergebnisliste, Lesezeiger \texttt{i} auf Byte 0.
+\Z{89} Solange noch Bytes übrig sind.
+\Z{90} \texttt{0x44} (\texttt{'D'}) und mindestens 12 Byte Kopf übrig: Datenpaket.
+\Z{91} Kopf lesen. Das erste Feld (der Buchstabe) wird mit \Verb{_} verworfen.
+\Z{92} Ende des Pakets: Kopf plus $12n$ Byte.
+\Z{93--94} Ist die Nachricht kürzer, ist das Paket unvollständig: aufhören.
+\Z{95} Die $12n$ Byte hinter dem Kopf als Array: \Verb{bytes(...)} kopiert den Ausschnitt, \Verb{np.frombuffer(..., dtype="<i2")} liest ihn als $6n$ int16-Zahlen, \Verb{.reshape(n, 6)} macht daraus $n$ Zeilen \texttt{gx gy gz ax ay az}.
+\Z{96} Ein Tupel \Verb{("D", idx, t_us, fifo, werte)} in die Liste.
+\Z{97} Zeiger hinter das Paket.
+\Z{98--101} \texttt{0x54} (\texttt{'T'}): Das Byte danach ist die Länge, dann folgt der Text. \Verb{.decode(errors="replace")} macht Text daraus und ersetzt kaputte Bytes durch \texttt{\textbackslash ufffd}, statt abzubrechen. Zeiger um $2 + \text{Länge}$ weiter.
+\Z{102--103} Alles andere: Rest verwerfen.
+\Z{104} Liste der Pakete zurück.
+\end{zeilen}
+
+\subsection{\texttt{einbau\_korrektur}: Senkrechte auf $z$ drehen (Z.\,107--119)}
+
+\begin{code}{107}{114-119}{\texttt{messen.py} \textbullet{} Zeilen 107--119}
+def einbau_korrektur(schwerkraft):
+    """Kleinste Drehung, die die in Ruhe gemessene Senkrechte auf die z-Achse des Steins legt.
+
+    Damit ist es egal, ob das Board leicht schief in der Tasche sitzt. Annahme: Bei der
+    Kalibrierung liegt der Stein ruhig in seiner Ruhelage auf einer waagrechten Platte.
+    Die Drehung um die Senkrechte (wohin die lange Achse zeigt) bleibt unberührt.
+    """
+    g = schwerkraft / np.linalg.norm(schwerkraft)
+    achse = np.cross(g, [0.0, 0.0, 1.0])
+    s = np.linalg.norm(achse)
+    if s < 1e-9:
+        return Rotation.identity() if g[2] > 0 else Rotation.from_rotvec([np.pi, 0.0, 0.0])
+    return Rotation.from_rotvec(achse / s * np.arctan2(s, g[2]))
+\end{code}
+
+\begin{physik}
+Gesucht ist die Drehung, die den gemessenen Einheitsvektor $\hat g$ (Senkrechte im Sensorsystem) auf $\hat e_z = (0,0,1)$ dreht, und zwar die kleinste. Sie dreht um eine Achse senkrecht zu beiden, also $\hat g \times \hat e_z$, um den Winkel zwischen ihnen. Für das Kreuzprodukt gilt $|\hat g \times \hat e_z| = \sin\alpha$, für das Skalarprodukt $\hat g \cdot \hat e_z = g_z = \cos\alpha$. Also $\alpha = \operatorname{atan2}(\sin\alpha, \cos\alpha)$. Eine Drehung um $\hat e_z$ selbst kommt nicht vor, die Richtung der langen Achse in der Waagrechten bleibt unberührt.
+\end{physik}
+
+\begin{zeilen}
+\Z{114} \Verb{g}: Senkrechte auf Länge 1 gebracht (durch ihren Betrag geteilt).
+\Z{115} \Verb{achse} $= \hat g \times \hat e_z$.
+\Z{116} \Verb{s} $= |\text{achse}| = \sin\alpha$.
+\Z{117--118} Sonderfall: $\hat g$ liegt schon (fast) auf der $z$-Achse, dann gibt es keine eindeutige Drehachse. Zeigt $\hat g$ nach oben ($g_z > 0$): keine Drehung. Zeigt es nach unten: \SI{180}{\degree} um $x$ ($\pi$ rad). \Verb{a if b else c} ist der bedingte Ausdruck.
+\Z{119} Normalfall: Drehvektor = Einheitsachse \Verb{achse / s} mal Winkel \Verb{np.arctan2(s, g[2])}.
+\end{zeilen}
+
+\begin{beispiel}
+In Ruhe gemessen $\hat g = (0{,}14;\ 0;\ 0{,}99)$ (Board um \SI{8}{\degree} um $y$ gekippt). Dann ist $\hat g \times \hat e_z = (0;\ -0{,}14;\ 0)$, $s = 0{,}14$, $\alpha = \operatorname{atan2}(0{,}14;\ 0{,}99) = \SI{8.0}{\degree}$. Die Korrektur dreht \SI{8}{\degree} um $-y$. Das ist die Zahl \texttt{einbau\_korrektur\_grad} in der CSV.
+\end{beispiel}
+
+\subsection{\texttt{akku\_text}: Spannung in Worte fassen (Z.\,122--133)}
+
+\begin{code}{122}{123-124}{\texttt{messen.py} \textbullet{} Zeilen 122--133}
+def akku_text(volt, laedt):
+    spannungen, prozente = zip(*LIPO_KURVE)
+    text = f"Akku {volt:.2f} V (etwa {np.interp(volt, spannungen, prozente):.0f} %)"
+    if volt > 4.3:
+        text += ", kein Akku dran? Der Wert kommt dann vom USB-Laderegler"
+    elif laedt:
+        text += ", lädt gerade über USB (der Wert liegt dabei zu hoch)"
+    elif volt < 3.7:
+        # Unter etwa 3,7 V ist die Kennlinie flach und die Spannung bricht beim Senden ein.
+        # Die Prozente springen dann stark, und der Datenstrom kann abreißen.
+        text += ". Bitte laden, so leer bricht die Spannung beim Funken ein"
+    return text
+\end{code}
+
+\begin{zeilen}
+\Z{123} \Verb{zip(*LIPO_KURVE)} teilt die Liste der Paare in alle Spannungen und alle Prozente (zwei Tupel).
+\Z{124} \Verb{np.interp(volt, spannungen, prozente)}: Ladestand per linearer Interpolation zwischen den beiden benachbarten Stützstellen. Unter \SI{3.27}{V} kommt 0, über \SI{4.20}{V} kommt 100 heraus. \Verb{:.2f} und \Verb{:.0f} formatieren.
+\Z{125--126} Über \SI{4.3}{V}: Das kann kein LiPo sein. Dann hängt wohl kein Akku dran und die Spannung kommt vom USB-Laderegler.
+\Z{127--128} \Verb{laedt} ist \Verb{True}: Beim Laden liegt die Spannung höher als die Ruhespannung.
+\Z{129--132} Unter \SI{3.7}{V}: Die Kennlinie ist dort flach, kleine Spannungsänderungen bedeuten große Prozentsprünge, und beim Funken bricht die Spannung ein. Hinweis zum Laden.
+\Z{133} Den fertigen Text zurückgeben.
+\end{zeilen}
+
+\subsection{Klasse \texttt{Messung}: anlegen (Z.\,136--155)}
+
+\begin{code}{136}{142-144,147-149}{\texttt{messen.py} \textbullet{} Zeilen 136--155}
+class Messung:
+    """Sammelt die Pakete einer Messung und macht am Ende die CSV daraus."""
+
+    def __init__(self, name, person, stab_mm, pfad, board_info):
+        self.name, self.person, self.stab_mm, self.pfad = name, person, stab_mm, pfad
+        self.info = board_info
+        self.rate = float(board_info["rate"])
+        self.acc_faktor = MG_PRO_BIT[int(board_info["g"])] * 1e-3 * G_NORM * KOPFUEBER
+        self.gyro_faktor = np.radians(MDPS_PRO_BIT[int(board_info["dps"])] * 1e-3) * KOPFUEBER
+        self.beginn = datetime.datetime.now()
+        self.t_start = time.monotonic()
+        self.nummern = []      # Probennummern, je Paket ein Array
+        self.rohwerte = []     # Rohwerte, je Paket ein Array (n, 6)
+        self.zeitmarken = []   # (Nummer des neuesten Messpunkts im FIFO, Board-Zeit in µs)
+        self.anzahl = 0
+        self.luecken = 0
+        self.kalibrierung = None
+        self.akku = None
+        self.t_daten = time.monotonic()   # wann zuletzt Messwerte ankamen
+        self.board_gezaehlt = None        # so viele Messpunkte hat das Board laut STOP gemessen
+\end{code}
+
+\begin{zeilen}
+\Z{139} Der Konstruktor bekommt Name, Person, Stablänge, Dateipfad und \Verb{board_info} (das Wörterbuch aus dem Starttext des Boards, z.\,B. \Verb{{"version": "wackelstein-1", "rate": "416", "g": "16", "dps": "2000", "paket": "14"}}, alle Werte als Text).
+\Z{140} Vier Attribute in einer Zeile (Mehrfachzuweisung).
+\Z{142} Nennrate als \Verb{float}: \Verb{float("416")} $\to$ 416.0.
+\Z{143} Umrechnungsfaktor Beschleunigung, ein Array der Form \texttt{(3,)}: $\text{mg pro Bit} \cdot 10^{-3} \cdot g_\text{N} \cdot (1, -1, -1)$. Bei $\pm16\,g$: $(0{,}004786;\ -0{,}004786;\ -0{,}004786)$\,m/s² pro Bit.
+\Z{144} Umrechnungsfaktor Drehrate: $\text{m°/s pro Bit} \cdot 10^{-3}$ in °/s, \Verb{np.radians} macht rad/s daraus, mal \Verb{KOPFUEBER}. Bei $\pm\SI{2000}{\degree/s}$: $0{,}0012217$\,rad/s pro Bit.
+\Z{145--146} Startzeitpunkt als Datum (für die CSV) und als \Verb{time.monotonic()} (für Zeitabstände).
+\Z{147--149} Drei leere Listen, in die jedes Datenpaket etwas anhängt. Es wird erst beim Speichern zu großen Arrays zusammengesetzt (Anhängen an eine Liste ist billig, an ein Array teuer).
+\Z{150--155} Zähler und Merker, Bedeutungen in der Tabelle.
+\end{zeilen}
+
+\begin{variablen}
+\Verb{self.info} & \Verb{dict[str, str]} & Einstellungen des Boards (Version, Rate, Bereiche). \\
+\Verb{self.rate} & \Verb{float} & Nennrate (416). \\
+\Verb{self.acc_faktor}, \Verb{self.gyro_faktor} & \Verb{ndarray (3,)} & Umrechnung Rohwert $\to$ SI, mit Kopfüber-Vorzeichen. \\
+\Verb{self.beginn} & \Verb{datetime} & Datum und Uhrzeit des Starts. \\
+\Verb{self.t_start} & \Verb{float} & \Verb{time.monotonic()} beim Start. \\
+\Verb{self.nummern} & \Verb{list} von \Verb{ndarray} & je Paket die Nummern der Messpunkte. \\
+\Verb{self.rohwerte} & \Verb{list} von \Verb{ndarray (n, 6)} & je Paket die Rohwerte. \\
+\Verb{self.zeitmarken} & \Verb{list} von Tupeln & (Nummer des neuesten Messpunkts im FIFO, Board-Zeit in µs). \\
+\Verb{self.anzahl} & \Verb{int} & angekommene Messpunkte. \\
+\Verb{self.luecken} & \Verb{int} & laut Board fehlende Messpunkte (\texttt{luecke}-Meldungen). \\
+\Verb{self.kalibrierung} & \Verb{dict} oder \Verb{None} & Ergebnis der Live-Kalibrierung. \\
+\Verb{self.akku} & Tupel oder \Verb{None} & letzte Akkumeldung (Volt, lädt). \\
+\Verb{self.t_daten} & \Verb{float} & wann zuletzt Messwerte ankamen. \\
+\Verb{self.board_gezaehlt} & \Verb{int} oder \Verb{None} & Zahl aus \texttt{stop,N}: so viele hat das Board verschickt. \\
+\end{variablen}
+
+\subsection{\texttt{datenpaket}: ein Paket einsortieren (Z.\,157--164)}
+
+\begin{code}{157}{159,163-164}{\texttt{messen.py} \textbullet{} Zeilen 157--164}
+    def datenpaket(self, idx, t_us, fifo, werte):
+        n = len(werte)
+        self.nummern.append(np.arange(idx, idx + n))
+        self.rohwerte.append(werte)
+        self.anzahl += n
+        self.t_daten = time.monotonic()
+        if fifo:
+            self.zeitmarken.append((idx + fifo - 1, t_us))
+\end{code}
+
+\begin{zeilen}
+\Z{157} Bekommt aus dem Paket: \Verb{idx} (Nummer des ersten Messpunkts), \Verb{t_us}, \Verb{fifo} und \Verb{werte} (Form \texttt{(n, 6)}).
+\Z{159} Nummern dieser $n$ Messpunkte: \Verb{np.arange(idx, idx + n)} $= \texttt{idx}, \dots, \texttt{idx}+n-1$.
+\Z{162} Zeitpunkt merken (für die Warnung „seit 1\,s keine Daten“).
+\Z{163--164} Wenn \Verb{fifo} nicht 0 ist: Zeitmarke speichern. Der neueste Messpunkt im FIFO hatte die Nummer $\texttt{idx} + \texttt{fifo} - 1$ und lag zur Board-Zeit \Verb{t_us} vor. Aus vielen solchen Paaren wird später die echte Rate berechnet.
+\end{zeilen}
+
+\subsection{Umrechnen und die letzten Werte (Z.\,166--179)}
+
+\begin{code}{166}{168,178}{\texttt{messen.py} \textbullet{} Zeilen 166--179}
+    def umrechnen(self, roh):
+        """Rohwerte -> Beschleunigung in m/s² und Drehrate in rad/s (y und z schon umgedreht)."""
+        return roh[:, 3:] * self.acc_faktor, roh[:, :3] * self.gyro_faktor
+
+    def letzte_werte(self, anzahl):
+        """Die letzten Messpunkte in SI-Einheiten (für Kalibrierung und Anzeige)."""
+        bloecke, summe = [], 0
+        for block in reversed(self.rohwerte):
+            bloecke.append(block)
+            summe += len(block)
+            if summe >= anzahl:
+                break
+        roh = np.concatenate(bloecke[::-1])[-anzahl:] if bloecke else np.zeros((0, 6))
+        return self.umrechnen(roh)
+\end{code}
+
+\begin{zeilen}
+\Z{168} \Verb{roh[:, 3:]} sind die Spalten \texttt{ax ay az}, mal \Verb{acc_faktor} (Broadcasting: jede Spalte mit ihrem Faktor). \Verb{roh[:, :3]} sind \texttt{gx gy gz}, mal \Verb{gyro_faktor}. Rückgabe: Tupel \texttt{(acc, w)}, beide Form \texttt{(N, 3)}.
+\Z{170--179} \Verb{letzte_werte(anzahl)} holt die letzten \texttt{anzahl} Messpunkte, ohne alle Pakete zusammenzusetzen:
+\begin{itemize}[leftmargin=*,itemsep=0pt,topsep=1pt]
+\item Z.\,173: Pakete von hinten durchgehen (\Verb{reversed}).
+\item Z.\,174--177: sammeln, bis genug Messpunkte zusammen sind, dann \Verb{break}.
+\item Z.\,178: \Verb{bloecke[::-1]} dreht die Reihenfolge wieder richtig herum, \Verb{np.concatenate} fügt zusammen, \Verb{[-anzahl:]} behält die letzten \texttt{anzahl} Zeilen. Gibt es noch gar keine Pakete, ein leeres Array \Verb{np.zeros((0, 6))}.
+\item Z.\,179: in SI-Einheiten umrechnen.
+\end{itemize}
+\end{zeilen}
+
+\subsection{\texttt{kalibrieren}: liegt der Stein ruhig? (Z.\,181--202)}
+
+\begin{code}{181}{186-187,195-198}{\texttt{messen.py} \textbullet{} Zeilen 181--202}
+    def kalibrieren(self):
+        """Prüft, ob der Stein in den letzten 2 s ruhig lag. Wenn ja, werden der Nullpunkt des
+        Gyroskops und die Richtung der Schwerkraft gemerkt. True, sobald kalibriert ist."""
+        if self.kalibrierung is not None:
+            return True
+        noetig = int(KALIBRIER_S * self.rate)
+        if self.anzahl < noetig + ANLAUF_S * self.rate:
+            sekunden = time.monotonic() - self.t_start
+            self.warum = (f"Vom Board sind erst {self.anzahl} Messpunkte angekommen, nach {sekunden:.0f} s "
+                          f"wären es etwa {int(sekunden * self.rate)}. Die Messwerte kommen nicht durch.")
+            return False
+        acc, w = self.letzte_werte(noetig)
+        # In Ruhe streut das Gyroskop um etwa 0,003 rad/s und der Betrag der Beschleunigung
+        # um etwa 0,03 m/s² (an alten Messungen nachgesehen). Die Grenzen lassen Luft dafür.
+        gyro, beschl = w.std(axis=0).max(), np.linalg.norm(acc, axis=1).std()
+        if gyro < GRENZE_GYRO and beschl < GRENZE_BESCHL:
+            self.kalibrierung = {"start": self.anzahl - noetig, "gyro_offset": w.mean(axis=0),
+                                 "schwerkraft": acc.mean(axis=0)}
+            return True
+        self.warum = (f"Der Stein liegt noch nicht ruhig: Gyroskop streut um {gyro:.4f} rad/s "
+                      f"(erlaubt {GRENZE_GYRO}), Beschleunigung um {beschl:.3f} m/s² (erlaubt {GRENZE_BESCHL}).")
+        return False
+\end{code}
+
+\begin{zeilen}
+\Z{184--185} Schon kalibriert: sofort \Verb{True}.
+\Z{186} \Verb{noetig}: Messpunkte in \SI{1}{s}, also 416.
+\Z{187--191} Sind noch nicht \SI{1.3}{s} Daten da (\SI{1}{s} plus Anlauf): \Verb{False}. Nebenbei wird in \Verb{self.warum} ein Text abgelegt, den die Anzeige zeigt, falls es zu lange dauert. Er vergleicht, wie viele Messpunkte angekommen sind und wie viele es sein müssten. Das Attribut \Verb{warum} entsteht erst hier, nicht im Konstruktor.
+\Z{192} Die letzten 416 Messpunkte in SI-Einheiten.
+\Z{195} Unruhe messen: \Verb{w.std(axis=0)} ist die Streuung jeder Gyro-Achse, \Verb{.max()} die größte davon. \Verb{np.linalg.norm(acc, axis=1)} ist der Betrag der Beschleunigung jedes Messpunkts, \Verb{.std()} seine Streuung.
+\Z{196--199} Beide unter den Grenzen: Ergebnis merken. \Verb{"start"}: Nummer des ersten Messpunkts im Ruhefenster, \Verb{"gyro_offset"}: mittlere Drehrate (der Nullpunkt, Form \texttt{(3,)}), \Verb{"schwerkraft"}: mittlere Beschleunigung (Senkrechte). \Verb{True}.
+\Z{200--202} Sonst Grund in \Verb{self.warum} und \Verb{False}.
+\end{zeilen}
+
+\begin{achtung}[Wichtig: zwei Kalibrierungen]
+Diese Live-Kalibrierung dient nur der Rückmeldung im Terminal („Kalibriert, jetzt andrehen“) und der Anzeige während der Messung. Für die CSV wird die Kalibrierung beim Speichern über die ganze Messung neu bestimmt (\Verb{ruhefenster}, Z.\,232). Deshalb geht nichts verloren, wenn der Stein schon vor der Meldung bewegt wurde.
+\end{achtung}
+
+\subsection{\texttt{zeitachse}: die echte Zeit jedes Messpunkts (Z.\,204--230)}\label{sec:zeit}
+
+\begin{physik}[Die Idee]
+Die Messpunkte sind durchnummeriert. Ohne weitere Information wäre die Zeit $t_k = k / \SI{416}{Hz}$. Der Sensor taktet aber gut 1\,\% daneben (die Beispielmessung hat \SI{421.7}{Hz}), nach \SI{100}{s} wäre die Zeit also um über eine Sekunde falsch. Das Board schickt deshalb mit jedem Paket eine Zeitmarke: Messpunkt Nummer $m$ lag zur Board-Zeit $T$ (µs, quarzgenau) im FIFO. Trägt man viele solche Paare auf, liegen sie auf einer Geraden
+\[ T = T_0 + \Delta t \cdot (m - m_0). \]
+Die Steigung $\Delta t$ ist die echte Zeit pro Messpunkt, $1/\Delta t$ die echte Rate. Die Gerade wird per Ausgleichsrechnung (kleinste Quadrate) bestimmt.
+
+Nach einer Funklücke hat das Board die Nummer nur geschätzt weitergezählt (\texttt{Board/code.py}, Z.\,287). Deshalb bekommt jedes lückenlose Stück einen eigenen Nullpunkt $T_{0,s}$, die Steigung ist für alle Stücke gleich.
+\end{physik}
+
+\begin{code}{204}{211-212,214-215}{\texttt{messen.py} \textbullet{} Zeilen 204--216}
+    def zeitachse(self, nummern):
+        """Zeit jedes Messpunkts in s und die echte Messrate.
+
+        Der Sensor taktet mit eigenem Oszillator und liegt gut 1 % neben der Nennrate,
+        die Uhr des Boards ist dagegen quarzgenau. Deshalb wird eine Ausgleichsgerade
+        Board-Zeit über Probennummer gelegt. Ihre Steigung ist die echte Zeit pro Messpunkt.
+        """
+        if len(self.zeitmarken) >= 20:
+            marke, t_us = np.array(self.zeitmarken, dtype=float).T
+            # Der µs-Zähler des Boards läuft nach 71,6 min über
+            t_us += 2.0 ** 32 * np.concatenate([[0], np.cumsum(np.diff(t_us) < -2.0 ** 31)])
+            if marke.max() - marke.min() > self.rate:      # mindestens etwa 1 s Daten
+                # Nach einer Funklücke zählt das Board die Nummer nur geschätzt weiter. Deshalb
+\end{code}
+
+\begin{zeilen}
+\Z{211} Erst ab 20 Zeitmarken (gut \SI{0.6}{s} Daten) lohnt sich die Ausgleichsrechnung.
+\Z{212} Liste der Paare in ein Array der Form \texttt{(K, 2)}, \Verb{.T} vertauscht Zeilen und Spalten zu \texttt{(2, K)}, und das Auspacken gibt zwei Arrays: \Verb{marke} (Nummern) und \Verb{t_us} (Zeiten).
+\Z{214} Überlauf des 32-Bit-µs-Zählers ausgleichen, von innen nach außen:
+\begin{itemize}[leftmargin=*,itemsep=0pt,topsep=1pt]
+\item \Verb{np.diff(t_us) < -2.0 ** 31}: \Verb{True}, wo die Zeit plötzlich um mehr als die halbe Zählerspanne rückwärts springt. Das kann nur ein Überlauf sein.
+\item \Verb{np.cumsum(...)}: zählt die bisherigen Überläufe (\Verb{True} zählt als 1).
+\item \Verb{np.concatenate([[0], ...])}: vorne eine 0, damit es wieder so lang ist wie \Verb{t_us}.
+\item \Verb{2.0 ** 32 * ...}: pro Überlauf $2^{32}$ µs addieren (\Verb{**} ist „hoch“).
+\end{itemize}
+\Z{215} Mindestens etwa \SI{1}{s} zwischen erster und letzter Marke, sonst ist die Steigung zu ungenau.
+\end{zeilen}
+
+\begin{code}{217}{218-219,223-224,228}{\texttt{messen.py} \textbullet{} Zeilen 217--230}
+                # bekommt jedes lückenlose Stück einen eigenen Zeitnullpunkt, die Rate ist für alle gleich.
+                grenzen = nummern[1:][np.diff(nummern) > 1]      # erste Nummer nach jeder Lücke
+                stueck_marke = np.searchsorted(grenzen, marke, side="right")
+                matrix = np.zeros((len(marke), len(grenzen) + 2))
+                matrix[np.arange(len(marke)), stueck_marke] = 1
+                matrix[:, -1] = marke - nummern[0]
+                loesung = np.linalg.lstsq(matrix, t_us / 1e6, rcond=None)[0]
+                nullpunkte, steigung = loesung[:-1], loesung[-1]
+                for s in range(1, len(nullpunkte)):              # Stück ohne Zeitmarke: Schätzung des Boards
+                    if not np.any(stueck_marke == s):
+                        nullpunkte[s] = nullpunkte[s - 1]
+                zeit = nullpunkte[np.searchsorted(grenzen, nummern, side="right")] + (nummern - nummern[0]) * steigung
+                return zeit - zeit[0], 1 / steigung
+        return (nummern - nummern[0]) / self.rate, self.rate
+\end{code}
+
+\begin{zeilen}
+\Z{218} \Verb{grenzen}: die erste Nummer nach jeder Lücke. \Verb{np.diff(nummern) > 1} ist \Verb{True}, wo eine Nummer übersprungen wurde. \Verb{nummern[1:][...]} nimmt die Nummer \emph{nach} dem Sprung.
+\Z{219} \Verb{stueck_marke}: zu welchem lückenlosen Stück jede Zeitmarke gehört (0 = vor der ersten Lücke, 1 = danach, \dots).
+\Z{220--222} Die Matrix $A$ des Gleichungssystems. Eine Zeile pro Zeitmarke. Spalten $0 \dots S-1$ für die Nullpunkte der $S = \texttt{len(grenzen)} + 1$ Stücke, dazu die letzte Spalte für die Steigung. \Verb{matrix[np.arange(K), stueck_marke] = 1} setzt in jeder Zeile eine 1 in die Spalte ihres Stücks. Die letzte Spalte ist $m - m_0$.
+\Z{223} \Verb{np.linalg.lstsq(A, t_us / 1e6)}: Ausgleichslösung in Sekunden. \Verb{rcond=None} ist die empfohlene Einstellung für kleine Werte, \Verb{[0]} die Lösung.
+\Z{224} Lösung aufteilen: alle bis auf die letzte Zahl sind Nullpunkte, die letzte ist die Steigung (s pro Messpunkt).
+\Z{225--227} Hat ein Stück keine einzige Zeitmarke, legt die Rechnung seinen Nullpunkt nicht fest (die Lösung setzt ihn dann auf 0). Dann gilt der Nullpunkt des Stücks davor: Man vertraut der geschätzten Nummer des Boards.
+\Z{228} Zeit jedes Messpunkts: Nullpunkt seines Stücks plus $(m - m_0) \cdot \Delta t$.
+\Z{229} \Verb{zeit - zeit[0]}: Der erste Messpunkt bekommt $t = 0$. Dazu die echte Rate \Verb{1 / steigung}.
+\Z{230} Zu wenig Zeitmarken: einfach mit der Nennrate rechnen.
+\end{zeilen}
+
+\begin{beispiel}
+Ohne Lücke ist $S = 1$, die Matrix hat zwei Spalten: \texttt{[1, m - m0]}. Die Lösung sind Achsenabschnitt und Steigung einer gewöhnlichen Ausgleichsgerade. Steigung $\Delta t = \SI{2.37127}{ms}$ ergibt die Rate $1/\Delta t = \SI{421.72}{Hz}$, so wie in der Beispieldatei.
+\end{beispiel}
+
+\subsection{\texttt{ruhefenster}: erste ruhige Sekunde suchen (Z.\,232--245)}
+
+\begin{code}{232}{239-244}{\texttt{messen.py} \textbullet{} Zeilen 232--245}
+    def ruhefenster(self, acc, w):
+        """Sucht in der ganzen Messung die erste Ruhephase von KALIBRIER_S Länge (in Schritten
+        von 0,1 s). Gibt (erster Index, ruhig genug?) zurück. Gibt es keine, die ruhigste."""
+        n = int(KALIBRIER_S * self.rate)
+        schritt = max(1, int(0.1 * self.rate))
+        betrag = np.linalg.norm(acc, axis=1)
+        bester, beste_unruhe = 0, np.inf
+        for i in range(int(ANLAUF_S * self.rate), len(w) - n + 1, schritt):
+            gyro, beschl = w[i:i + n].std(axis=0).max(), betrag[i:i + n].std()
+            if gyro < GRENZE_GYRO and beschl < GRENZE_BESCHL:
+                return i, True
+            if gyro / GRENZE_GYRO + beschl / GRENZE_BESCHL < beste_unruhe:
+                bester, beste_unruhe = i, gyro / GRENZE_GYRO + beschl / GRENZE_BESCHL
+        return bester, False
+\end{code}
+
+\begin{zeilen}
+\Z{235} \Verb{n}: Länge des Fensters, \SI{1}{s} = 416 Messpunkte.
+\Z{236} \Verb{schritt}: das Fenster rückt in Schritten von \SI{0.1}{s} vor (41 Messpunkte), mindestens 1.
+\Z{237} Betrag der Beschleunigung jedes Messpunkts.
+\Z{238} Bisher bestes Fenster: Start 0, Unruhe unendlich (\Verb{np.inf}).
+\Z{239} Fensteranfänge von \SI{0.3}{s} (Anlauf) bis zum letzten Fenster, das noch ganz hineinpasst, in Schritten. \Verb{range(start, stop, schritt)}.
+\Z{240} Unruhe im Fenster \Verb{[i:i + n]}, wie bei \Verb{kalibrieren}.
+\Z{241--242} Das erste ruhige Fenster wird genommen: \Verb{(i, True)}.
+\Z{243--244} Sonst merken, welches Fenster am ruhigsten war. Damit Gyro und Beschleunigung vergleichbar sind, wird jede Streuung durch ihre Grenze geteilt, dann addiert.
+\Z{245} Kein Fenster war ruhig: das ruhigste, mit \Verb{False}. In der CSV steht dann \Verb{kalibrierung_ruhig,nein}.
+\end{zeilen}
+
+\subsection{\texttt{auswerten\_und\_speichern}, Teil 1: rechnen (Z.\,247--275)}
+
+\begin{code}{247}{254-260,263-264,268-275}{\texttt{messen.py} \textbullet{} Zeilen 247--275}
+    def auswerten_und_speichern(self, notiz=""):
+        """Setzt die Pakete zusammen, rechnet Lage, Spin und Position und schreibt die CSV.
+        Gibt eine kurze Zusammenfassung für das Terminal zurück.
+
+        Gespeichert wird alles ab START. Bezug für Gyro-Nullpunkt, Senkrechte, Winkel und
+        Position ist die erste Ruhephase. Wurde der Stein schon davor angedreht, wird die
+        Lage von dort aus rückwärts gerechnet, es geht also nichts verloren."""
+        nummern = np.concatenate(self.nummern)
+        zeit, rate = self.zeitachse(nummern)
+        acc, w = self.umrechnen(np.concatenate(self.rohwerte))
+        i_ruhe, ruhig = self.ruhefenster(acc, w)
+        fenster = slice(i_ruhe, i_ruhe + int(KALIBRIER_S * self.rate))
+        gyro_offset, schwerkraft = w[fenster].mean(axis=0), acc[fenster].mean(axis=0)
+        w = w - gyro_offset
+
+        # Achsen so drehen, dass die Senkrechte in Ruhe genau die z-Achse des Steins ist
+        einbau = einbau_korrektur(schwerkraft)
+        acc, w = einbau.apply(acc), einbau.apply(w)
+        neigung = np.degrees(einbau.magnitude())
+
+        modell = stein.stein_fuer(self.stab_mm)
+        ruhe = stein.ruhephasen(zeit, acc, w)
+        ruhe[fenster] = True
+        lage = stein.lage_um_bezug(zeit, acc, w, ruhe, i_ruhe)
+        kipp, roll, dreh, u = stein.winkel(lage)
+        dreh = dreh - dreh[i_ruhe]
+        spin = np.sum(u * w, axis=1)
+        weg = stein.position_berechnen(modell, zeit, lage, u, w)
+        weg = weg - weg[i_ruhe]                      # Position 0 = Ort in der Ruhephase
+\end{code}
+
+\begin{zeilen}
+\Z{254} Alle Nummern als ein Array der Form \texttt{(N,)}.
+\Z{255} Zeit jedes Messpunkts und echte Rate.
+\Z{256} Alle Rohwerte \texttt{(N, 6)} zusammensetzen und umrechnen: \Verb{acc}, \Verb{w} je \texttt{(N, 3)}.
+\Z{257} Erste Ruhephase suchen.
+\Z{258} \Verb{fenster}: \Verb{slice}-Objekt für diese Sekunde.
+\Z{259} Gyro-Nullpunkt und Senkrechte als Mittelwerte im Fenster, je Form \texttt{(3,)}.
+\Z{260} Nullpunkt von allen Drehraten abziehen (Broadcasting: \texttt{(N, 3)} minus \texttt{(3,)}).
+\Z{263} Einbaukorrektur berechnen.
+\Z{264} Beide Vektorreihen drehen: \Verb{einbau.apply} dreht jede Zeile. Ab jetzt liegt die Senkrechte in Ruhe genau auf $z$.
+\Z{265} Winkel der Korrektur in Grad (für Kopf und Hinweis).
+\Z{267} Modell des Steins für diese Stablänge.
+\Z{268} Wo ruht der Stein? Array aus \Verb{True}/\Verb{False}.
+\Z{269} Das Kalibrierfenster zählt auf jeden Fall als Ruhe (Zuweisung an einen ganzen Bereich).
+\Z{270} Lage zu jedem Zeitpunkt, mit Bezug in der Ruhephase \Verb{i_ruhe}, vorwärts und rückwärts gerechnet.
+\Z{271} Daraus Kipp-, Roll-, Drehwinkel und Senkrechte $\vec u$.
+\Z{272} Drehwinkel relativ zur Ruhephase.
+\Z{273} Spin: \Verb{u * w} multipliziert elementweise, \Verb{np.sum(..., axis=1)} addiert je Zeile. Das ist $n = u_x\omega_x + u_y\omega_y + u_z\omega_z$ für jeden Messpunkt.
+\Z{274--275} Weg des Sensors, 0 in der Ruhephase.
+\end{zeilen}
+
+\begin{warum}
+Gespeichert wird alles ab \texttt{START}, auch wenn der Stein schon vor der Ruhephase gedreht wurde. Die Lage wird von der Ruhephase aus \emph{rückwärts} gerechnet (\Verb{lage_um_bezug}), damit auch dieser Teil richtige Winkel bekommt.
+\end{warum}
+
+\subsection{Teil 2: Dateikopf (Z.\,277--302)}
+
+\begin{code}{277}{277,296}{\texttt{messen.py} \textbullet{} Zeilen 277--302}
+        verloren = int(nummern[-1] - nummern[0] + 1 - len(nummern))
+        akku = f"{self.akku[0]:.3f}" if self.akku else "unbekannt"
+        kopf = [
+            "Wackelstein-Messung (messen.py)",
+            f"stand,{STAND}",
+            f"name,{self.name}",
+            f"person,{self.person}",
+            f"eisenstab_mm,{self.stab_mm:g}",
+            f"datum,{self.beginn:%Y-%m-%d %H:%M:%S}",
+            f"board,{self.info.get('version', '?')}",
+            f"rate_nominal_hz,{self.rate:g}",
+            f"rate_gemessen_hz,{rate:.4f}",
+            f"bereich_g,{self.info['g']}",
+            f"bereich_dps,{self.info['dps']}",
+            f"messwerte,{len(zeit)}",
+            f"verloren,{verloren}",
+            f"kalibrierung_von_s,{zeit[fenster.start]:.3f}",
+            f"kalibrierung_bis_s,{zeit[min(fenster.stop, len(zeit) - 1)]:.3f}",
+            f"kalibrierung_ruhig,{'ja' if ruhig else 'nein'}",
+            "gyro_offset_rad_s," + ",".join(f"{x:.5f}" for x in gyro_offset),
+            f"einbau_korrektur_grad,{neigung:.2f}",
+            f"akku_v,{akku}",
+            f"modell,{modell.quelle}",
+            "achsen,Körpersystem des Steins: x lange Achse (+x Spitze gegenüber der USB-Buchse), "
+            "y quer, z nach oben; Bezug für Winkel und Position ist die Lage in der Ruhephase der Kalibrierung",
+        ]
+\end{code}
+
+\begin{zeilen}
+\Z{277} Verlorene Messpunkte: Die Nummern reichen von der ersten bis zur letzten, das wären $\text{letzte} - \text{erste} + 1$ Stück. Was davon fehlt, ist verloren. \Verb{int(...)} macht aus der NumPy-Zahl eine normale Python-Zahl.
+\Z{278} Akkuspannung als Text mit 3 Nachkommastellen oder \texttt{unbekannt}.
+\Z{279--302} \Verb{kopf}: Liste der Kopfzeilen, jede \texttt{schlüssel,wert}. Einzelheiten:
+\begin{itemize}[leftmargin=*,itemsep=0pt,topsep=1pt]
+\item \Verb{{self.stab_mm:g}}: 20.0 wird \texttt{20}.
+\item \Verb{{self.beginn:%Y-%m-%d %H:%M:%S}}: Datum im Format \texttt{2026-11-26 15:21:28}.
+\item \Verb{self.info.get('version', '?')}: Version, oder \texttt{?} wenn sie fehlt.
+\item \Verb{kalibrierung_von_s} / \Verb{_bis_s}: Zeit am Anfang und Ende des Fensters. \Verb{min(fenster.stop, len(zeit) - 1)} verhindert einen Index hinter dem Ende.
+\item \Verb{'ja' if ruhig else 'nein'}: bedingter Ausdruck im f-String.
+\item Z.\,296: \Verb{",".join(f"{x:.5f}" for x in gyro_offset)} ergibt \texttt{0.01738,0.04259,-0.01100}.
+\item Z.\,300--301: zwei Textstücke direkt hintereinander werden ein Text (keine Klammer nötig, sie stehen in der Liste).
+\end{itemize}
+\end{zeilen}
+
+\subsection{Teil 3: Tabelle und Datei (Z.\,303--320)}
+
+\begin{code}{303}{305,316-320}{\texttt{messen.py} \textbullet{} Zeilen 303--320}
+        if notiz:
+            kopf.append(f"notiz,{notiz}")
+        tabelle = pd.DataFrame({
+            "t_s": zeit,
+            "ax_m_s2": acc[:, 0], "ay_m_s2": acc[:, 1], "az_m_s2": acc[:, 2],
+            "wx_rad_s": w[:, 0], "wy_rad_s": w[:, 1], "wz_rad_s": w[:, 2],
+            "kipp_grad": np.degrees(kipp), "roll_grad": np.degrees(roll), "dreh_grad": np.degrees(dreh),
+            "spin_rad_s": spin,
+            "x_mm": weg[:, 0] * 1e3, "y_mm": weg[:, 1] * 1e3,
+        })
+        stellen = {"t_s": 5, "ax_m_s2": 4, "ay_m_s2": 4, "az_m_s2": 4, "wx_rad_s": 5, "wy_rad_s": 5,
+                   "wz_rad_s": 5, "kipp_grad": 4, "roll_grad": 4, "dreh_grad": 3, "spin_rad_s": 5,
+                   "x_mm": 3, "y_mm": 3}
+        self.pfad.parent.mkdir(exist_ok=True)
+        with open(self.pfad, "w", encoding="utf-8", newline="") as datei:
+            for zeile in kopf:
+                datei.write(f"# {zeile}\n")
+            tabelle.round(stellen).to_csv(datei, index=False, lineterminator="\n")
+\end{code}
+
+\begin{zeilen}
+\Z{303--304} Eine Notiz (z.\,B. „abgebrochen, Verbindung verloren“) kommt als letzte Kopfzeile dazu.
+\Z{305--312} \Verb{pd.DataFrame({spaltenname: array, ...})}: Tabelle aus 13 Spalten. Die Winkel werden mit \Verb{np.degrees} in Grad umgerechnet, der Weg mit \Verb{* 1e3} in mm (\Verb{1e3} = 1000). \Verb{acc[:, 0]} ist die $x$-Spalte usw.
+\Z{313--315} \Verb{stellen}: wie viele Nachkommastellen jede Spalte behält. Mehr wäre nur Rauschen und machte die Datei größer.
+\Z{316} Ordner \texttt{messungen} anlegen, falls er fehlt. \Verb{exist_ok=True}: kein Fehler, wenn es ihn schon gibt.
+\Z{317} Datei zum Schreiben öffnen. \Verb{newline=""} verhindert, dass unter Windows aus jedem \texttt{\textbackslash n} ein \texttt{\textbackslash r\textbackslash n} wird.
+\Z{318--319} Jede Kopfzeile mit \texttt{\# } davor und Zeilenumbruch.
+\Z{320} Die gerundete Tabelle in \emph{dieselbe} offene Datei hinter den Kopf schreiben: ohne Zeilennummern (\Verb{index=False}), mit \texttt{\textbackslash n} als Zeilenende.
+\end{zeilen}
+
+\subsection{Teil 4: Zusammenfassung fürs Terminal (Z.\,322--352)}
+
+\begin{code}{322}{323-325,332-333,337,339}{\texttt{messen.py} \textbullet{} Zeilen 322--352}
+        # kurze Zusammenfassung fürs Terminal
+        breite = max(1, min(int(rate / 2), len(spin)))
+        glatt = np.convolve(spin, np.ones(breite) / breite, mode="same")   # über 0,5 s gemittelt
+        umkehr = glatt.max() > 0.3 and glatt.min() < -0.3
+        drehrate = np.linalg.norm(w, axis=1)
+        dauer_echt = time.monotonic() - self.t_start
+        zeilen = [f"Gespeichert: messungen/{self.pfad.name}",
+                  f"  {zeit[-1]:.1f} s, {len(zeit)} Messwerte, Messrate {rate:.1f} Hz, verloren {verloren}",
+                  f"  Ruhephase für die Kalibrierung bei {zeit[fenster.start]:.1f} s"
+                  + ("" if ruhig else " (!! nicht ganz ruhig, Gyro-Nullpunkt unsicher)")]
+        fehlt = (self.board_gezaehlt or 0) - (nummern[-1] + 1)
+        if fehlt > 0.02 * len(nummern) or zeit[-1] < 0.8 * dauer_echt - 1:
+            zeilen.append(f"  !! Die Messung lief {dauer_echt:.0f} s, Daten kamen aber nur für {zeit[-1]:.1f} s an"
+                          + (f" (das Board hat {self.board_gezaehlt} Messpunkte gemessen)" if self.board_gezaehlt else "")
+                          + ". Der Datenstrom ist abgerissen: Akku laden, näher an den Mac.")
+        if drehrate[:i_ruhe].max(initial=0) > 0.5:
+            zeilen.append("  Der Stein wurde schon vor der Ruhephase bewegt, das ist rückwärts mitgerechnet.")
+        if drehrate.max() < 0.5:
+            zeilen.append(f"  !! Der Stein hat sich nicht bewegt (größte Drehrate {drehrate.max():.2f} rad/s).")
+        zeilen += [
+                  f"  Spin zwischen {glatt.min():+.2f} und {glatt.max():+.2f} rad/s, "
+                  f"{'Vorzeichenwechsel: der Stein hat umgekehrt' if umkehr else 'kein Vorzeichenwechsel'}",
+                  f"  Kippwinkel bis {np.degrees(np.abs(kipp)).max():.1f}°, Rollwinkel bis "
+                  f"{np.degrees(np.abs(roll)).max():.1f}°, Position bis "
+                  f"{np.linalg.norm(weg[:, :2], axis=1).max() * 1e3:.0f} mm von der Ruhelage"]
+        if neigung > 8:
+            zeilen.append(f"  Hinweis: In Ruhe war der Sensor um {neigung:.1f}° gegen die Senkrechte "
+                          f"geneigt. Sitzt das Board schief, oder lag der Stein schräg?")
+        if self.akku:
+            zeilen.append("  " + akku_text(*self.akku))
+        return "\n".join(zeilen)
+\end{code}
+
+\begin{zeilen}
+\Z{323} \Verb{breite}: Anzahl Messpunkte in \SI{0.5}{s} (208), mindestens 1 und höchstens so viele, wie es gibt.
+\Z{324} \Verb{glatt}: gleitender Mittelwert des Spins über \SI{0.5}{s}. Das glättet das Wackeln weg, übrig bleibt der langsame Verlauf.
+\Z{325} Umkehr erkannt, wenn der geglättete Spin einmal über $+0{,}3$ und einmal unter $-0{,}3$\,rad/s war.
+\Z{326} Betrag der Drehrate jedes Messpunkts.
+\Z{327} Wie lange die Messung wirklich lief (Uhr des Macs).
+\Z{328--331} Erste Zeilen: Dateiname, Dauer, Anzahl, Rate, verloren, wann die Kalibrierung war. Ist sie nicht ruhig gewesen, kommt ein Warnhinweis dazu (Verkettung mit \Verb{+} und bedingtem Ausdruck).
+\Z{332} \Verb{fehlt}: so viele Messpunkte hat das Board laut \texttt{stop} verschickt, aber hier sind sie nicht angekommen (\Verb{or 0}: wenn \Verb{board_gezaehlt} \Verb{None} ist, gilt 0).
+\Z{333--336} Warnung, wenn mehr als 2\,\% fehlen oder die Daten deutlich kürzer sind als die Messung lief (weniger als 80\,\% minus \SI{1}{s}): Der Datenstrom ist abgerissen.
+\Z{337--338} \Verb{drehrate[:i_ruhe].max(initial=0) > 0.5}: Schon vor der Ruhephase hat sich der Stein gedreht. Wird nur erwähnt, weil es rückwärts mitgerechnet ist.
+\Z{339--340} Größte Drehrate unter \SI{0.5}{rad/s}: Der Stein hat sich gar nicht bewegt.
+\Z{341--346} Spinbereich, ob er umgekehrt hat, größte Kipp- und Rollwinkel (\Verb{np.abs} = Betrag), weiteste Entfernung von der Ruhelage in der Ebene (\Verb{weg[:, :2]} = nur $x, y$).
+\Z{347--349} Neigung über \SI{8}{\degree}: Hinweis, dass das Board schief sitzen könnte oder der Stein schräg lag.
+\Z{350--351} Akkutext, wenn bekannt.
+\Z{352} Alle Zeilen mit Zeilenumbrüchen zu einem Text verbinden.
+\end{zeilen}
+
+\subsection{\texttt{rohdaten\_speichern}: Notfallsicherung (Z.\,354--363)}
+
+\begin{code}{354}{356}{\texttt{messen.py} \textbullet{} Zeilen 354--363}
+    def rohdaten_speichern(self):
+        """Notfall: Rohwerte unverändert sichern, falls beim Auswerten etwas schiefgeht."""
+        pfad = self.pfad.with_name(self.pfad.stem + "_roh.csv")
+        nummern, roh = np.concatenate(self.nummern), np.concatenate(self.rohwerte)
+        with open(pfad, "w", encoding="utf-8", newline="") as datei:
+            datei.write(f"# Rohdaten, board {self.info}\n")
+            pd.DataFrame({"idx": nummern, "gx": roh[:, 0], "gy": roh[:, 1], "gz": roh[:, 2],
+                          "ax": roh[:, 3], "ay": roh[:, 4], "az": roh[:, 5]}).to_csv(
+                datei, index=False, lineterminator="\n")
+        return pfad
+\end{code}
+
+\begin{zeilen}
+\Z{356} Neuer Pfad: gleicher Ordner, Name mit \texttt{\_roh}: \Verb{self.pfad.stem} ist der Dateiname ohne Endung (\texttt{messung1\_kiko\_20mm}), \Verb{with_name} ersetzt den Dateinamen.
+\Z{357} Alle Nummern und Rohwerte zusammensetzen, ohne jede Umrechnung.
+\Z{359} Eine Kopfzeile mit den Board-Einstellungen (das ganze Wörterbuch als Text).
+\Z{360--362} Tabelle \texttt{idx, gx, gy, gz, ax, ay, az} schreiben. Damit kann man später alles nachrechnen, auch wenn \Verb{auswerten_und_speichern} einen Fehler hatte.
+\end{zeilen}
+
+\subsection{Klasse \texttt{Board}: anlegen (Z.\,366--381)}
+
+\begin{code}{366}{370,372,376-377,379-381}{\texttt{messen.py} \textbullet{} Zeilen 366--381}
+class Board:
+    """Verbindung zum Board: suchen, verbinden, Befehle schicken, Pakete empfangen."""
+
+    def __init__(self):
+        self.loop = asyncio.get_running_loop()
+        self.client = None
+        self.getrennt = asyncio.Event()
+        self.messung = None
+        self.akku = None
+        self.ende = False
+        self._antworten = {}     # erwartete Antwort -> Future
+        self._geplant = None     # (name, person, stab, pfad) bis das Board den Start bestätigt
+
+    @property
+    def verbunden(self):
+        return self.client is not None and self.client.is_connected
+\end{code}
+
+\begin{variablen}
+\Verb{self.loop} & Ereignisschleife & wird für \Verb{call_soon_threadsafe} und \Verb{create_future} gebraucht. \Verb{get_running_loop()} geht nur, wenn die Schleife schon läuft, deshalb wird \Verb{Board()} in \Verb{main()} angelegt. \\
+\Verb{self.client} & \Verb{BleakClient} oder \Verb{None} & aktuelle Verbindung. \\
+\Verb{self.getrennt} & \Verb{asyncio.Event} & wird gesetzt, wenn die Verbindung abreißt. \\
+\Verb{self.messung} & \Verb{Messung} oder \Verb{None} & laufende Messung. \\
+\Verb{self.akku} & Tupel oder \Verb{None} & letzte Akkumeldung. \\
+\Verb{self.ende} & \Verb{bool} & Programm soll enden. \\
+\Verb{self._antworten} & \Verb{dict[str, Future]} & erwartete Antwort (\texttt{"start"}, \texttt{"stop"}, \texttt{"akku"}) $\to$ Future, der damit erfüllt wird. \\
+\Verb{self._geplant} & Tupel oder \Verb{None} & (Name, Person, Stab, Pfad) zwischen \texttt{START} und der Bestätigung des Boards. \\
+\end{variablen}
+
+\begin{zeilen}
+\Z{379--381} \Verb{@property verbunden}: \Verb{True}, wenn es einen Client gibt \emph{und} er verbunden ist. \Verb{and} prüft das zweite nur, wenn das erste wahr ist, so gibt es keinen Fehler bei \Verb{None}.
+\end{zeilen}
+
+\subsection{\texttt{verbindung\_halten}, Teil 1: suchen (Z.\,383--399)}
+
+\begin{code}{383}{387,389,394-399}{\texttt{messen.py} \textbullet{} Zeilen 383--399}
+    async def verbindung_halten(self):
+        """Läuft im Hintergrund: Board suchen, verbinden, nach einem Abbruch neu verbinden."""
+        print("Suche das Board ...")
+        hinweis = False
+        while not self.ende:
+            try:
+                geraet = await BleakScanner.find_device_by_filter(ist_wackelstein, timeout=8)
+            except Exception as fehler:   # z. B. Bluetooth am Mac aus
+                print(f"Bluetooth nicht bereit ({fehler}). Ist Bluetooth an? Neuer Versuch ...")
+                await asyncio.sleep(3)
+                continue
+            if geraet is None:
+                if not hinweis:
+                    print("Board nicht gefunden. Ist es eingeschaltet, der Akku geladen und der neue "
+                          "Board-Code drauf? Ich suche weiter ...")
+                    hinweis = True
+                continue
+\end{code}
+
+\begin{zeilen}
+\Z{383} \Verb{async def}: läuft als Hintergrund-Task (gestartet in Z.\,674).
+\Z{386} \Verb{hinweis}: Die Meldung „nicht gefunden“ soll nur einmal kommen, nicht alle \SI{8}{s}.
+\Z{387} Schleife, bis das Programm endet.
+\Z{389} Suchen, höchstens \SI{8}{s}. \Verb{ist_wackelstein} ist die Filterfunktion (Z.\,564). \Verb{await}: Während der Suche laufen Eingabe und Anzeige weiter.
+\Z{390--393} Fehler bei der Suche (meist: Bluetooth am Mac aus): Meldung, \SI{3}{s} warten, neu versuchen.
+\Z{394--399} Nichts gefunden: einmal Hinweis, dann sofort weitersuchen (\Verb{continue}).
+\end{zeilen}
+
+\subsection{Teil 2: verbinden und halten (Z.\,400--423)}
+
+\begin{code}{400}{400-401,403-404,416,420}{\texttt{messen.py} \textbullet{} Zeilen 400--423}
+            self.getrennt.clear()
+            client = BleakClient(geraet, disconnected_callback=self._bei_trennung)
+            try:
+                await client.connect()
+                await client.start_notify(KANAL_UUID, self._bei_nachricht)
+            except Exception as fehler:
+                print(f"Verbinden hat nicht geklappt ({fehler}), neuer Versuch ...")
+                try:
+                    await client.disconnect()
+                except Exception:
+                    pass
+                await asyncio.sleep(1)
+                continue
+            self.client = client
+            hinweis = False
+            try:   # gleich den Akkustand zeigen; antwortet das Board nicht, läuft noch alter Code
+                print("Verbunden mit dem Board. " + akku_text(*await self.anfrage("AKKU", "akku")))
+            except Exception:
+                print("Verbunden, aber das Board antwortet nicht. Läuft der neue Board-Code?")
+            print("Bereit, z. B.:  -k -csv messung1")
+            await self.getrennt.wait()
+            self.client = None
+            if not self.ende:
+                print("Verbindung zum Board verloren, suche neu ...")
+\end{code}
+
+\begin{zeilen}
+\Z{400} Die Trennungs-Fahne einholen, bevor eine neue Verbindung entsteht.
+\Z{401} Client anlegen, mit \Verb{self._bei_trennung} als Callback für den Fall der Trennung. Eine Methode als Callback heißt: \texttt{bleak} ruft später \Verb{self._bei_trennung(client)} auf.
+\Z{403} Verbinden.
+\Z{404} Benachrichtigungen des Kanals einschalten. Ab jetzt ruft \texttt{bleak} bei jeder Nachricht \Verb{self._bei_nachricht(sender, daten)} auf.
+\Z{405--412} Klappt eins davon nicht: Meldung, Verbindung aufräumen (Fehler dabei egal), \SI{1}{s} warten, von vorn.
+\Z{413} Ab jetzt gilt der Client als verbunden.
+\Z{415--418} Gleich den Akku abfragen. \Verb{await self.anfrage("AKKU", "akku")} liefert \Verb{(volt, laedt)}, \Verb{*} packt das Tupel für \Verb{akku_text} aus. Antwortet das Board nicht, läuft vermutlich noch alte Firmware.
+\Z{420} Hier wartet der Task, bis \Verb{getrennt} gesetzt wird. Das kann Stunden dauern, das Programm läuft trotzdem weiter.
+\Z{421--423} Getrennt: Client vergessen und, wenn das Programm nicht gerade endet, Meldung. Dann beginnt die Schleife von vorn und sucht neu.
+\end{zeilen}
+
+\subsection{Callbacks: Trennung und Nachricht (Z.\,425--441)}
+
+\begin{code}{425}{426,433,436-441}{\texttt{messen.py} \textbullet{} Zeilen 425--441}
+    def _bei_trennung(self, _client):
+        self.loop.call_soon_threadsafe(self._getrennt)
+
+    def _getrennt(self):
+        self.getrennt.set()
+        if self.messung is not None:
+            messung, self.messung = self.messung, None
+            print("!! Verbindung während der Messung verloren. Speichere, was bis jetzt da ist.")
+            asyncio.ensure_future(self.speichern(messung, "abgebrochen, Verbindung verloren"))
+
+    def _bei_nachricht(self, _sender, daten):
+        for paket in zerlege(daten):
+            if paket[0] == "D":
+                if self.messung is not None:
+                    self.messung.datenpaket(*paket[1:])
+            else:
+                self._text(paket[1])
+\end{code}
+
+\begin{zeilen}
+\Z{425--426} \Verb{_bei_trennung} wird von \texttt{bleak} aufgerufen, möglicherweise aus einem anderen Thread. Es tut selbst nichts, sondern lässt \Verb{_getrennt} sicher in der Ereignisschleife ausführen.
+\Z{428--429} Fahne setzen: \Verb{verbindung_halten} wacht in Z.\,420 auf.
+\Z{430--433} Lief eine Messung: Sie wird aus \Verb{self.messung} herausgenommen (\Verb{a, b = b, None} in einer Zeile) und gespeichert. \Verb{asyncio.ensure_future(...)} startet das Speichern als eigenen Task, weil \Verb{_getrennt} selbst keine Koroutine ist und nicht \Verb{await}en kann.
+\Z{435--441} \Verb{_bei_nachricht}: für jedes Paket in der Nachricht. Datenpakete gehen an die laufende Messung (\Verb{*paket[1:]} packt \texttt{idx, t\_us, fifo, werte} aus), sonst werden sie verworfen. Textpakete gehen an \Verb{_text}.
+\end{zeilen}
+
+\subsection{\texttt{\_text}: Textpakete verstehen (Z.\,443--468)}
+
+\begin{code}{443}{444,446-450,453,455-456}{\texttt{messen.py} \textbullet{} Zeilen 443--468}
+    def _text(self, text):
+        art, _, rest = text.partition(",")
+        if art == "start":
+            info = dict(teil.split("=", 1) for teil in rest.split(",") if "=" in teil)
+            if self._geplant is not None:
+                # gleich hier anlegen, damit schon die ersten Datenpakete ankommen
+                self.messung = Messung(*self._geplant, info)
+                self._geplant = None
+            self._antwort("start", info)
+        elif art == "stop":
+            self._antwort("stop", int(rest))
+        elif art == "akku":
+            volt, laedt = rest.split(",")
+            self.akku = (float(volt), laedt == "1")
+            if self.messung is not None:
+                self.messung.akku = self.akku
+            self._antwort("akku", self.akku)
+        elif art == "luecke":
+            if self.messung is not None:
+                self.messung.luecken += int(rest)
+            if int(rest) > 0:
+                print(f"!! Funk kam nicht hinterher, {rest} Messwerte fehlen (die Zeitachse bleibt richtig).")
+        elif art == "fehler":
+            print(f"!! Fehler auf dem Board: {rest}")
+        else:
+            print(f"Board meldet: {text}")
+\end{code}
+
+\begin{zeilen}
+\Z{444} Text am ersten Komma teilen: \Verb{art} = vor dem Komma, \Verb{rest} = danach.
+\Z{446} Aus \texttt{"version=wackelstein-1,rate=416,..."} ein Wörterbuch: an Kommas teilen, jeden Teil mit \texttt{=} einmal teilen, nur Teile mit \texttt{=} nehmen.
+\Z{447--450} Wartet ein geplanter Start: Messung \emph{sofort} anlegen. Die ersten Datenpakete kommen direkt nach dem Starttext, und sie sollen nicht verloren gehen.
+\Z{451} Den wartenden Future von \Verb{anfrage("START", "start")} mit dem Wörterbuch erfüllen.
+\Z{452--453} \texttt{stop,N}: \texttt{N} als Zahl an \Verb{anfrage("STOP", "stop")}.
+\Z{454--459} \texttt{akku,3.912,0}: in Volt und \Verb{bool} umwandeln (\Verb{laedt == "1"}), merken (auch in der Messung), Future erfüllen.
+\Z{460--464} \texttt{luecke,N}: Fehlende zählen und melden.
+\Z{465--466} \texttt{fehler,\dots}: Fehler des Boards anzeigen.
+\Z{467--468} Alles andere unverändert anzeigen.
+\end{zeilen}
+
+\subsection{Befehl senden und auf Antwort warten (Z.\,470--480)}
+
+\begin{code}{470}{471-473,477-480}{\texttt{messen.py} \textbullet{} Zeilen 470--480}
+    def _antwort(self, art, wert):
+        warten = self._antworten.pop(art, None)
+        if warten is not None and not warten.done():
+            warten.set_result(wert)
+
+    async def anfrage(self, befehl, antwort, timeout=3.0):
+        """Schickt einen Befehl ans Board und wartet auf die passende Antwort."""
+        warten = self.loop.create_future()
+        self._antworten[antwort] = warten
+        await self.client.write_gatt_char(KANAL_UUID, befehl.encode(), response=False)
+        return await asyncio.wait_for(warten, timeout)
+\end{code}
+
+\begin{zeilen}
+\Z{470--473} \Verb{_antwort(art, wert)}: den Future für diese Antwortart herausnehmen. Gibt es einen und ist er noch offen, das Ergebnis eintragen. Wartet niemand (z.\,B. die automatische Akkumeldung alle \SI{10}{s}), passiert nichts.
+\Z{475--480} \Verb{anfrage(befehl, antwort, timeout=3.0)}:
+\begin{itemize}[leftmargin=*,itemsep=0pt,topsep=1pt]
+\item Z.\,477--478: Future anlegen und unter der erwarteten Antwort eintragen. Das passiert \emph{vor} dem Senden, damit eine schnelle Antwort nicht verpasst wird.
+\item Z.\,479: Befehl als Bytes ohne Bestätigung schreiben.
+\item Z.\,480: auf den Future warten, höchstens \SI{3}{s}. Sonst \Verb{asyncio.TimeoutError}, den der Aufrufer behandelt.
+\end{itemize}
+\end{zeilen}
+
+\begin{center}
+\begin{tikzpicture}[node distance=7mm]
+  \node[schritt=3.4cm] (a) {\texttt{anfrage("AKKU", "akku")}:\\Future anlegen, eintragen};
+  \node[daten=2.6cm,right=of a] (b) {\texttt{AKKU} senden};
+  \node[schritt=3.0cm,right=of b] (c) {\texttt{await} Future\\(max.\ 3\,s)};
+  \node[neben=3.6cm,below=9mm of b] (d) {Board antwortet \texttt{T akku,...}\\$\to$ \texttt{\_text} $\to$ \texttt{\_antwort}};
+  \draw[pfeil] (a) -- (b); \draw[pfeil] (b) -- (c); \draw[pfeil] (b) -- (d); \draw[pfeil] (d) -| node[fc,right,pos=0.7]{\texttt{set\_result}} (c);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Messung starten und beenden (Z.\,482--509)}
+
+\begin{code}{482}{483-484,486,502,505}{\texttt{messen.py} \textbullet{} Zeilen 482--509}
+    async def messung_starten(self, name, person, stab_mm):
+        pfad = freier_dateiname(name, person, stab_mm)
+        self._geplant = (name, person, stab_mm, pfad)
+        try:
+            info = await self.anfrage("START", "start")
+        except asyncio.TimeoutError:
+            self._geplant = None
+            print("Das Board antwortet nicht auf START. Läuft der neue Board-Code?")
+            return
+        modell = stein.stein_fuer(stab_mm)
+        print(f"Messung '{name}' ({person}, Eisenstab {stab_mm:g} mm, {info.get('rate')} Hz) "
+              f"-> messungen/{pfad.name}")
+        if modell.quelle != "Fusion-Tabelle":
+            print(f"  Hinweis: Für {stab_mm:g} mm gibt es keinen Fusion-Eintrag, "
+                  f"der Trägheitstensor wird aus den Zylindermaßen berechnet.")
+        print(f"Kalibrierung: Stein jetzt etwa {KALIBRIER_S:g} s ruhig liegen lassen ...")
+
+    async def messung_beenden(self, speichern=True):
+        messung = self.messung
+        try:
+            messung.board_gezaehlt = await self.anfrage("STOP", "stop")
+        except asyncio.TimeoutError:
+            print("Das Board hat das Ende nicht bestätigt, ich nehme, was angekommen ist.")
+        self.messung = None
+        if speichern:
+            await self.speichern(messung)
+        else:
+            print("Messung verworfen.")
+\end{code}
+
+\begin{zeilen}
+\Z{483} Freien Dateinamen bestimmen (nichts wird überschrieben).
+\Z{484} Pläne merken, bis das Board bestätigt (\Verb{_text} legt dann die Messung an).
+\Z{485--490} \texttt{START} schicken und auf \texttt{start,\dots} warten. Kommt nichts: Pläne verwerfen, Meldung, \Verb{return} (die Methode endet).
+\Z{491--496} Modell nur für den Hinweis laden, ob es für diese Länge Fusion-Werte gibt.
+\Z{497} Aufforderung, den Stein ruhig liegen zu lassen.
+\Z{499--509} \Verb{messung_beenden(speichern=True)}: \texttt{STOP} schicken und die Zahl des Boards in \Verb{board_gezaehlt} eintragen. Ohne Antwort geht es trotzdem weiter. Dann \Verb{self.messung = None}: Ab jetzt landen keine Pakete mehr in dieser Messung (wichtig, weil sie gleich in einem anderen Thread ausgewertet wird). Bei \Verb{abbruch} ist \Verb{speichern} \Verb{False}.
+\end{zeilen}
+
+\subsection{\texttt{speichern} (Z.\,511--524)}
+
+\begin{code}{511}{512,518,520}{\texttt{messen.py} \textbullet{} Zeilen 511--524}
+    async def speichern(self, messung, notiz=""):
+        if messung.anzahl < (KALIBRIER_S + ANLAUF_S + 0.5) * messung.rate:
+            print("Nicht gespeichert: Die Messung ist zu kurz, es kamen nur "
+                  f"{messung.anzahl} Messpunkte an.")
+            return
+        print("Rechne Lage, Spin und Position und speichere ...")
+        try:
+            text = await asyncio.to_thread(messung.auswerten_und_speichern, notiz)
+        except Exception as fehler:
+            pfad = messung.rohdaten_speichern()
+            text = (f"!! Beim Auswerten ging etwas schief ({type(fehler).__name__}: {fehler}).\n"
+                    f"   Die Rohdaten sind gesichert in messungen/{pfad.name}")
+        print(text)
+        print("Bereit für die nächste Messung.")
+\end{code}
+
+\begin{zeilen}
+\Z{512--515} Kürzer als $1{,}0 + 0{,}3 + 0{,}5 = \SI{1.8}{s}$ Daten: nicht speichern, dafür reicht es nicht einmal für Anlauf, Kalibrierung und etwas Bewegung.
+\Z{518} \Verb{await asyncio.to_thread(messung.auswerten_und_speichern, notiz)}: Die Rechnung (Lage über zehntausende Messpunkte) dauert einige Sekunden. Im eigenen Thread blockiert sie weder die Eingabe noch den Bluetooth-Empfang.
+\Z{519--522} Geht dabei etwas schief: Rohdaten sichern und den Fehler mit Art und Text melden. \Verb{\n} in einem Text ist ein Zeilenumbruch.
+\end{zeilen}
+
+\subsection{\texttt{anzeige}: Hintergrund-Task (Z.\,526--561)}
+
+\begin{code}{526}{530,535-536,543,547-548,555-560}{\texttt{messen.py} \textbullet{} Zeilen 526--561}
+    async def anzeige(self):
+        """Läuft im Hintergrund: Kalibrierung überwachen und während der Messung den Stand zeigen."""
+        letzte_ausgabe = 0.0
+        while not self.ende:
+            await asyncio.sleep(0.25)
+            m = self.messung
+            if m is None:
+                continue
+            jetzt = time.monotonic()
+            if m.kalibrierung is None:
+                if m.kalibrieren():
+                    k = m.kalibrierung
+                    neigung = np.degrees(einbau_korrektur(k["schwerkraft"]).magnitude())
+                    print(f"Kalibriert (Gyro-Nullpunkt {np.abs(k['gyro_offset']).max():.3f} rad/s, "
+                          f"Sensor in Ruhe um {neigung:.1f}° geneigt). Jetzt den Stein andrehen! "
+                          f"Beenden mit: end")
+                    letzte_ausgabe = jetzt
+                elif jetzt - m.t_start > 6 and jetzt - letzte_ausgabe > 4:
+                    print(getattr(m, "warum", "Warte auf Messwerte vom Board ..."))
+                    letzte_ausgabe = jetzt
+                continue
+            stille = jetzt - m.t_daten
+            if stille > 1.0:
+                if jetzt - letzte_ausgabe >= 2:
+                    print(f"!! Seit {stille:.0f} s kommen keine Messwerte mehr vom Board "
+                          f"(angekommen: {m.anzahl}). Akku leer oder Funk gestört?")
+                    letzte_ausgabe = jetzt
+                continue
+            if jetzt - letzte_ausgabe >= 2:
+                _, w = m.letzte_werte(int(m.rate / 10))
+                w = w - m.kalibrierung["gyro_offset"]
+                sekunden = (m.anzahl - m.kalibrierung["start"]) / m.rate
+                print(f"  {sekunden:6.1f} s   Spin {w[:, 2].mean():+6.2f} rad/s   "
+                      f"Wackeln {np.linalg.norm(w[:, :2], axis=1).mean():5.2f} rad/s   "
+                      f"{m.anzahl} Messwerte   verloren {m.luecken}")
+                letzte_ausgabe = jetzt
+\end{code}
+
+\begin{zeilen}
+\Z{528} Wann zuletzt etwas ausgegeben wurde (damit nicht alle \SI{0.25}{s} etwas erscheint).
+\Z{530} Viermal pro Sekunde nachsehen.
+\Z{531--533} \Verb{m}: kurzer Name für die laufende Messung. Keine Messung: nichts tun.
+\Z{535--546} Noch nicht kalibriert: versuchen. Klappt es, Meldung mit dem größten Betrag des Gyro-Nullpunkts und der Neigung des Sensors, dann „andrehen!“. Klappt es nicht und ist der Start mehr als \SI{6}{s} her, alle \SI{4}{s} den Grund zeigen. \Verb{getattr(m, "warum", ...)} gibt einen Ersatztext, falls \Verb{warum} noch nicht existiert.
+\Z{547--553} Seit über \SI{1}{s} keine Daten: alle \SI{2}{s} warnen.
+\Z{554--561} Sonst alle \SI{2}{s} eine Zeile:
+\begin{itemize}[leftmargin=*,itemsep=0pt,topsep=1pt]
+\item Z.\,555: Drehraten der letzten \SI{0.1}{s} (\Verb{int(m.rate / 10)} = 41 Messpunkte).
+\item Z.\,556: Nullpunkt abziehen.
+\item Z.\,557: Sekunden seit dem Beginn der Ruhephase.
+\item Z.\,558--560: \Verb{w[:, 2].mean()}: mittlere Drehrate um die $z$-Achse des Sensors als Näherung für den Spin. \Verb{np.linalg.norm(w[:, :2], axis=1).mean()}: mittlerer Betrag der Drehrate um $x$ und $y$, also das Wackeln. Breiten wie \Verb{:6.1f} halten die Spalten untereinander.
+\end{itemize}
+\end{zeilen}
+
+\begin{achtung}
+Der hier angezeigte „Spin“ ist nur eine schnelle Näherung (Drehrate um die Sensor-$z$-Achse, ohne Einbaukorrektur und Lage). Der richtige Spin $n = \vec u \cdot \vec\omega$ steht erst in der CSV.
+\end{achtung}
+
+\subsection{Board erkennen, Dateinamen finden (Z.\,564--577)}
+
+\begin{code}{564}{566,574-576}{\texttt{messen.py} \textbullet{} Zeilen 564--577}
+def ist_wackelstein(geraet, werbung):
+    uuids = [uuid.lower() for uuid in werbung.service_uuids]
+    return DIENST_UUID in uuids or werbung.local_name == GERAETENAME
+
+
+def freier_dateiname(name, person, stab_mm):
+    """messungen/<name>_<person>_<länge>mm.csv. Gibt es die Datei schon, kommt _2, _3 ... dazu."""
+    stamm = f"{name}_{person}_{stab_mm:g}mm"
+    pfad = MESSORDNER / f"{stamm}.csv"
+    nummer = 2
+    while pfad.exists():
+        pfad = MESSORDNER / f"{stamm}_{nummer}.csv"
+        nummer += 1
+    return pfad
+\end{code}
+
+\begin{zeilen}
+\Z{564--566} Filter für die Suche: \Verb{True}, wenn die Dienst-UUID unter den beworbenen UUIDs ist (alle in Kleinbuchstaben verglichen) oder der Name stimmt. \Verb{geraet} wird nicht gebraucht, muss aber als Parameter da sein, weil \texttt{bleak} zwei Argumente übergibt.
+\Z{569--577} \Verb{freier_dateiname}: \texttt{name\_person\_LÄNGEmm.csv}. Gibt es die Datei schon, wird \texttt{\_2}, \texttt{\_3}, \dots\ angehängt, bis ein Name frei ist (\Verb{while pfad.exists()}).
+\end{zeilen}
+
+\subsection{\texttt{lies\_befehl}, Teil 1: Optionen lesen (Z.\,580--612)}
+
+\begin{code}{580}{585-587,593-594,599-600,601-609}{\texttt{messen.py} \textbullet{} Zeilen 580--612}
+def lies_befehl(zeile):
+    """Zerlegt eine Eingabe. Gibt (art, daten) zurück, z. B. ("start", (name, person, länge))."""
+    teile = zeile.split()
+    if not teile:
+        return "leer", None
+    wort = teile[0].lower().lstrip("-")
+    if len(teile) == 1 and wort in EINFACHE_BEFEHLE:
+        return EINFACHE_BEFEHLE[wort], None
+
+    person = stab = name = None
+    i = 0
+    while i < len(teile):
+        teil = teile[i].lower()
+        zahl = re.fullmatch(r"-(\d+(?:[.,]\d+)?)(?:mm)?", teil)
+        if teil.startswith("-") and teil.lstrip("-") in ("k", "kiko", "j", "janosch"):
+            neu = PERSONEN[teil.lstrip("-")[0]]
+            if person not in (None, neu):
+                return "fehler", "Bitte nur eine Person angeben: -k oder -j"
+            person = neu
+        elif zahl:
+            stab = float(zahl.group(1).replace(",", "."))
+        elif teil == "-csv":
+            # alles bis zur nächsten Option gehört zum Namen: "-csv lauf 3" wird lauf_3
+            ende = i + 1
+            while ende < len(teile) and not teile[ende].startswith("-"):
+                ende += 1
+            if ende == i + 1:
+                return "fehler", "Nach -csv fehlt der Name der Messung, z. B. -csv messung1"
+            name = "_".join(teile[i + 1:ende])
+            i = ende - 1
+        else:
+            return "fehler", f"Das verstehe ich nicht: {teile[i]}   (hilfe zeigt alle Befehle)"
+        i += 1
+\end{code}
+
+\begin{zeilen}
+\Z{582--584} In Wörter teilen. Leere Eingabe: \Verb{("leer", None)}.
+\Z{585--587} Erstes Wort klein und ohne Minus. Besteht die Eingabe nur aus einem bekannten Wort: dessen Befehl. So geht auch \texttt{-end} oder \texttt{HILFE}.
+\Z{589} Alles Weitere ist ein Startbefehl: Person, Stab und Name zunächst unbekannt.
+\Z{590--612} Die Wörter einzeln durchgehen. \Verb{i} ist der Index, er wird am Ende jedes Durchlaufs erhöht (Z.\,612). Eine \Verb{while}-Schleife statt \Verb{for}, weil bei \texttt{-csv} mehrere Wörter auf einmal verbraucht werden.
+\Z{593} Ist das Wort eine Zahl mit Minus davor? Muster \Verb{-(\d+(?:[.,]\d+)?)(?:mm)?}: Minus, Ziffern, optional Punkt oder Komma mit Nachkommastellen, optional \texttt{mm}. Passt auf \texttt{-15}, \texttt{-15mm}, \texttt{-12,5}, \texttt{-12.5mm}. Gruppe 1 ist die Zahl.
+\Z{594--598} \texttt{-k}, \texttt{-kiko}, \texttt{-j}, \texttt{-janosch}: \Verb{PERSONEN[...[0]]} nimmt den ersten Buchstaben als Schlüssel. Zwei verschiedene Personen: Fehler.
+\Z{599--600} Zahl: Komma durch Punkt ersetzen und in \Verb{float} wandeln.
+\Z{601--609} \texttt{-csv}: Alle folgenden Wörter bis zur nächsten Option gehören zum Namen. Aus \texttt{-csv lauf 3} wird \texttt{lauf\_3}. \Verb{i = ende - 1}, damit nach \Verb{i += 1} das nächste unverbrauchte Wort dran ist.
+\Z{610--611} Unbekanntes Wort: Fehlermeldung mit Hinweis auf \texttt{hilfe}.
+\end{zeilen}
+
+\subsection{Teil 2: prüfen und Namen säubern (Z.\,614--630)}
+
+\begin{code}{614}{616-617,620,625-627}{\texttt{messen.py} \textbullet{} Zeilen 614--630}
+    if person is None:
+        return "fehler", "Wer misst? -k für Kiko oder -j -LÄNGE für Janosch, z. B. -j -15 -csv messung1"
+    wer, standard = person
+    stab = stab if stab is not None else standard
+    if stab is None:
+        return "fehler", "Bei -j bitte die Länge des Eisenstabs in mm angeben, z. B. -j -15 -csv messung1"
+    if not 1 <= stab <= 60:
+        return "fehler", f"{stab:g} mm als Länge des Eisenstabs ist nicht plausibel (1 bis 60 mm)"
+    if name is None:
+        return "fehler", "Bitte einen Namen für die Datei angeben: -csv NAME"
+    # Umlaute ausschreiben, alles andere Ungewöhnliche durch _ ersetzen (sichere Dateinamen)
+    umlaute = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss"})
+    name = unicodedata.normalize("NFC", name.removesuffix(".csv")).translate(umlaute)
+    name = re.sub(r"[^A-Za-z0-9_-]+", "_", name).strip("_")
+    if not name:
+        return "fehler", "Der Name darf nur Buchstaben, Ziffern, - und _ enthalten"
+    return "start", (name, wer, stab)
+\end{code}
+
+\begin{zeilen}
+\Z{614--615} Keine Person: Fehler.
+\Z{616} Das Tupel aus \Verb{PERSONEN} auspacken: Name und Standardlänge.
+\Z{617} Angegebene Länge, sonst die Standardlänge.
+\Z{618--619} Bei Janosch ist der Standard \Verb{None}: Länge fehlt.
+\Z{620--621} Länge zwischen 1 und \SI{60}{mm}? \Verb{1 <= stab <= 60} ist eine verkettete Bedingung.
+\Z{622--623} Kein Name: Fehler.
+\Z{625} Ersetzungstabelle für Umlaute und ß.
+\Z{626} Drei Schritte: \Verb{removesuffix(".csv")} (wer \texttt{.csv} mitgetippt hat), \Verb{unicodedata.normalize("NFC", ...)} (das Terminal des Macs liefert Umlaute manchmal als zwei Zeichen, z.\,B. \texttt{a} plus Trema-Zeichen. NFC macht daraus wieder ein \texttt{ä}, damit die Tabelle greift), dann \Verb{translate}.
+\Z{627} Jede Folge unerlaubter Zeichen wird ein \texttt{\_}, und \texttt{\_} am Rand fällt weg. So entstehen sichere Dateinamen.
+\Z{628--630} Leer geworden: Fehler. Sonst \Verb{("start", (name, wer, stab))}.
+\end{zeilen}
+
+\begin{beispiel}
+Eingabe \texttt{-j -12,5mm -csv Lauf Über 2} ergibt \Verb{("start", ("Lauf_Ueber_2", "janosch", 12.5))} und später die Datei \texttt{Lauf\_Ueber\_2\_janosch\_12.5mm.csv}.
+\end{beispiel}
+
+\subsection{\texttt{befehl\_ausfuehren} (Z.\,633--669)}
+
+\begin{code}{633}{635,644-648,649-651,665-668}{\texttt{messen.py} \textbullet{} Zeilen 633--669}
+async def befehl_ausfuehren(board, zeile):
+    """Führt eine Eingabe aus. Gibt False zurück, wenn das Programm enden soll."""
+    art, daten = lies_befehl(zeile)
+    if art == "leer":
+        return True
+    if art == "fehler":
+        print(daten)
+        return True
+    if art == "hilfe":
+        print(HILFE)
+        return True
+    if art == "exit":
+        if board.messung is not None and board.verbunden:
+            print("Es läuft noch eine Messung, die speichere ich vorher.")
+            await board.messung_beenden()
+        return False
+    if not board.verbunden:
+        print("Das Board ist (noch) nicht verbunden, bitte kurz warten.")
+        return True
+    try:
+        if art == "akku":
+            print(akku_text(*await board.anfrage("AKKU", "akku")))
+        elif art == "start":
+            if board.messung is not None:
+                print("Es läuft schon eine Messung. Erst mit end beenden (oder abbruch).")
+            else:
+                await board.messung_starten(*daten)
+        elif art in ("end", "abbruch"):
+            if board.messung is None:
+                print("Es läuft keine Messung.")
+            else:
+                await board.messung_beenden(speichern=(art == "end"))
+    except asyncio.TimeoutError:
+        print("Keine Antwort vom Board.")
+    except Exception as fehler:
+        print(f"Das hat nicht geklappt: {fehler}")
+    return True
+\end{code}
+
+\begin{zeilen}
+\Z{635} Eingabe in Art und Daten zerlegen.
+\Z{636--643} \texttt{leer}, \texttt{fehler}, \texttt{hilfe}: sofort erledigt, \Verb{True} heißt „weiter“.
+\Z{644--648} \texttt{exit}: Eine laufende Messung wird noch gespeichert, dann \Verb{False} (Programm endet).
+\Z{649--651} Alles Weitere braucht das Board.
+\Z{652--664} \texttt{akku}: abfragen und anzeigen. \texttt{start}: nur, wenn keine Messung läuft. \texttt{end}/\texttt{abbruch}: nur, wenn eine läuft. \Verb{speichern=(art == "end")} ist \Verb{True} bei \texttt{end}, \Verb{False} bei \texttt{abbruch}.
+\Z{665--668} Fehler werden gemeldet, das Programm läuft weiter.
+\end{zeilen}
+
+\subsection{\texttt{main} und Programmstart (Z.\,672--698)}
+
+\begin{code}{672}{673-675,678,681,684,697-698}{\texttt{messen.py} \textbullet{} Zeilen 672--698}
+async def main():
+    board = Board()
+    hintergrund = [asyncio.ensure_future(board.verbindung_halten()),
+                   asyncio.ensure_future(board.anzeige())]
+    sitzung = PromptSession()
+    print(f"Wackelstein-Messprogramm (Stand {STAND})\n" + HILFE + "\n")
+    with patch_stdout():
+        while True:
+            try:
+                zeile = await sitzung.prompt_async("> ")
+            except (EOFError, KeyboardInterrupt):
+                zeile = "exit"
+            if not await befehl_ausfuehren(board, zeile):
+                break
+    board.ende = True
+    for aufgabe in hintergrund:
+        aufgabe.cancel()
+    if board.client is not None:
+        try:
+            await board.client.disconnect()
+        except Exception:
+            pass
+    print("Tschüss.")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+\end{code}
+
+\begin{zeilen}
+\Z{673} \Verb{Board()} anlegen (die Ereignisschleife läuft hier schon).
+\Z{674--675} Die beiden Hintergrund-Tasks starten und in einer Liste merken.
+\Z{676} Eingabezeile anlegen.
+\Z{677} Begrüßung mit Stand und Hilfetext. \Verb{"\n"} am Ende gibt eine Leerzeile.
+\Z{678} Ab hier erscheinen Ausgaben anderer Tasks über der Eingabezeile.
+\Z{681} Auf eine Zeile warten (ohne zu blockieren).
+\Z{682--683} Strg+D (\Verb{EOFError}) oder Strg+C (\Verb{KeyboardInterrupt}) wirken wie \texttt{exit}.
+\Z{684--685} Ausführen. Bei \Verb{False} Schleife verlassen.
+\Z{686--693} Aufräumen: Ende signalisieren, Tasks abbrechen, Verbindung trennen.
+\Z{694} Verabschiedung.
+\Z{697--698} Nur beim direkten Start: Ereignisschleife starten und \Verb{main()} darin ausführen, bis es fertig ist.
+\end{zeilen}
+
+% ------------------------------------------------------------------
+\section{Spickzettel}
+
+\subsection{Funktionen und Methoden}
+
+\begin{tabelle}{L{4.5cm}L{2.9cm}L{8.3cm}}{\sffamily\bfseries Name & \sffamily\bfseries Rückgabe & \sffamily\bfseries Aufgabe}
+\Verb{zerlege(daten)} & Liste von Paketen & Bluetooth-Nachricht $\to$ \texttt{("D", idx, t\_us, fifo, werte)} und \texttt{("T", text)} \\
+\Verb{einbau_korrektur(g)} & \Verb{Rotation} & kleinste Drehung, die die Senkrechte auf $z$ legt \\
+\Verb{akku_text(volt, laedt)} & \Verb{str} & Spannung, Prozent, Hinweise \\
+\Verb{Messung.datenpaket} & -- & Paket an die Listen hängen, Zeitmarke merken \\
+\Verb{Messung.umrechnen(roh)} & \Verb{(acc, w)} & Rohwerte $\to$ m/s², rad/s, Kopfüber berücksichtigt \\
+\Verb{Messung.letzte_werte(n)} & \Verb{(acc, w)} & die letzten $n$ Messpunkte \\
+\Verb{Messung.kalibrieren()} & \Verb{bool} & Live-Prüfung der Ruhe \\
+\Verb{Messung.zeitachse(nummern)} & \Verb{(zeit, rate)} & Zeit jedes Messpunkts aus den Zeitmarken \\
+\Verb{Messung.ruhefenster(acc, w)} & \Verb{(i, ruhig)} & erste ruhige Sekunde \\
+\Verb{Messung.auswerten_und_speichern} & \Verb{str} & alles rechnen, CSV schreiben, Zusammenfassung \\
+\Verb{Messung.rohdaten_speichern} & \Verb{Path} & Notfall-CSV mit Rohwerten \\
+\Verb{Board.verbindung_halten} & (Task) & suchen, verbinden, neu verbinden \\
+\Verb{Board._bei_nachricht} & -- & Pakete verteilen \\
+\Verb{Board._text} & -- & Textpakete verarbeiten \\
+\Verb{Board.anfrage} & Antwort & Befehl senden, auf Antwort warten (3\,s) \\
+\Verb{Board.messung_starten} & -- & \texttt{START}, Messung vorbereiten \\
+\Verb{Board.messung_beenden} & -- & \texttt{STOP}, speichern oder verwerfen \\
+\Verb{Board.speichern} & -- & Auswertung im Thread, Ausgabe \\
+\Verb{Board.anzeige} & (Task) & Kalibrierung und Zwischenstand \\
+\Verb{ist_wackelstein} & \Verb{bool} & Filter für die Suche \\
+\Verb{freier_dateiname} & \Verb{Path} & nichts überschreiben \\
+\Verb{lies_befehl(zeile)} & \Verb{(art, daten)} & Eingabe verstehen \\
+\Verb{befehl_ausfuehren} & \Verb{bool} & Eingabe ausführen, \Verb{False} = beenden \\
+\Verb{main()} & -- & alles starten und aufräumen \\
+\end{tabelle}
+
+\subsection{Die wichtigsten Zahlen}
+
+\begin{tabelle}{L{8.6cm}L{7.5cm}}{\sffamily\bfseries Größe & \sffamily\bfseries Wert}
+Ruhephase für die Kalibrierung & \SI{1.0}{s}, frühestens \SI{0.3}{s} nach dem Start \\
+Ruhig heißt & Gyro-Streuung $< \SI{0.015}{rad/s}$, Streuung von $|\vec a|$ $< \SI{0.15}{m/s^2}$ \\
+Suche nach einem Ruhefenster & in Schritten von \SI{0.1}{s} \\
+Umrechnung Beschleunigung ($\pm16\,g$) & \SI{0.488}{mg} = \SI{0.004786}{m/s^2} pro Bit \\
+Umrechnung Drehrate ($\pm\SI{2000}{\degree/s}$) & \SI{70}{m\degree/s} = \SI{0.0012217}{rad/s} pro Bit \\
+Zeitachse per Ausgleichsgerade ab & 20 Zeitmarken und \SI{1}{s} Daten \\
+Warten auf eine Antwort des Boards & \SI{3}{s} \\
+Suche nach dem Board & je \SI{8}{s}, dann neu \\
+Anzeige & alle \SI{0.25}{s} geprüft, alle \SI{2}{s} ausgegeben \\
+Mindestlänge zum Speichern & \SI{1.8}{s} Daten \\
+Umkehr in der Zusammenfassung & geglätteter Spin (\SI{0.5}{s}) über $+0{,}3$ und unter $-0{,}3$\,rad/s \\
+Hinweis auf schiefen Einbau & Neigung $> \SI{8}{\degree}$ \\
+\end{tabelle}
+
+\end{document}

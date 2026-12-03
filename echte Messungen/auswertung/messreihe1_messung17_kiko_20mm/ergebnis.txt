@@ -1,0 +1,21 @@
+messreihe1_messung17_kiko_20mm · Kiko · Eisenstab 20 mm · 2026-12-03 12:31
+M = 99,3 g · a = 13,89 mm · Kielwinkel -2,43° · Messrate 421,8 Hz
+I_1/I_2/I_3 = 102,4 / 1541,5 / 1572,5 g cm² · ρ_x = 339 mm · ρ_y = 19,5 mm
+
+Umkehrzeit gemessen:  Δt_r = t_r − t₀ = 3,90 s ± 0,11 s
+    t₀ = 5,45 s (Loslassen, n_i = +4,82 rad/s),  t_r = 9,36 s
+    nach der Umkehr bis -1,23 rad/s
+Spinmodell Gl. (45):  K = -0,183 ± 0,001,  n₀ = -4,80 rad/s (aus der Energie)
+    1 − p = 0,11,  ε_rms = 0,112 (Gl. 54)
+Gl. (41) direkt (I₃ dn/dt gegen E₀):  K = -0,610
+Modell-K (Kippen, aus Gl. 8a):  -0,581 bei kleiner Amplitude, -0,399 bei 3,5°
+Vorhersage Gl. (46′):  Δt_r = 1,88 s
+    (K bei kleiner Amplitude, 1 − p = 0,021 aus den Energien bei t₀)
+Simulation Gl. (8a) ab t₀:  Δt_r = 4,57 s,  ε_rms = 0,581 (Gl. 54, über 5,1 s)
+Moden (Modell / gemessen):  Kippen 6,83 / 6,46 Hz,  Rollen 2,16 / 2,81 Hz
+Wachstum der Kippschwingung:  γ = +1,040 1/s
+Modell-K bei kleiner Amplitude:  Kippen -0,5812,  Rollen +0,0580
+Rutschgrenze Gl. (22) mit μ = 0,30:  E_ms = 2,131 mJ,  nötige Reibung (99 % der Zeit nach t₀) bis 0,15
+
+Parameter Gl. (9): alpha = 9,041, beta = 1,534, gamma = 8,202, theta = 0,7125, phi = 0,04104, xi_grad = -2,427
+Trägheitstensor: Fusion-Tabelle

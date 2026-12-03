@@ -1,0 +1,2074 @@
+% Kompilieren mit LuaLaTeX (zweimal, wegen der Code-Hervorhebung durch minted):
+%   lualatex DATEI.tex && lualatex DATEI.tex
+\documentclass[11pt,a4paper,parskip=half-,headings=normal]{scrartcl}
+\usepackage[a4paper,left=2.2cm,right=2.2cm,top=2.4cm,bottom=2.5cm,headsep=0.6cm]{geometry}
+\usepackage{fontspec}
+\setmonofont{DejaVu Sans Mono}[Scale=0.84]
+\usepackage[ngerman]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage[most,minted]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{longtable,booktabs,array,multirow}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,shapes.misc,arrows.meta,positioning,calc,fit,backgrounds,decorations.pathreplacing}
+\usepackage[locale=DE]{siunitx}
+\usepackage{scrlayer-scrpage}
+\usepackage[colorlinks=true,linkcolor=tinte,urlcolor=akzent]{hyperref}
+
+% Farben
+\definecolor{tinte}{HTML}{1F2A44}
+\definecolor{akzent}{HTML}{2A78D6}
+\definecolor{gruen}{HTML}{1B8A5A}
+\definecolor{orange}{HTML}{D9822B}
+\definecolor{lila}{HTML}{6250D6}
+\definecolor{rot}{HTML}{C8362F}
+\definecolor{codehg}{HTML}{F8F8F6}
+\definecolor{hlgelb}{HTML}{FFF1A8}
+\definecolor{inline}{HTML}{0B4F8A}
+
+% Überschriften und Kopfzeile
+\addtokomafont{disposition}{\color{tinte}}
+\setkomafont{pageheadfoot}{\normalfont\sffamily\small\color{tinte!70}}
+\pagestyle{scrheadings}
+\clearpairofpagestyles
+\cfoot*{\pagemark}
+
+% Code-Block mit den Zeilennummern der Originaldatei.
+% #1 erste Zeilennummer, #2 hervorgehobene Zeilen, #3 Titel
+\renewcommand{\theFancyVerbLine}{\sffamily\tiny\color{tinte!55}\arabic{FancyVerbLine}}
+\newtcblisting{code}[3]{enhanced,breakable,listing only,
+  colback=codehg,colframe=tinte!75,boxrule=0.5pt,arc=1.2mm,
+  left=8.5mm,right=1.5mm,top=0.8mm,bottom=0.8mm,
+  title={#3},fonttitle=\sffamily\footnotesize,coltitle=white,colbacktitle=tinte!85,
+  toptitle=0.4mm,bottomtitle=0.4mm,
+  before skip=6pt,after skip=6pt,
+  minted language=python,minted style=friendly,
+  minted options={firstnumber=#1,linenos,numbersep=6pt,breaklines,breakanywhere=false,
+    highlightlines={#2},highlightcolor=hlgelb,fontsize=\footnotesize,tabsize=4}}
+
+% Inline-Code: \Verb{...}
+\fvinlineset{formatcom=\leavevmode\color{inline},breaklines=true,breakanywhere=true}
+
+% Zeile-für-Zeile-Erklärung
+\newenvironment{zeilen}{\begin{description}[leftmargin=2.25cm,labelwidth=2.05cm,labelsep=0.2cm,
+  align=left,itemsep=3pt,parsep=2pt,topsep=4pt,font=\normalfont]}{\end{description}}
+\newcommand{\Z}[1]{\item[{\colorbox{akzent!12}{\strut\sffamily\footnotesize\color{akzent!60!black}Z.\,#1}}]}
+
+% Kästen
+\newcommand{\kastenstil}[1]{enhanced,breakable,colback=#1!5,colframe=#1!75!black,boxrule=0.6pt,
+  arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt}
+\newtcolorbox{vorab}[1][Vorher klären]{enhanced,breakable,colback=akzent!5,colframe=akzent!75!black,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{warum}[1][Warum so?]{enhanced,breakable,colback=gruen!5,colframe=gruen!75!black,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{achtung}[1][Achtung]{enhanced,breakable,colback=orange!6,colframe=orange!85!black,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{beispiel}[1][Zum Nachrechnen]{enhanced,breakable,colback=tinte!3,colframe=tinte!55,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{physik}[1][Physik dahinter]{enhanced,breakable,colback=lila!5,colframe=lila!75!black,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+\newtcolorbox{kurz}[1][Kurz gesagt]{enhanced,breakable,colback=tinte!6,colframe=tinte!85,
+  boxrule=0.6pt,arc=1.2mm,fonttitle=\sffamily\bfseries\small,left=2mm,right=2mm,top=1mm,bottom=1mm,
+  before skip=6pt,after skip=6pt,title={#1}}
+
+% Tabellen: Glossar (2 Spalten) und Variablen (3 Spalten), beide seitenübergreifend
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newenvironment{glossar}[1][Begriff]{\small\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}%
+  \begin{longtable}{@{}>{\raggedright\arraybackslash\sffamily\bfseries}p{3.4cm}L{12.75cm}@{}}
+  \toprule #1 & Bedeutung\\\midrule\endhead\bottomrule\endfoot}{\end{longtable}}
+\newenvironment{variablen}{\small\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}%
+  \begin{longtable}{@{}L{3.7cm}L{3.0cm}L{9.0cm}@{}}
+  \toprule \sffamily\bfseries Name & \sffamily\bfseries Typ & \sffamily\bfseries Inhalt und Bedeutung\\\midrule\endhead
+  \bottomrule\endfoot}{\end{longtable}}
+\newenvironment{tabelle}[2]{\small\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}%
+  \begin{longtable}{@{}#1@{}}\toprule #2\\\midrule\endhead\bottomrule\endfoot}{\end{longtable}}
+
+% Flussdiagramme
+\tikzset{
+  fc/.style={font=\sffamily\scriptsize,align=center},
+  start/.style={fc,rounded rectangle,draw=tinte,fill=gruen!18,minimum height=6.5mm,inner xsep=7pt,line width=0.6pt},
+  ende/.style={fc,rounded rectangle,draw=rot,fill=rot!12,minimum height=6.5mm,inner xsep=7pt,line width=0.6pt},
+  schritt/.style={fc,rectangle,rounded corners=1.2pt,draw=tinte,fill=akzent!9,minimum height=6.5mm,
+    text width=#1,inner sep=3pt,line width=0.6pt},
+  schritt/.default=4.6cm,
+  frage/.style={fc,diamond,aspect=3.3,draw=tinte,fill=orange!16,inner sep=0.5pt,text width=#1,line width=0.6pt},
+  frage/.default=2.5cm,
+  daten/.style={fc,trapezium,trapezium stretches body,trapezium left angle=72,trapezium right angle=108,
+    draw=tinte,fill=lila!12,minimum height=6.5mm,text width=#1,inner sep=2pt,line width=0.6pt},
+  daten/.default=4.0cm,
+  neben/.style={fc,rectangle,rounded corners=1.2pt,draw=tinte!70,fill=tinte!4,minimum height=6mm,
+    text width=#1,inner sep=3pt,line width=0.5pt},
+  neben/.default=3.4cm,
+  pfeil/.style={-{Stealth[length=2.2mm,width=1.6mm]},line width=0.7pt,draw=tinte!85},
+  linie/.style={line width=0.7pt,draw=tinte!85},
+  gestrichelt/.style={-{Stealth[length=2.2mm,width=1.6mm]},line width=0.7pt,draw=tinte!60,dashed},
+  ja/.style={font=\sffamily\tiny\bfseries,text=gruen!70!black,fill=white,inner sep=1pt},
+  nein/.style={font=\sffamily\tiny\bfseries,text=rot!80!black,fill=white,inner sep=1pt},
+  zeile/.style={font=\sffamily\tiny,text=tinte!60},
+}
+% Bitfeld eines Registers: \register{Name}{Adresse}{Bitnamen 7..0}{Bitwerte 7..0}
+\newcommand{\register}[4]{%
+  \begin{tikzpicture}[x=1.62cm,y=1cm]
+    \node[anchor=east,font=\sffamily\footnotesize\bfseries,text=tinte,align=right] at (-0.1,0.35) {#1\\[-1pt]\mdseries\scriptsize #2};
+    \foreach \name [count=\i from 0] in {#3} {
+      \node[font=\sffamily\tiny,text=tinte!70,align=center] at (\i+0.5,0.95) {\name};
+      \node[font=\sffamily\tiny,text=tinte!45] at (\i+0.5,1.3) {\pgfmathparse{int(7-\i)}Bit \pgfmathresult};
+    }
+    \foreach \wert [count=\i from 0] in {#4} {
+      \draw[tinte!70,fill=akzent!6] (\i,0) rectangle (\i+1,0.7);
+      \node[font=\ttfamily\small] at (\i+0.5,0.35) {\wert};
+    }
+  \end{tikzpicture}}
+
+\ohead{\texttt{auswerten.py} erklärt}
+\ihead{Wackelstein}
+
+\begin{document}
+
+\begin{titlepage}
+\vspace*{2cm}
+{\sffamily\color{tinte}
+{\Huge\bfseries auswerten.py\par}
+\vspace{4mm}
+{\Large Die Auswertung der Messungen -- Zeile für Zeile erklärt\par}
+\vspace{8mm}
+{\normalsize Python 3 auf dem Mac (oder Windows), Start über \texttt{auswerten.command}\\
+Stand des Codes: 26.11.2026, 952 Zeilen\par}
+}
+\vspace{1.2cm}
+
+\begin{kurz}[Was dieses Programm macht, in sechs Sätzen]
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+  \item Es nimmt jede CSV aus \texttt{messungen/}, die noch nicht (oder nicht aktuell) ausgewertet ist.
+  \item Es liest die Messung, schneidet ein Hochheben am Ende ab und holt aus \texttt{stein.py} das passende Modell des Steins.
+  \item Es findet die wichtigen Zeitpunkte: Loslassen $t_0$ und Umkehr $t_r$, und daraus die gemessene Umkehrzeit $\Delta t_r$ mit Unsicherheit.
+  \item Es vergleicht mit der Theorie nach Garcia \& Hubbard (1988): Spinmodell anpassen, Drehmomentkonstante $K$ prüfen, Umkehrzeit vorhersagen, Bewegungsgleichungen simulieren, Schwingungsfrequenzen und Rutschgrenze bestimmen.
+  \item Es zeichnet acht Bilder pro Messung (PNG und PDF) und schreibt alle Zahlen in \texttt{ergebnis.json} und \texttt{ergebnis.txt}.
+  \item Zum Schluss fasst es alle Messungen in \texttt{zusammenfassung.csv} und einem Bild der Umkehrzeiten zusammen.
+\end{enumerate}
+\end{kurz}
+
+\begin{vorab}[So ist dieses Dokument aufgebaut]
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+  \item \textbf{Abschnitt 1}: Überblick, Aufruf, Ausgabedateien.
+  \item \textbf{Abschnitt 2}: alles Unbekannte vorab -- Python-Bausteine, NumPy, Signalverarbeitung mit SciPy, matplotlib, die Physik nach Garcia \& Hubbard mit Herleitungen, und die benutzten Funktionen aus \texttt{stein.py}.
+  \item \textbf{Abschnitt 3}: Aufbau der Datei, die Datenstrukturen (die Wörterbücher \texttt{d}, \texttt{e}, \texttt{E}, \dots), die acht Bilder und die Flussdiagramme.
+  \item \textbf{Abschnitt 4}: der Code Schnipsel für Schnipsel, mit den echten Zeilennummern aus \texttt{auswerten.py}, \colorbox{hlgelb}{gelb} = Kernzeilen.
+  \item \textbf{Abschnitt 5}: Spickzettel.
+\end{itemize}
+\end{vorab}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+% ------------------------------------------------------------------
+\section{Worum es geht}
+
+\subsection{Aufruf}
+
+\begin{tabelle}{L{6.2cm}L{9.9cm}}{\sffamily\bfseries Aufruf & \sffamily\bfseries Wirkung}
+Doppelklick auf \texttt{auswerten.command} & alle Messungen, die neu sind oder sich seit der letzten Auswertung geändert haben, dann die Übersicht \\
+\Verb{./auswerten.command messung1} & nur Messungen, deren Dateiname mit \texttt{messung1} beginnt \\
+\Verb{./auswerten.command --alle} & alles neu auswerten \\
+\Verb{--nicht-oeffnen} & am Ende nicht den Ordner im Finder öffnen \\
+\end{tabelle}
+
+\subsection{Was herauskommt}
+
+\begin{center}
+\begin{tikzpicture}[every node/.style={font=\sffamily\small,anchor=west},x=1cm,y=-0.5cm]
+  \node at (0,0) {\textbf{auswertung/}};
+  \node at (0.6,1) {\textbf{messung1\_kiko\_20mm/}};
+  \node at (1.2,2) {1\_rohdaten.png / .pdf \quad\textcolor{tinte!60}{alle 6 Sensorachsen}};
+  \node at (1.2,3) {2\_winkel.png / .pdf \quad\textcolor{tinte!60}{Kippen, Rollen, Drehen, Spin}};
+  \node at (1.2,4) {3\_umkehrzeit.png / .pdf \quad\textcolor{tinte!60}{Spin, Modelle, alle Zahlen zur Umkehr}};
+  \node at (1.2,5) {4\_spinmodell.png / .pdf \quad\textcolor{tinte!60}{Energieaustausch, Gl.\,(41), $K$ gegen Amplitude}};
+  \node at (1.2,6) {5\_energie.png / .pdf \quad\textcolor{tinte!60}{Energien, Rutschgrenze, nötige Reibung}};
+  \node at (1.2,7) {6\_moden.png / .pdf \quad\textcolor{tinte!60}{Spektrogramme, Amplituden, Wachstum}};
+  \node at (1.2,8) {7\_simulation.png / .pdf \quad\textcolor{tinte!60}{Vergleich mit den Bewegungsgleichungen}};
+  \node at (1.2,9) {8\_position.png / .pdf \quad\textcolor{tinte!60}{Weg auf dem Boden}};
+  \node at (1.2,10) {ergebnis.json \quad\textcolor{tinte!60}{alle Zahlen, maschinenlesbar}};
+  \node at (1.2,11) {ergebnis.txt \quad\textcolor{tinte!60}{alle Zahlen zum Lesen}};
+  \node at (0.6,12) {\textbf{messung2\_\dots/} \quad \dots};
+  \node at (0.6,13) {zusammenfassung.csv \quad\textcolor{tinte!60}{eine Zeile pro Messung}};
+  \node at (0.6,14) {umkehrzeiten.png / .pdf \quad\textcolor{tinte!60}{Umkehrzeiten aller Messungen}};
+\end{tikzpicture}
+\end{center}
+
+% ------------------------------------------------------------------
+\section{Vorher klären}
+
+\subsection{Python-Bausteine}
+
+Grundlagen wie Klassen, f-Strings, \Verb{with open}, \Verb{Path} und reguläre Ausdrücke sind in der Erklärung zu \texttt{messen.py} (Abschnitt 2) beschrieben. Hier nur, was neu dazukommt.
+
+\begin{glossar}[Baustein]
+\Verb{lambda x: ...} & Eine namenlose Funktion in einer Zeile. \Verb{lambda x: np.where(x > 0, x, np.nan)} ist dasselbe wie eine \Verb{def}-Funktion, die genau diesen Ausdruck zurückgibt. \\
+\Verb{def f(*arrays)} & Beliebig viele Argumente, sie landen als Tupel in \Verb{arrays}. \\
+\Verb{def f(..., **optionen)} & Beliebig viele Schlüsselwort-Argumente, sie landen als Wörterbuch in \Verb{optionen} und können mit \Verb{**optionen} weitergereicht werden. \\
+\Verb{{k: f(v) for k, v in d.items()}} & Dict-Comprehension: ein neues Wörterbuch mit denselben Schlüsseln und umgerechneten Werten. \\
+\Verb{{"a": 1, **andere}} & \Verb{**} in einem Wörterbuch fügt alle Paare eines anderen Wörterbuchs ein. \\
+\Verb{d.update(a=1, b=2)} & trägt mehrere Paare in ein Wörterbuch ein. \\
+\Verb{max(folge, key=f)} & das Element, für das \texttt{f} am größten ist. \\
+\Verb{enumerate(folge)} & liefert Paare (Zähler, Element). \\
+\Verb{zip(a, a[1:])} & Paare aufeinanderfolgender Elemente: (erstes, zweites), (zweites, drittes), \dots \\
+\Verb{any(...)} & \Verb{True}, wenn mindestens ein Element wahr ist. \\
+\Verb{x | 1} (ganze Zahl) & bitweises ODER mit 1: setzt das letzte Bit, die Zahl wird ungerade. \Verb{10 | 1} = 11, \Verb{11 | 1} = 11. \\
+\Verb{rf"..."} & raw f-String: Rückstriche bleiben stehen (für LaTeX-Formeln in Beschriftungen), Werte werden trotzdem eingesetzt. \Verb!{{! und \Verb!}}! stehen im f-String für eine echte geschweifte Klammer. \\
+\Verb{"\u00a0"} & geschütztes Leerzeichen (no-break space): sieht aus wie ein Leerzeichen, an ihm wird aber nicht umgebrochen. Im Code stehen drei davon direkt als Zeichen (Z.\,585). \\
+Modul-Variable mit \Verb{_} & \Verb{_K_SPEICHER = {}}: ein Wörterbuch auf Modulebene als Zwischenspeicher (Cache), damit eine teure Rechnung pro Stablänge nur einmal läuft. \\
+\Verb{sys.argv} & Liste der Wörter, mit denen das Programm aufgerufen wurde. \Verb{sys.argv[0]} ist der Programmname, \Verb{[1:]} die Argumente. \\
+\Verb{sys.platform} & \Verb{"darwin"} auf dem Mac, \Verb{"win32"} unter Windows. \\
+\Verb{subprocess.run([...])} & startet ein anderes Programm (hier \texttt{open}, das unter macOS einen Ordner im Finder öffnet). \\
+\Verb{os.startfile(pfad)} & öffnet unter Windows einen Ordner im Explorer. \\
+\Verb{json.dump(d, datei)} & schreibt ein Wörterbuch als JSON-Datei. \Verb{indent=1}: eingerückt, eine Angabe pro Zeile. \Verb{ensure_ascii=False}: Umlaute bleiben Umlaute. \Verb{json.load} liest wieder ein. \\
+\Verb{textwrap.wrap(s, 70)} & teilt einen Text in Zeilen von höchstens 70 Zeichen, nur an normalen Leerzeichen. \\
+\Verb{locale.setlocale} & stellt die Ländereinstellung ein, hier nur für Zahlen (\Verb{LC_NUMERIC}). Mit \texttt{de\_DE} schreibt matplotlib Dezimalkommas an die Achsen. \\
+\Verb{Path.glob("*/ergebnis.json")} & alle Dateien, die auf das Muster passen (\texttt{*} = beliebiger Ordnername). \\
+\Verb{p.stat().st_mtime} & Zeitpunkt der letzten Änderung einer Datei (Sekunden seit 1970). \\
+\Verb{p.relative_to(ordner)} & Pfad relativ zu einem Ordner. \\
+\Verb{p.write_text(s, encoding=...)} & schreibt einen Text in eine Datei (öffnen und schließen inklusive). \\
+\end{glossar}
+
+\subsection{NumPy: was neu dazukommt}
+
+\begin{glossar}[Funktion]
+\Verb{np.flatnonzero(m)} & Indizes, an denen \texttt{m} wahr (nicht null) ist. \Verb{np.flatnonzero(x > 0.5)[0]} ist der erste Index mit $x > 0{,}5$. \\
+\Verb{np.where(b, x, y)} & elementweise: \texttt{x} wo \texttt{b} wahr, sonst \texttt{y}. \\
+\Verb{np.sign(x)} & Vorzeichen: $+1$, $-1$ oder 0. \\
+\Verb{np.argmax(x)} & Index des größten Elements. Bei Wahrheitswerten: Index des ersten \Verb{True}. \\
+\Verb{np.clip(x, a, b)} & begrenzt \texttt{x} auf den Bereich $[a, b]$. \\
+\Verb{np.hypot(a, b)} & $\sqrt{a^2 + b^2}$. \\
+\Verb{np.gradient(y, t)} & Ableitung $\mathrm{d}y/\mathrm{d}t$ aus Messpunkten (zentrale Differenzen). \\
+\Verb{np.polyfit(x, y, 1)} & Ausgleichsgerade $y = m x + b$, gibt \texttt{[m, b]} zurück. \\
+\Verb{np.ptp(x)} & Spannweite: Maximum minus Minimum (\emph{peak to peak}). \\
+\Verb{np.isfinite(x)} & \Verb{True}, wenn \texttt{x} eine echte Zahl ist (nicht \Verb{nan}, nicht unendlich). \\
+\Verb{np.nan} & „Not a Number“, Platzhalter für fehlende Werte. Wird in Bildern nicht gezeichnet. \\
+\Verb{np.nanmax}, \Verb{np.nanpercentile} & Maximum bzw.\ Perzentil, \Verb{nan} wird übergangen. Das 99-Perzentil ist der Wert, unter dem 99\,\% der Werte liegen. \\
+\Verb{np.linalg.solve(A, b)} & löst das lineare Gleichungssystem $A\vec{x} = \vec{b}$ exakt. \\
+\Verb{np.diag([1, -1])} & Diagonalmatrix. \Verb{A @ B} ist das Matrixprodukt. \\
+\Verb{np.vstack}, \Verb{np.column_stack} & Arrays übereinander als Zeilen bzw.\ nebeneinander als Spalten stapeln. \\
+\Verb{np.linspace(a, b, n)} & $n$ gleichmäßig verteilte Zahlen von $a$ bis $b$. \\
+\Verb{np.log10}, \Verb{np.log}, \Verb{np.exp} & Zehnerlogarithmus, natürlicher Logarithmus, $e$-Funktion. \\
+\Verb{a[[1, 0], [0, 1]]} & „Fancy Indexing“: die Elemente \texttt{a[1, 0]} und \texttt{a[0, 1]} als Array. \\
+\Verb{(a > 1) & (b < 2)} & elementweises UND zweier Wahrheits-Arrays (Klammern sind nötig). \\
+\end{glossar}
+
+\subsection{Signalverarbeitung mit SciPy}
+
+\begin{glossar}[Funktion]
+\Verb{gaussian_filter1d(x, sigma)} & Glättung mit einer Gauß-Glocke der Breite $\sigma$ (in Messpunkten). Jeder Wert wird durch einen gewichteten Mittelwert seiner Nachbarn ersetzt. Keine Zeitverschiebung, kein Überschwingen. \Verb{mode="nearest"}: am Rand wird der Randwert fortgesetzt. \\
+\Verb{maximum_filter1d(x, k)} & ersetzt jeden Wert durch das Maximum der $k$ Werte um ihn herum. \\
+\Verb{savgol_filter(x, fenster, 2, deriv=1, delta=dt)} & Savitzky-Golay-Filter: legt in jedes Fenster eine Parabel (Grad 2) und nimmt deren Ableitung (\Verb{deriv=1}). So erhält man eine geglättete Ableitung. \Verb{delta} ist der Zeitschritt. Die Fensterlänge muss ungerade sein. \\
+\Verb{butter(2, [f1, f2], btype="bandpass", fs=rate, output="sos")} & entwirft einen Butterworth-Bandpass 2.\ Ordnung, der nur Frequenzen zwischen $f_1$ und $f_2$ durchlässt. \Verb{"sos"}: als Kette von Abschnitten 2.\ Ordnung, das ist numerisch stabil. \\
+\Verb{sosfiltfilt(sos, x)} & filtert vorwärts und rückwärts. Dadurch hebt sich die Zeitverschiebung des Filters auf (\emph{nullphasig}). \\
+\Verb{hilbert(x)} & macht aus einer Schwingung $A(t)\cos\varphi(t)$ das \emph{analytische Signal} $A(t)\,e^{i\varphi(t)}$. Sein Betrag \Verb{np.abs(...)} ist die \textbf{Einhüllende} $A(t)$: die momentane Amplitude. \\
+\Verb{welch(x, fs, nperseg, nfft)} & Leistungsspektrum: wie viel Leistung bei welcher Frequenz. Mit \Verb{nperseg=len(x)} ein einziger Abschnitt, \Verb{nfft=16 * len(x)} rechnet auf ein 16-mal feineres Frequenzraster (Auffüllen mit Nullen), damit die Spitze genauer abgelesen werden kann. \\
+\Verb{spectrogram(x, fs, nperseg, noverlap)} & Spektrum in kurzen, überlappenden Zeitabschnitten: zeigt, welche Frequenz wann wie stark ist. Rückgabe: Frequenzen, Zeiten, Leistung. \\
+\Verb{curve_fit(f, x, y, p0, maxfev)} & passt die Parameter der Funktion \texttt{f} an Messdaten an (kleinste Quadrate). \Verb{p0}: Startwerte, \Verb{maxfev}: höchstens so viele Funktionsaufrufe. Rückgabe: beste Parameter und ihre \textbf{Kovarianzmatrix}. Die Wurzeln ihrer Diagonale sind die Standardfehler der Parameter. Findet es keine Lösung: \Verb{RuntimeError}. \\
+\end{glossar}
+
+\subsection{matplotlib}
+
+\begin{glossar}[Baustein]
+Figure, Axes & Eine \textbf{Figure} ist das ganze Bild, eine \textbf{Axes} ein einzelnes Diagramm darin (mit Achsen). Ein Bild kann mehrere Axes untereinander haben. \\
+\Verb{matplotlib.use("Agg")} & Zeichnen ohne Fenster, nur in Dateien. Muss vor \Verb{import matplotlib.pyplot} stehen. \\
+\Verb{plt.subplots(z, 1, ...)} & neues Bild mit \texttt{z} Diagrammen untereinander. \Verb{figsize=(6.3, h)} in Zoll (6,3\,Zoll = \SI{16}{cm}, passt auf eine A4-Seite), \Verb{sharex=True}: gemeinsame Zeitachse, \Verb{squeeze=False}: immer ein 2D-Array von Axes, \Verb{layout="constrained"}: Abstände automatisch. \\
+\Verb{fig.subplots(3, 1, height_ratios=[...])} & wie oben, mit unterschiedlichen Höhen. \\
+\Verb{fig.suptitle(text)} & Überschrift über dem ganzen Bild. \\
+\Verb{ax.plot(x, y, color, lw, ls, alpha, label)} & Linie. \Verb{lw}: Strichstärke, \Verb{ls}: Strichart (\Verb{"--"} gestrichelt, \Verb{":"} gepunktet, \Verb{"-."} Strichpunkt), \Verb{alpha}: Deckkraft, \Verb{label}: Text in der Legende. \Verb{"o-"}: Punkte mit Linie. \Verb{ms}: Größe der Punkte, \Verb{mfc="none"}: offene Punkte. \\
+\Verb{ax.semilogy} & wie \Verb{plot}, aber $y$-Achse logarithmisch. \\
+\Verb{ax.scatter(x, y, c=t, cmap, s)} & einzelne Punkte, eingefärbt nach \texttt{t} mit der Farbskala \Verb{cmap}, Größe \texttt{s}. \\
+\Verb{ax.errorbar(x, y, yerr)} & Punkte mit Fehlerbalken. \\
+\Verb{ax.axvline}, \Verb{ax.axhline} & senkrechte bzw.\ waagrechte Linie über das ganze Diagramm. \\
+\Verb{ax.axvspan(a, b)} & senkrechter Streifen von $a$ bis $b$. \\
+\Verb{ax.text(x, y, s, transform=...)} & Text an einer Stelle. \Verb{ax.transAxes}: Koordinaten als Anteil des Diagramms (0 bis 1). \Verb{ax.get_xaxis_transform()}: $x$ in Datenwerten, $y$ als Anteil. \\
+\Verb{ax.annotate("", xy, xytext, arrowprops)} & Pfeil von \Verb{xytext} nach \Verb{xy}. \Verb{"<->"}: Doppelpfeil. \\
+\Verb{ax.legend(...)}, \Verb{fig.legend(...)} & Legende im Diagramm bzw.\ fürs ganze Bild. \Verb{loc="outside lower center"}: unter dem Bild. \Verb{ncols}: Spalten. \\
+\Verb{fig.colorbar(...)} & Farbbalken mit Skala zu \Verb{scatter} oder \Verb{pcolormesh}. \\
+\Verb{ax.pcolormesh(t, f, P)} & Farbfläche: Farbe = Wert von $P$ an $(t, f)$. Für Spektrogramme. \Verb{vmin}/\Verb{vmax}: Farbbereich, \Verb{rasterized=True}: im PDF als Pixelbild (kleinere Datei). \\
+\Verb{LinearSegmentedColormap.from_list} & eigene Farbskala aus einer Liste von Farben. \\
+\Verb{ax.set_xlabel}, \Verb{set_ylim}, \Verb{set_aspect("equal")} & Beschriftung, Bereich, gleicher Maßstab in $x$ und $y$. \\
+\Verb{ax.axis("off")} & Achsen ausblenden (für Textfelder). \\
+\Verb{plt.rcParams} & Standardeinstellungen für alle Bilder (Schriftgröße, Farben, Gitter, \dots). \\
+\Verb{"$\Delta t_r$"} & Text zwischen Dollarzeichen setzt matplotlib als Formel (\emph{mathtext}, ähnlich LaTeX). \\
+\Verb{fig.savefig(pfad)}, \Verb{plt.close(fig)} & speichern (Format aus der Endung) und Speicher freigeben. \\
+\end{glossar}
+
+\subsection{Die Physik nach Garcia \& Hubbard (1988)}\label{sec:physik}
+
+Die Gleichungsnummern im Code beziehen sich auf A.~Garcia, M.~Hubbard, \emph{Spin reversal of the rattleback: theory and experiment}, Proc.\ R.\ Soc.\ Lond.\ A \textbf{418}, 165--197 (1988), wie in der Ausarbeitung (Einlage 2) zitiert.
+
+\begin{glossar}[Größe]
+$\vec\omega$, $\vec u$ & Drehrate und Senkrechte (Einheitsvektor nach oben), beide im Körpersystem. \\
+Spin $n$ & $n = \vec u \cdot \vec\omega$: Drehrate um die Senkrechte. \\
+$t_0$, $n_i$ & Zeitpunkt des Loslassens und Spin dabei (\emph{initial}). \\
+$t_r$, $\Delta t_r$ & Zeitpunkt der Umkehr ($n = 0$) und Umkehrzeit $\Delta t_r = t_r - t_0$. \\
+$I_3$ & Trägheitsmoment um die Hochachse ($J_{zz}$). \\
+Energien & $E_\text{rot} = \tfrac12\vec\omega^\mathsf{T} J \vec\omega$ (Drehung um den Schwerpunkt), $E_\text{trans} = \tfrac12 M v^2$ (Bewegung des Schwerpunkts, beim Rollen $\vec v = \vec r \times \vec\omega$), $E_\text{pot} = M g\,(h - a)$ (Lage, ab der Ruhelage). Summe $E$. \\
+$E_\text{spin}$, $E_0$ & $E_\text{spin} = \tfrac12 I_3 n^2$. Die \textbf{Schwingungsenergie} ist der Rest: $E_0 = E - \tfrac12 I_3 n^2$ (Gl.\,43). \\
+$E_\text{kipp}$, $E_\text{roll}$ & Aufteilung der Schwingungsenergie auf die beiden Schwingungen (für kleine Winkel). \\
+$K$ & dimensionslose \textbf{Drehmomentkonstante}: Über die Schwingungen gemittelt gilt $I_3\,\dot n = K E_0$ (Gl.\,41). Ihr Vorzeichen sagt, in welche Richtung eine Schwingung den Spin treibt. Für die Kipp- und die Rollschwingung ist es verschieden. \\
+$n_0$ & Spin, der zur gesamten Energie gehört: $\tfrac12 I_3 n_0^2 = E$. \\
+$p$ & Anteil der Anfangsenergie, der im Spin steckt: $p = \tfrac12 I_3 n_i^2 / E = (n_i/n_0)^2$. $1-p$ steckt in der Schwingung. \\
+$\varepsilon_\text{rms}$ & Fehlermaß (Gl.\,54): $\|n_\text{mess} - n_\text{Modell}\| / \|n_\text{mess}\|$. 0 = perfekt. \\
+$\mu$, $E_\text{ms}$ & Haftreibungszahl und \textbf{Rutschgrenze} (Gl.\,22): die größte Schwingungsenergie, bei der der Stein noch nicht rutscht. \\
+$f_t/f_n$ & Verhältnis von Tangential- zu Normalkraft am Kontaktpunkt, das zum Rollen ohne Gleiten nötig ist. Größer als $\mu$ heißt: Der Stein rutscht. \\
+Kielwinkel $\xi$ & Winkel zwischen der Hauptträgheitsachse und der langen Achse ($\approx -2{,}4^\circ$). Diese kleine Verdrehung koppelt Kippen und Rollen und ist die Ursache der Umkehr. \\
+Moden & Für kleine Winkel und ohne Spin schwingt der Stein in zwei Grundformen: \textbf{Kippen} (um $y$, schnell, $\approx\SI{6.8}{Hz}$) und \textbf{Rollen} (um $x$, langsam, $\approx\SI{2.2}{Hz}$). \\
+Modalkoordinaten & Die Ausschläge der beiden Grundformen, aus Kipp- und Rollwinkel zurückgerechnet. \\
+Wachstumsrate $\gamma$ & Wächst eine Amplitude wie $A = A_0 e^{\gamma t}$, ist $\gamma$ die Rate (positiv: wächst, negativ: klingt ab). \\
+\end{glossar}
+
+\begin{physik}[Herleitung: Spinmodell (Gl.\,44, 45)]
+Gl.\,(41) mit Gl.\,(43) und konstanter Energie $E = \tfrac12 I_3 n_0^2$ (keine Verluste):
+\[ I_3\,\dot n = K E_0 = K\left(E - \tfrac12 I_3 n^2\right) \quad\Longrightarrow\quad \dot n = \frac{K}{2}\left(n_0^2 - n^2\right). \]
+Diese Differentialgleichung löst
+\[ n(t) = n_0 \tanh\!\Big(\tfrac12 K n_0\,(t - t_r)\Big), \]
+denn $\dot n = n_0 \cdot \tfrac12 K n_0 \,(1 - \tanh^2) = \tfrac{K}{2}(n_0^2 - n^2)$. Bei $t = t_r$ ist $n = 0$, dort ist die Steigung am größten: $\dot n(t_r) = \tfrac12 K n_0^2$. Für $t \to \infty$ geht $n \to n_0$, der Spin hat dann das Vorzeichen von $n_0$. Das ist \Verb{stein.spinmodell}, und Z.\,286 nutzt die Steigung bei $t_r$ als Startwert für $K$.
+\end{physik}
+
+\begin{physik}[Herleitung: Umkehrzeit (Gl.\,46')]
+Beim Loslassen ist $n(t_0) = n_i$ mit $n_i^2 = p\,n_0^2$, und $n_i$ hat das \emph{andere} Vorzeichen als $n_0$ (vor der Umkehr). Also $\tanh\!\big(\tfrac12 K n_0 (t_0 - t_r)\big) = n_i / n_0 = -\sqrt p$, und damit
+\[ \tfrac12 K n_0\, \Delta t_r = \operatorname{artanh}\sqrt p = \tfrac12\ln\frac{1+\sqrt p}{1-\sqrt p} \quad\Longrightarrow\quad \Delta t_r = \frac{1}{K n_0}\ln\frac{(1+\sqrt p)^2}{1-p}. \]
+(Erweitern mit $1+\sqrt p$: $\frac{1+\sqrt p}{1-\sqrt p} = \frac{(1+\sqrt p)^2}{1-p}$.) Eine Umkehr gibt es nur, wenn $K n_0 > 0$, also $K$ und $n_0$ dasselbe Vorzeichen haben. Je kleiner der Schwingungsanteil $1 - p$, desto länger dauert es. Das ist \Verb{stein.umkehrzeit_gh}.
+\end{physik}
+
+\begin{physik}[Herleitung: $K$ direkt aus den Messdaten (Z.\,298--310)]
+Gl.\,(41) sagt, dass $y = I_3 \dot n$ (über die Schwingungen gemittelt) proportional zu $x = E_0$ ist, mit Steigung $K$ und ohne Achsenabschnitt. Die Ausgleichsgerade durch den Ursprung minimiert $\sum (y_k - K x_k)^2$. Ableiten nach $K$ und null setzen gibt
+\[ K = \frac{\sum_k x_k y_k}{\sum_k x_k^2}. \]
+\end{physik}
+
+\begin{physik}[Rutschen und nötige Reibung]
+Am Kontaktpunkt wirkt die Kraft $\vec f = M\,(\dot{\vec v} + g\,\vec u)$ (Gl.\,1, Schwerpunktsatz). Ihr Anteil entlang $\vec u$ ist die Normalkraft $f_n$, der Rest die Tangentialkraft $f_t$. Ohne Rutschen muss $f_t \le \mu f_n$ gelten. Das Programm berechnet $f_t / f_n$ zu jedem Zeitpunkt (\Verb{stein.noetige_reibung}) und vergleicht mit einem angenommenen $\mu = 0{,}3$. $E_\text{ms}$ (Gl.\,22) ist die daraus folgende Energiegrenze: $E_\text{ms} = \tfrac12\mu^2\alpha^2\frac{\varphi}{1-\varphi}\,M g a$ mit den Parametern $\alpha$ und $\varphi$ aus Gl.\,(9).
+\end{physik}
+
+\subsection{Was aus \texttt{stein.py} benutzt wird}
+
+\begin{tabelle}{L{4.6cm}L{11.5cm}}{\sffamily\bfseries Funktion / Attribut & \sffamily\bfseries Eingabe $\to$ Ausgabe}
+\Verb{stein_fuer(stab_mm)} & $\to$ \Verb{Stein}-Objekt. Attribute: \Verb{masse} (kg), \Verb{J} (Trägheitstensor $3\times3$, kg\,m²), \Verb{a} (Schwerpunkthöhe über dem Kontaktpunkt in Ruhe, m), \Verb{rho_x}, \Verb{rho_y} (Krümmungsradien der Unterseite, m), \Verb{hauptmomente} ($I_1 \le I_2 \le I_3$), \Verb{kielwinkel_grad}, \Verb{eisenstab_mm}, \Verb{quelle}, Methode \Verb{parameter_gh()} (Wörterbuch der Parameter aus Gl.\,9: \texttt{alpha, beta, gamma, theta, phi, xi\_grad}). \\
+\Verb{senkrechte_aus_winkeln(kipp, roll)} & $\to$ $\vec u = (\sin\theta_K,\ \sin\theta_R,\ \sqrt{1 - \sin^2\theta_K - \sin^2\theta_R})$, Form \texttt{(N, 3)}. \\
+\Verb{energien(modell, u, w)} & $\to$ Wörterbuch mit Arrays: \Verb{E_rot}, \Verb{E_trans}, \Verb{E_pot}, \Verb{E_ges}, \Verb{E_spin}, \Verb{E_0}, \Verb{E_kipp}, \Verb{E_roll} (in J). \\
+\Verb{noetige_reibung(modell, u, w, w_punkt)} & $\to$ $f_t/f_n$ für jeden Messpunkt. \\
+\Verb{lineare_moden(modell)} & $\to$ (Frequenzen in Hz \texttt{[Kippen, Rollen]}, Schwingungsformen als Spalten einer $2\times2$-Matrix, Zeilen = Drehung um $x$ und um $y$). \\
+\Verb{drehmomentkonstanten(modell, A)} & $\to$ $(K_\text{kipp}, K_\text{roll})$ bei Amplitude $A$ in Grad, durch Simulation bestimmt: Stein ohne Spin mit reiner Kipp- bzw.\ Rollschwingung starten und messen, wie schnell der Spin im Mittel wächst. \\
+\Verb{spinmodell(t, n0, K, t_r)} & $\to$ $n_0\tanh(\tfrac12 K n_0 (t - t_r))$. \\
+\Verb{umkehrzeit_gh(K, n0, p)} & $\to$ $\ln\big((1+\sqrt p)^2/(1-p)\big)/(K n_0)$. \\
+\Verb{simuliere(modell, w0, u0, t)} & $\to$ (Zeiten, $\vec\omega(t)$, $\vec u(t)$) aus den Bewegungsgleichungen (Gl.\,3 und 8a, Rollen ohne Gleiten, ohne Verluste), Startzustand $(\vec\omega_0, \vec u_0)$. \\
+\Verb{max_schwingungsenergie(modell, mu)} & $\to$ $E_\text{ms}$ nach Gl.\,(22) in J. \\
+\end{tabelle}
+
+% ------------------------------------------------------------------
+\section{Aufbau und Datenstrukturen}
+
+\subsection{Gliederung der Datei}
+
+\begin{tabelle}{L{2.2cm}L{13.9cm}}{\sffamily\bfseries Zeilen & \sffamily\bfseries Inhalt}
+1--24 & Beschreibung (Docstring) \\
+25--44 & Importe \\
+46--84 & Ordner, Konstanten, Farben, Schrift, Dezimalkomma, Funktion \Verb{z} \\
+87--160 & \textbf{Laden}: \Verb{kopf_lesen}, \Verb{aus_dateiname}, \Verb{messung_laden} \\
+163--429 & \textbf{Rechnen}: \Verb{glaetten}, \Verb{einhuellende}, \Verb{nulldurchgang}, \Verb{ereignisse}, \Verb{startenergie}, \Verb{spinmodell_anpassen}, \Verb{drehmoment_test}, \Verb{theorie_K}, \Verb{vorhersage}, \Verb{simulation}, \Verb{modalkoordinaten}, \Verb{moden} \\
+432--772 & \textbf{Bilder}: Hilfsfunktionen und \Verb{bild_rohdaten} bis \Verb{bild_position} \\
+775--952 & \textbf{Ablauf}: \Verb{als_zahl}, \Verb{auswerten}, \Verb{zusammenfassung}, \Verb{main} \\
+\end{tabelle}
+
+\subsection{Die Wörterbücher, in denen alles steckt}
+
+Das Programm benutzt keine eigenen Klassen. Alle Ergebnisse stehen in Wörterbüchern (\Verb{dict}), die von Funktion zu Funktion gereicht werden.
+
+\begin{tabelle}{L{1.7cm}L{3.0cm}L{11.0cm}}{\sffamily\bfseries Name & \sffamily\bfseries Erzeugt von & \sffamily\bfseries Schlüssel und Inhalt}
+\Verb{d} & \Verb{messung_laden} & \textbf{die Messung}: \Verb{pfad}, \Verb{name}, \Verb{meta} (Dateikopf), \Verb{person}, \Verb{stab}, \Verb{rate}, \Verb{t} \texttt{(N,)}, \Verb{acc} \texttt{(N,3)}, \Verb{w} \texttt{(N,3)}, \Verb{kipp}, \Verb{roll}, \Verb{dreh} (rad), \Verb{spin}, \Verb{pos} \texttt{(N,2)} in mm, \Verb{u} \texttt{(N,3)}, \Verb{luecken}, \Verb{kalibrierung} (von, bis), \Verb{hochgehoben_s}, \Verb{stein} (Modell), \Verb{kopf} (Bildtitelzeilen). Später dazu: \Verb{spin_glatt}, \Verb{K_tabelle}, \Verb{amplitude}. \\
+\Verb{E} & \Verb{stein.energien} & \textbf{Energien} je Messpunkt: \Verb{E_rot}, \Verb{E_trans}, \Verb{E_pot}, \Verb{E_ges}, \Verb{E_spin}, \Verb{E_0}, \Verb{E_kipp}, \Verb{E_roll}. \Verb{E_glatt}: dasselbe geglättet. \\
+\Verb{e} & \Verb{ereignisse} & \textbf{Ereignisse}: \Verb{art}, \Verb{umkehrungen} (Liste), \Verb{i0}, \Verb{t0}, \Verb{dt0}, \Verb{n_i}, \Verb{i_bew}, \Verb{i_max}, \Verb{fit} (Bereich), \Verb{umkehrzeit}, \Verb{umkehrzeit_fehler}, \Verb{halbwertszeit}. Je Umkehr: \Verb{t_r}, \Verb{dt_r}, \Verb{i_r}, \Verb{i_nach}, \Verb{t_nach}, \Verb{n_nach}. \\
+\Verb{fit} & \Verb{spinmodell_anpassen} & \Verb{n0}, \Verb{K}, \Verb{t_r}, \Verb{fehler}, \Verb{t}, \Verb{modell}, \Verb{eps}, \Verb{p}, \Verb{umkehrzeit}. \\
+\Verb{test} & \Verb{drehmoment_test} & \Verb{K}, \Verb{x} ($E_0$), \Verb{y} ($I_3\dot n$), \Verb{t}. \\
+\Verb{vorh} & \Verb{vorhersage} & \Verb{K}, \Verb{mode}, \Verb{n0}, \Verb{p}, \Verb{E_ges}, \Verb{umkehrzeit}. \\
+\Verb{sim} & \Verb{simulation} & \Verb{t}, \Verb{w}, \Verb{u}, \Verb{n}, \Verb{E}, \Verb{umkehrzeit}, \Verb{vergleich_s}, \Verb{eps}, \Verb{drift}. \\
+\Verb{m} & \Verb{moden} & \Verb{eta} (Modalkoordinaten), \Verb{kipp} und \Verb{roll} (je \Verb{f_theo}, \Verb{f_mess}, \Verb{huelle}), \Verb{wachstum}, \Verb{amplitude_grad}. \\
+\Verb{ergebnis} & \Verb{auswerten} & alle Zahlen für \texttt{ergebnis.json} (Abschnitt~\ref{sec:json}). \\
+\end{tabelle}
+
+\begin{tabelle}{L{2.6cm}L{13.5cm}}{\sffamily\bfseries \texttt{e["art"]} & \sffamily\bfseries Bedeutung}
+\texttt{keine Bewegung} & Drehrate nie über \SI{0.5}{rad/s}, oder weniger als \SI{1}{s} Bewegung. \\
+\texttt{kein Spin} & bewegt, aber der geglättete Spin war nie deutlich von 0 verschieden. \\
+\texttt{Umkehr} & angedreht, und der Spin hat das Vorzeichen gewechselt. \\
+\texttt{keine Umkehr} & angedreht in der stabilen Richtung, kein Vorzeichenwechsel. \\
+\texttt{Anstoß} & ohne Spin angestoßen, der Spin baut sich von selbst auf. \\
+\end{tabelle}
+
+\subsection{Die acht Bilder}
+
+\begin{tabelle}{L{3.0cm}L{13.1cm}}{\sffamily\bfseries Datei & \sffamily\bfseries Inhalt}
+\texttt{1\_rohdaten} & Drehrate und Beschleunigung, alle drei Achsen, mit Kalibrierphase und $t_0$, $t_r$ \\
+\texttt{2\_winkel} & Kipp-, Roll-, Drehwinkel und Spin (gemessen und geglättet) \\
+\texttt{3\_umkehrzeit} & Spin mit Spinmodell und Simulation, Pfeil $\Delta t_r$, Residuen, alle Zahlen als Text \\
+\texttt{4\_spinmodell} & Energieaustausch $E$, $E_\text{spin}$, $E_0$; $I_3\dot n$ gegen $E_0$ (Gl.\,41); $K$ gegen Amplitude \\
+\texttt{5\_energie} & Energien; $E_0$, $E_\text{kipp}$, $E_\text{roll}$ logarithmisch mit Rutschgrenze; nötige Reibung \\
+\texttt{6\_moden} & Spektrogramme von Kipp- und Rollschwingung; Amplituden mit Wachstumsgerade \\
+\texttt{7\_simulation} & Spin und $E_0$ gemessen gegen simuliert; Kipp- und Rollwinkel der ersten \SI{2.5}{s} \\
+\texttt{8\_position} & Weg des Sensors auf dem Boden, Position über der Zeit \\
+\end{tabelle}
+
+\clearpage
+\subsection{Flussdiagramm: Gesamtablauf}
+
+\begin{center}
+\begin{tikzpicture}[node distance=3.6mm]
+  \node[start] (s) {\texttt{main()} \textcolor{tinte!60}{Z.\,920}};
+  \node[schritt=5.6cm,below=of s] (a1) {Argumente lesen, Ordner anlegen, CSV-Dateien\\in \texttt{messungen/} auflisten (ohne \texttt{\_roh}) \textcolor{tinte!60}{Z.\,921--926}};
+  \node[frage=2.6cm,below=of a1] (q1) {Auswahl\\angegeben?};
+  \node[neben=3.2cm,right=9mm of q1] (b1) {nur Dateien, die so\\beginnen \textcolor{tinte!60}{Z.\,928}};
+  \node[neben=3.2cm,left=9mm of q1] (b2) {ohne \texttt{--alle}: nur neue\\oder geänderte \textcolor{tinte!60}{Z.\,929--931}};
+  \node[frage=2.6cm,below=9mm of q1] (q2) {noch eine\\Datei?};
+  \node[schritt=5.6cm,below=of q2,fill=orange!10] (a2) {\texttt{auswerten(pfad, ziel)} \textcolor{tinte!60}{Z.\,784}};
+  \node[schritt=5.6cm,below=of a2] (a3) {\texttt{messung\_laden}: CSV, Lücken, Hochheben, Modell \textcolor{tinte!60}{Z.\,107}};
+  \node[schritt=5.6cm,below=of a3] (a4) {Spin glätten, Energien, nötige Reibung \textcolor{tinte!60}{Z.\,788--793}};
+  \node[schritt=5.6cm,below=of a4] (a5) {\texttt{ereignisse}: $t_0$, $t_r$, Art der Messung \textcolor{tinte!60}{Z.\,795}};
+  \node[schritt=5.6cm,below=of a5,fill=lila!10] (a6) {Theorie: Moden, $K$-Tabelle; Spinmodell anpassen,\\Gl.\,(41) prüfen, Vorhersage, Simulation, Moden\\\textcolor{tinte!60}{Z.\,796--804}};
+  \node[daten=5.6cm,below=of a6] (a7) {acht Bilder zeichnen \textcolor{tinte!60}{Z.\,806--814}};
+  \node[daten=5.6cm,below=of a7] (a8) {\texttt{ergebnis.json} und \texttt{ergebnis.txt} \textcolor{tinte!60}{Z.\,816--879}};
+  \node[schritt=5.6cm,below=of a8] (a9) {Zahlen im Terminal ausgeben \textcolor{tinte!60}{Z.\,938}};
+  \node[neben=3.0cm,right=9mm of a5] (f) {Fehler: Meldung,\\weiter mit der\\nächsten Datei \textcolor{tinte!60}{Z.\,939--940}};
+  \node[schritt=5.6cm,left=10mm of a5,text width=3.4cm] (z) {\texttt{zusammenfassung}:\\CSV und Bild über alle\\Messungen \textcolor{tinte!60}{Z.\,883}};
+  \node[ende,below=6mm of z] (e) {Ordner öffnen, Ende\\\textcolor{tinte!60}{Z.\,942--948}};
+  \coordinate (R) at ($(f.east)+(0.4,0)$);
+  \draw[pfeil] (s) -- (a1); \draw[pfeil] (a1) -- (q1);
+  \draw[pfeil] (q1) -- node[ja,above]{ja} (b1); \draw[pfeil] (q1) -- node[nein,above]{nein} (b2);
+  \draw[pfeil] (b1.south) |- ($(q1.south)!0.5!(q2.north)$); \draw[pfeil] (b2.south) |- ($(q1.south)!0.5!(q2.north)$);
+  \draw[pfeil] (q2) -- node[ja,right]{ja} (a2);
+  \foreach \a/\b in {a2/a3,a3/a4,a4/a5,a5/a6,a6/a7,a7/a8,a8/a9} \draw[pfeil] (\a) -- (\b);
+  \draw[gestrichelt] (a4.east) -| (f.north);
+  \draw[linie] (a9.east) -- (a9.east -| R);
+  \draw[linie] (f.east) -- (f.east -| R);
+  \draw[pfeil] (a9.east -| R) -- (q2.east -| R) -- (q2.east);
+  \draw[pfeil] (q2.west) -- node[nein,above]{nein} (q2.west -| z) -- (z.north);
+  \draw[pfeil] (z) -- (e);
+\end{tikzpicture}
+\end{center}
+
+\clearpage
+\subsection{Flussdiagramm: \texttt{ereignisse} -- welche Art Messung?}
+
+\begin{center}
+\begin{tikzpicture}[node distance=4mm]
+  \node[start] (s) {\texttt{ereignisse(d)} \textcolor{tinte!60}{Z.\,184}};
+  \node[frage=2.8cm,below=of s] (q1) {$|\vec\omega| > 0{,}5$ für\\mindestens 1\,s?};
+  \node[ende,right=10mm of q1] (r1) {„keine Bewegung“};
+  \node[schritt=5.4cm,below=of q1] (a1) {Abschnitte mit deutlich positivem bzw.\\negativem geglättetem Spin suchen \textcolor{tinte!60}{Z.\,197--204}};
+  \node[frage=2.8cm,below=of a1] (q2) {Abschnitte\\gefunden?};
+  \node[ende,right=10mm of q2] (r2) {„kein Spin“};
+  \node[frage=2.8cm,below=of q2] (q3) {Spin-Maximum\\< 1,5\,s nach Beginn?};
+  \node[schritt=4.4cm,below left=8mm and -12mm of q3] (a2) {\textbf{angedreht}: $t_0$ = Maximum des\\kaum geglätteten Spins, $n_i$, $\Delta t_0$\\\textcolor{tinte!60}{Z.\,214--222}};
+  \node[schritt=4.4cm,below right=8mm and -12mm of q3] (a3) {\textbf{angestoßen}: $t_0$ = Bewegungsbeginn\\\textcolor{tinte!60}{Z.\,223--224}};
+  \node[schritt=5.4cm,below=26mm of q3] (a4) {jeden Vorzeichenwechsel zwischen zwei Abschnitten:\\$t_r$ (Nulldurchgang) und $\Delta t_r$ \textcolor{tinte!60}{Z.\,227--238}};
+  \node[frage=2.8cm,below=of a4] (q4) {angedreht?};
+  \node[ende,right=10mm of q4,text width=3.2cm] (r3) {„Anstoß“, Fit bis zur\\halben Spinhöhe \textcolor{tinte!60}{Z.\,240--244}};
+  \node[frage=2.8cm,below=of q4] (q5) {Umkehr\\gefunden?};
+  \node[ende,right=10mm of q5,text width=3.2cm] (r4) {„Umkehr“: $\Delta t_r$ und Fehler,\\Fit bis kurz nach $t_r$ \textcolor{tinte!60}{Z.\,245--252}};
+  \node[ende,below=of q5,text width=4.2cm] (r5) {„keine Umkehr“:\\Halbwertszeit des Spins \textcolor{tinte!60}{Z.\,253--257}};
+  \draw[pfeil] (s) -- (q1);
+  \draw[pfeil] (q1) -- node[nein,above]{nein} (r1); \draw[pfeil] (q1) -- node[ja,right]{ja} (a1);
+  \draw[pfeil] (a1) -- (q2);
+  \draw[pfeil] (q2) -- node[nein,above]{nein} (r2); \draw[pfeil] (q2) -- node[ja,right]{ja} (q3);
+  \draw[pfeil] (q3.south west) -- node[ja,left]{ja} (a2.north);
+  \draw[pfeil] (q3.south east) -- node[nein,right]{nein} (a3.north);
+  \draw[pfeil] (a2.south) -- (a4.north -| a2.south);
+  \draw[pfeil] (a3.south) -- (a4.north -| a3.south);
+  \draw[pfeil] (a4) -- (q4);
+  \draw[pfeil] (q4) -- node[nein,above]{nein} (r3); \draw[pfeil] (q4) -- node[ja,right]{ja} (q5);
+  \draw[pfeil] (q5) -- node[ja,above]{ja} (r4); \draw[pfeil] (q5) -- node[nein,right]{nein} (r5);
+\end{tikzpicture}
+\end{center}
+
+% ------------------------------------------------------------------
+\clearpage
+\section{Der Code, Schnipsel für Schnipsel}
+
+\subsection{Beschreibung (Z.\,1--24)}
+
+\begin{code}{1}{19-23}{\texttt{auswerten.py} \textbullet{} Zeilen 1--24}
+"""Auswertung der Wackelstein-Messungen.
+
+Start per Doppelklick auf auswerten.command. Ohne Angaben wertet das Programm jede
+Messung in messungen/ aus, für die es noch keine aktuelle Auswertung gibt, und
+erneuert danach die Übersicht über alle Messungen. Die Ergebnisse landen in auswertung/:
+
+    auswertung/<messung>/1_rohdaten.png ... 8_position.png   (jeweils auch als PDF)
+    auswertung/<messung>/ergebnis.txt                         alle Zahlen zum Nachlesen
+    auswertung/zusammenfassung.csv                            eine Zeile pro Messung
+    auswertung/umkehrzeiten.png                               Umkehrzeiten aller Messungen
+
+Im Terminal geht auch:
+    ./auswerten.command messung1      nur Messungen, deren Dateiname so beginnt
+    ./auswerten.command --alle        alles neu auswerten
+
+Welcher Stein zu einer Messung gehört, steht im Dateinamen: messung1_kiko_20mm.csv
+heißt Eisenstab 20 mm. Masse, Schwerpunkt und Trägheitstensor kommen dann aus stein.py.
+
+Die Physik folgt Garcia & Hubbard (1988), wie in der Ausarbeitung (Einlage 2):
+Spin n = u·w, Rollbedingung v = r × w (Gl. 6), Bewegungsgleichungen (Gl. 3, 8a),
+Schwingungsenergie E_0 = E - ½ I_3 n² (Gl. 43), Spinmodell (Gl. 44, 45),
+Umkehrzeit (Gl. 46'), mittleres Drehmoment = K E_0 (Gl. 41), Rutschgrenze (Gl. 22)
+und das Fehlermaß ε_rms (Gl. 54).
+"""
+\end{code}
+
+\begin{zeilen}
+\Z{1--17} Modul-Docstring: Start, was ausgewertet wird, welche Dateien entstehen, wie man es im Terminal aufruft, und dass die Stablänge im Dateinamen steht.
+\Z{19--23} Welche Gleichungen aus Garcia \& Hubbard benutzt werden (siehe Abschnitt~\ref{sec:physik}).
+\end{zeilen}
+
+\subsection{Importe (Z.\,25--44)}
+
+\begin{code}{25}{34-36,40-42}{\texttt{auswerten.py} \textbullet{} Zeilen 25--44}
+import json
+import locale
+import os
+import re
+import subprocess
+import sys
+import textwrap
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")   # nur Dateien schreiben, keine Fenster
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from matplotlib.colors import LinearSegmentedColormap
+from scipy.ndimage import gaussian_filter1d, maximum_filter1d
+from scipy.optimize import curve_fit
+from scipy.signal import butter, hilbert, savgol_filter, sosfiltfilt, spectrogram, welch
+
+import stein
+\end{code}
+
+\begin{zeilen}
+\Z{25--32} Standardbibliothek: \Verb{json}, \Verb{locale}, \Verb{os}, \Verb{re}, \Verb{subprocess}, \Verb{sys}, \Verb{textwrap}, \Verb{Path}.
+\Z{34--36} Erst \Verb{matplotlib} laden und auf \Verb{"Agg"} stellen (keine Fenster), \emph{dann} \Verb{pyplot}. Die Reihenfolge ist wichtig: Danach lässt sich die Zeichenart nicht mehr umstellen.
+\Z{37--39} NumPy, pandas und die Farbskalen-Klasse.
+\Z{40--42} Die SciPy-Funktionen aus Abschnitt 2.3: Glättung (\Verb{scipy.ndimage}), Kurvenanpassung (\Verb{scipy.optimize}), Filter und Spektren (\Verb{scipy.signal}).
+\Z{44} Das Modell des Steins.
+\end{zeilen}
+
+\subsection{Ordner und Konstanten (Z.\,46--54)}
+
+\begin{code}{46}{50-51,53-54}{\texttt{auswerten.py} \textbullet{} Zeilen 46--54}
+ORDNER = Path(__file__).resolve().parent
+MESSORDNER = ORDNER / "messungen"
+AUSWERTORDNER = ORDNER / "auswertung"
+
+REIBUNG_ANGENOMMEN = 0.3   # Haftreibungskoeffizient PLA auf Glas, nur angenommen (bitte messen)
+GLAETTUNG_S = 0.25         # Breite des Gauß-Fensters für "über die Schwingungen gemittelte" Größen.
+                           # Dämpft die Rollschwingung (gut 2 Hz) auf unter 1 %, die Kippschwingung ganz.
+AMPLITUDEN_GRAD = np.array([0.3, 1, 2, 3, 4, 6, 8, 10])   # für K abhängig von der Amplitude
+HOCHGEHOBEN_GRAD = 45      # stärker geneigt war der Stein nicht mehr auf dem Tisch, sondern in der Hand
+\end{code}
+
+\begin{variablen}
+\Verb{ORDNER} & \Verb{Path} & Ordner dieser Datei. \\
+\Verb{MESSORDNER} & \Verb{Path} & \texttt{messungen/} daneben (Eingabe). \\
+\Verb{AUSWERTORDNER} & \Verb{Path} & \texttt{auswertung/} daneben (Ausgabe). \\
+\Verb{REIBUNG_ANGENOMMEN} & \Verb{float} & $\mu = 0{,}3$ für PLA auf Glas. Nur angenommen, nicht gemessen. \\
+\Verb{GLAETTUNG_S} & \Verb{float} & $\sigma = \SI{0.25}{s}$: Breite der Gauß-Glättung, mit der „über die Schwingungen gemittelt“ wird. \\
+\Verb{AMPLITUDEN_GRAD} & \Verb{ndarray (8,)} & Amplituden in Grad, für die $K$ berechnet wird. \\
+\Verb{HOCHGEHOBEN_GRAD} & \Verb{int} & \SI{45}{\degree}: stärker geneigt kann der Stein auf dem Tisch nicht sein, dann ist er in der Hand. \\
+\end{variablen}
+
+\begin{beispiel}[Zum Nachrechnen: warum $\sigma = \SI{0.25}{s}$]
+Eine Gauß-Glättung mit Breite $\sigma$ dämpft eine Schwingung der Frequenz $f$ auf den Bruchteil $e^{-2\pi^2\sigma^2 f^2}$. Rollen ($f \approx \SI{2.16}{Hz}$): $e^{-2\pi^2 \cdot 0{,}0625 \cdot 4{,}67} = e^{-5{,}8} \approx 0{,}3\,\%$. Kippen ($\approx\SI{6.8}{Hz}$): $e^{-57}$, also null. Der langsame Verlauf des Spins (Sekunden) bleibt dagegen erhalten.
+\end{beispiel}
+
+\subsection{Farben und Schrift (Z.\,56--69)}
+
+\begin{code}{56}{57}{\texttt{auswerten.py} \textbullet{} Zeilen 56--69}
+# Farben: jede Größe behält ihre Farbe in allen Bildern
+FARBE = {"kipp": "#2a78d6", "roll": "#eb6834", "spin": "#1baf7a",
+         "rot": "#6250d6", "trans": "#eda100", "pot": "#e34948",
+         "text": "#0b0b0b", "grau": "#52514e", "hell": "#a9a8a3", "gitter": "#e6e5e1"}
+
+plt.rcParams.update({
+    "font.size": 10, "axes.titlesize": 10, "axes.labelsize": 10, "legend.fontsize": 10,
+    "xtick.labelsize": 10, "ytick.labelsize": 10, "figure.titlesize": 10,
+    "text.color": FARBE["text"], "axes.labelcolor": FARBE["text"], "axes.edgecolor": FARBE["grau"],
+    "xtick.color": FARBE["grau"], "ytick.color": FARBE["grau"],
+    "axes.grid": True, "grid.color": FARBE["gitter"], "grid.linewidth": 0.6,
+    "axes.spines.top": False, "axes.spines.right": False, "lines.linewidth": 1.2,
+    "legend.frameon": False, "savefig.dpi": 200, "pdf.fonttype": 42,
+})
+\end{code}
+
+\begin{zeilen}
+\Z{57--59} \Verb{FARBE}: Wörterbuch Name $\to$ Farbe als Hex-Code \texttt{\#RRGGBB} (Rot-, Grün-, Blauanteil je 00--FF). Jede physikalische Größe hat in allen Bildern dieselbe Farbe: Kippen blau, Rollen orange, Spin grün, \dots
+\Z{61--69} \Verb{plt.rcParams.update({...})} stellt die Voreinstellungen für alle Bilder ein: 10\,pt Schrift überall, Textfarben, Gitter an (hellgrau), obere und rechte Achsenlinie aus, Linienstärke 1,2, Legende ohne Rahmen, \SI{200}{dpi} für PNG. \Verb{"pdf.fonttype": 42} bettet die Schrift so ins PDF ein, dass Text später noch bearbeitbar ist.
+\end{zeilen}
+
+\subsection{Dezimalkomma (Z.\,70--84)}
+
+\begin{code}{70}{71-75,78,83-84}{\texttt{auswerten.py} \textbullet{} Zeilen 70--84}
+KOMMA = False   # Dezimalkomma an den Achsen, wenn das System die deutsche Einstellung kennt
+for _name in ("de_DE.UTF-8", "de_DE", "German_Germany.1252"):   # Mac/Linux, dann Windows
+    try:
+        locale.setlocale(locale.LC_NUMERIC, _name)
+        KOMMA = True
+        break
+    except locale.Error:
+        pass
+plt.rcParams["axes.formatter.use_locale"] = KOMMA
+
+
+def z(wert, format=".2f"):
+    """Zahl für Beschriftungen und Texte, mit Dezimalkomma."""
+    text = f"{wert:{format}}"
+    return text.replace(".", ",") if KOMMA else text
+\end{code}
+
+\begin{zeilen}
+\Z{70} Annahme: kein Komma.
+\Z{71--77} Drei Namen für die deutsche Einstellung durchprobieren (Mac/Linux und Windows heißen sie verschieden). Klappt \Verb{setlocale}, wird \Verb{KOMMA} wahr und die Schleife mit \Verb{break} verlassen. Klappt es nicht, wirft \Verb{setlocale} \Verb{locale.Error}, und es geht mit dem nächsten Namen weiter.
+\Z{78} matplotlib soll die Ländereinstellung für die Achsenzahlen benutzen, wenn es sie gibt.
+\Z{81--84} \Verb{z(wert, format=".2f")}: Zahl als Text mit Dezimalkomma für eigene Beschriftungen (die Ländereinstellung wirkt nur auf die Achsen). \Verb{f"{wert:{format}}"}: Das Format selbst kommt aus einer Variablen (verschachtelte Klammern). Dann jeden Punkt durch ein Komma ersetzen.
+\end{zeilen}
+
+\begin{beispiel}
+\Verb{z(3.14159)} $\to$ \texttt{"3,14"}, \Verb{z(20.0, "g")} $\to$ \texttt{"20"}, \Verb{z(-0.581, "+.3f")} $\to$ \texttt{"-0,581"}, \Verb{z(0.0123, ".2g")} $\to$ \texttt{"0,012"}.
+\end{beispiel}
+
+\subsection{Dateikopf und Dateiname lesen (Z.\,87--104)}
+
+\begin{code}{87}{96,103-104}{\texttt{auswerten.py} \textbullet{} Zeilen 87--104}
+# Laden
+
+def kopf_lesen(pfad):
+    """Die Zeilen '# schlüssel,wert' am Anfang der CSV als dict."""
+    meta = {}
+    with open(pfad, encoding="utf-8") as datei:
+        for zeile in datei:
+            if not zeile.startswith("#"):
+                break
+            schluessel, _, wert = zeile[1:].strip().partition(",")
+            meta[schluessel] = wert
+    return meta
+
+
+def aus_dateiname(pfad):
+    """Person und Länge des Eisenstabs aus dem Dateinamen, messung1_kiko_20mm -> ("kiko", 20.0)."""
+    treffer = re.search(r"_(kiko|janosch)_(\d+(?:\.\d+)?)mm", pfad.stem, re.IGNORECASE)
+    return (treffer.group(1).lower(), float(treffer.group(2))) if treffer else (None, None)
+\end{code}
+
+\begin{zeilen}
+\Z{89--98} \Verb{kopf_lesen}: Zeile für Zeile lesen, bis die erste Zeile ohne \texttt{\#} kommt. \Verb{zeile[1:]} ohne das \texttt{\#}, \Verb{.strip()} ohne Leerzeichen und Zeilenumbruch, \Verb{.partition(",")} teilt am ersten Komma. So bleibt bei \Verb{gyro_offset_rad_s,0.017,0.042,-0.011} der Wert \texttt{"0.017,0.042,-0.011"} zusammen. Rückgabe: Wörterbuch, alle Werte als Text.
+\Z{101--104} \Verb{aus_dateiname}: sucht im Dateinamen ohne Endung (\Verb{pfad.stem}) das Muster \Verb{_(kiko|janosch)_(\d+(?:\.\d+)?)mm}: Unterstrich, \texttt{kiko} oder \texttt{janosch} (\texttt{|} heißt „oder“), Unterstrich, Zahl (optional mit Nachkommastellen), \texttt{mm}. \Verb{re.IGNORECASE}: Groß-/Kleinschreibung egal. Treffer: \Verb{("kiko", 20.0)}, sonst \Verb{(None, None)}.
+\end{zeilen}
+
+\subsection{\texttt{messung\_laden}, Teil 1: lesen und Lücken füllen (Z.\,107--123)}
+
+\begin{code}{107}{109,115,119-123}{\texttt{auswerten.py} \textbullet{} Zeilen 107--123}
+def messung_laden(pfad):
+    meta = kopf_lesen(pfad)
+    tabelle = pd.read_csv(pfad, comment="#")
+    person, stab = aus_dateiname(pfad)
+    if stab is None:   # Datei umbenannt? Dann gelten die Angaben im Kopf der CSV
+        person, stab = meta.get("person", "unbekannt"), float(meta.get("eisenstab_mm", 20))
+        print(f"  Im Dateinamen steht keine Stablänge, nehme {z(stab, 'g')} mm aus dem Dateikopf.")
+    t = tabelle["t_s"].to_numpy()
+    rate = float(meta.get("rate_gemessen_hz", (len(t) - 1) / (t[-1] - t[0])))
+    spalten = ["ax_m_s2", "ay_m_s2", "az_m_s2", "wx_rad_s", "wy_rad_s", "wz_rad_s",
+               "kipp_grad", "roll_grad", "dreh_grad", "spin_rad_s", "x_mm", "y_mm"]
+    werte = tabelle[spalten].to_numpy()
+    luecken = int(np.sum(np.diff(t) > 1.5 / rate))
+    if luecken:   # Funklücken: alles auf ein gleichmäßiges Zeitraster bringen
+        t_neu = np.arange(0, t[-1], 1 / rate)
+        werte = np.column_stack([np.interp(t_neu, t, spalte) for spalte in werte.T])
+        t = t_neu
+\end{code}
+
+\begin{zeilen}
+\Z{108} Kopf als Wörterbuch.
+\Z{109} \Verb{pd.read_csv(pfad, comment="#")}: CSV als Tabelle lesen, Zeilen mit \texttt{\#} werden übergangen. Die erste übrige Zeile sind die Spaltennamen.
+\Z{110--113} Person und Stab aus dem Dateinamen. Fehlt die Länge dort (umbenannte Datei), gelten die Angaben im Kopf.
+\Z{114} Zeitspalte als NumPy-Array.
+\Z{115} Messrate aus dem Kopf, oder aus den Zeiten berechnet (Anzahl Abstände durch Gesamtdauer).
+\Z{116--118} Die 12 Messspalten als Array der Form \texttt{(N, 12)}.
+\Z{119} Funklücken zählen: Zeitschritte, die länger als das 1,5-Fache des normalen Abstands sind.
+\Z{120--123} Gibt es Lücken, alles auf ein gleichmäßiges Raster umrechnen: neue Zeiten im Abstand $1/\text{rate}$, jede Spalte linear interpoliert (\Verb{werte.T} durchläuft die Spalten), \Verb{np.column_stack} setzt sie wieder nebeneinander.
+\end{zeilen}
+
+\begin{warum}
+Filter, Spektren und Glättung setzen gleiche Zeitabstände voraus. Über eine Lücke wird linear überbrückt. Das ist nicht „echt“ gemessen, aber bei kurzen Lücken harmlos, und \Verb{funkluecken} in der JSON zeigt an, dass es passiert ist.
+\end{warum}
+
+\subsection{Teil 2: Hochheben am Ende abschneiden (Z.\,125--139)}
+
+\begin{code}{125}{130-132,135-136,138}{\texttt{auswerten.py} \textbullet{} Zeilen 125--139}
+    # Wurde der Stein hochgehoben, bevor "end" kam? Beim Wackeln auf dem Tisch bleibt die Neigung
+    # weit unter HOCHGEHOBEN_GRAD, in der Hand nicht. Dann wird nur bis kurz vor dem Hochheben ausgewertet.
+    # Ruhephase der Kalibrierung (ältere Dateien: die ersten kalibrierung_s Sekunden)
+    kal_von = float(meta.get("kalibrierung_von_s", 0.0))
+    kal_bis = float(meta.get("kalibrierung_bis_s", meta.get("kalibrierung_s", 2.0)))
+    neigung = np.degrees(np.arccos(stein.senkrechte_aus_winkeln(np.radians(werte[:, 6]),
+                                                                np.radians(werte[:, 7]))[:, 2]))
+    hoch = np.flatnonzero((t > kal_bis) & (neigung > HOCHGEHOBEN_GRAD))
+    hochgehoben = None
+    if len(hoch):
+        flach = np.flatnonzero(neigung[:hoch[0]] < 10)   # zuletzt noch flach auf dem Tisch
+        ende = max(2, (flach[-1] if len(flach) else hoch[0]) - int(0.2 * rate))
+        hochgehoben = float(t[hoch[0]])
+        t, werte = t[:ende], werte[:ende]
+        print(f"  Der Stein wurde bei {z(hochgehoben, '.1f')} s hochgehoben, ausgewertet wird bis {z(t[-1], '.1f')} s.")
+\end{code}
+
+\begin{zeilen}
+\Z{128--129} Ruhephase der Kalibrierung aus dem Kopf. Ältere Dateien kennen nur \texttt{kalibrierung\_s}, dann gilt 0 bis dahin. Das verschachtelte \Verb{meta.get(..., meta.get(..., 2.0))} probiert erst den neuen, dann den alten Schlüssel, sonst 2,0.
+\Z{130--131} Neigung gegen die Senkrechte zu jedem Zeitpunkt: aus Kipp- und Rollwinkel die Senkrechte $\vec u$ bestimmen, ihre $z$-Komponente ist $\cos(\text{Neigung})$, also Neigung $= \arccos u_z$, in Grad.
+\Z{132} Alle Zeitpunkte nach der Kalibrierung mit mehr als \SI{45}{\degree} Neigung.
+\Z{134} Gibt es welche:
+\Z{135} Indizes \emph{vor} dem ersten Hochheben mit weniger als \SI{10}{\degree} Neigung (da lag er noch flach).
+\Z{136} Ende der Auswertung: der letzte flache Zeitpunkt (oder der Beginn des Hochhebens) minus \SI{0.2}{s}, mindestens Index 2. \Verb{(a if b else c)} wählt, ob es flache Zeitpunkte gab.
+\Z{137--139} Zeitpunkt merken, Daten abschneiden, Meldung.
+\end{zeilen}
+
+\subsection{Teil 3: Modell und das Wörterbuch \texttt{d} (Z.\,141--160)}
+
+\begin{code}{141}{141-148,150}{\texttt{auswerten.py} \textbullet{} Zeilen 141--160}
+    modell = stein.stein_fuer(stab)
+    d = {"pfad": pfad, "name": pfad.stem, "meta": meta, "person": person, "stab": stab,
+         "rate": rate, "t": t, "acc": werte[:, 0:3], "w": werte[:, 3:6],
+         "kipp": np.radians(werte[:, 6]), "roll": np.radians(werte[:, 7]),
+         "dreh": np.radians(werte[:, 8]), "spin": werte[:, 9], "pos": werte[:, 10:12],
+         "luecken": luecken, "kalibrierung": (kal_von, kal_bis), "hochgehoben_s": hochgehoben,
+         "stein": modell}
+    d["u"] = stein.senkrechte_aus_winkeln(d["kipp"], d["roll"])
+    datum = meta.get("datum", "")[:16]
+    I1, I2, I3 = modell.hauptmomente * 1e7
+    d["kopf"] = [
+        f"{d['name']} · {person.capitalize()} · Eisenstab {z(stab, 'g')} mm" + (f" · {datum}" if datum else ""),
+        f"$M$ = {z(modell.masse * 1e3, '.1f')} g · $a$ = {z(modell.a * 1e3)} mm · Kielwinkel "
+        f"{z(modell.kielwinkel_grad, '+.2f')}° · Messrate {z(rate, '.1f')} Hz",
+        f"$I_1/I_2/I_3$ = {z(I1, '.1f')} / {z(I2, '.1f')} / {z(I3, '.1f')} g cm² · "
+        rf"$\rho_x$ = {z(modell.rho_x * 1e3, '.0f')} mm · $\rho_y$ = {z(modell.rho_y * 1e3, '.1f')} mm",
+    ]
+    if hochgehoben:
+        d["kopf"].append(f"ausgewertet bis {z(t[-1], '.1f')} s, bei {z(hochgehoben, '.1f')} s wurde der Stein hochgehoben")
+    return d
+\end{code}
+
+\begin{zeilen}
+\Z{141} Modell des Steins.
+\Z{142--147} Das Wörterbuch \Verb{d} (Abschnitt 3.2). Die Spalten werden aufgeteilt: 0--2 Beschleunigung, 3--5 Drehrate, 6--8 Winkel (in rad umgerechnet), 9 Spin, 10--11 Position (mm).
+\Z{148} Senkrechte $\vec u$ zu jedem Zeitpunkt.
+\Z{149} Datum ohne Sekunden (die ersten 16 Zeichen).
+\Z{150} Hauptträgheitsmomente in g\,cm² ($1\,\text{kg\,m}^2 = 10^3\,\text{g} \cdot 10^4\,\text{cm}^2 = 10^7\,\text{g\,cm}^2$), ausgepackt in drei Namen.
+\Z{151--157} \Verb{d["kopf"]}: drei Textzeilen, die unter jedem Bildtitel stehen: Name, Person, Stab, Datum; Masse, $a$, Kielwinkel, Rate; Trägheitsmomente und Krümmungsradien. \Verb{$M$} usw.\ setzt matplotlib als Formel. \Verb{.capitalize()} macht den ersten Buchstaben groß. Die letzte Zeile ist ein \Verb{rf}-String, damit \Verb{\rho} ein Rückstrich bleibt.
+\Z{158--159} Wurde abgeschnitten, kommt eine vierte Zeile dazu.
+\end{zeilen}
+
+\subsection{Glätten, Einhüllende, Nulldurchgang (Z.\,165--181)}
+
+\begin{code}{165}{168,173-174,181}{\texttt{auswerten.py} \textbullet{} Zeilen 165--181}
+def glaetten(x, rate, breite_s=GLAETTUNG_S):
+    """Mittelt über die Schwingungen: Gauß-Fenster, ohne Zeitverschiebung und ohne Überschwingen
+    (ein gewöhnlicher Tiefpass schießt am Spin-Maximum über und verfälscht dort n_i)."""
+    return gaussian_filter1d(x, breite_s * rate, axis=0, mode="nearest")
+
+
+def einhuellende(x, rate, f):
+    """Amplitude einer Schwingung um die Frequenz f (Bandpass, dann Hilbert-Transformation)."""
+    sos = butter(2, [0.65 * f, 1.35 * f], btype="bandpass", fs=rate, output="sos")
+    return np.abs(hilbert(sosfiltfilt(sos, x - np.mean(x))))
+
+
+def nulldurchgang(t, s, k):
+    """Zeit, zu der s zwischen den Messpunkten k und k+1 durch null geht (linear interpoliert)."""
+    if s[k + 1] == s[k]:
+        return t[k]
+    return t[k] - s[k] * (t[k + 1] - t[k]) / (s[k + 1] - s[k])
+\end{code}
+
+\begin{zeilen}
+\Z{165--168} \Verb{glaetten}: Gauß-Glättung mit $\sigma$ = \Verb{breite_s * rate} Messpunkten (Standard \SI{0.25}{s} = 105 Messpunkte), entlang der Zeit (\Verb{axis=0}). Der Docstring nennt den Grund für Gauß statt eines normalen Tiefpasses: Ein Tiefpass schießt an einem scharfen Maximum über und würde den Anfangsspin $n_i$ verfälschen.
+\Z{171--174} \Verb{einhuellende(x, rate, f)}: Bandpass von $0{,}65f$ bis $1{,}35f$ (nur die Schwingung um $f$ bleibt), auf das mittelwertfreie Signal \Verb{x - np.mean(x)}, vorwärts und rückwärts gefiltert. Dann Hilbert-Transformation und Betrag: die momentane Amplitude.
+\Z{177--181} \Verb{nulldurchgang}: Zwischen den Messpunkten $k$ und $k+1$ wechselt $s$ das Vorzeichen. Gerade durch beide Punkte und deren Nullstelle:
+\[ t^* = t_k - s_k\,\frac{t_{k+1} - t_k}{s_{k+1} - s_k}. \]
+Sind beide Werte gleich (Division durch 0), einfach $t_k$.
+\end{zeilen}
+
+\subsection{\texttt{ereignisse}, Teil 1: Bewegung und Spin-Abschnitte (Z.\,184--207)}
+
+\begin{code}{184}{190-191,197-198,200-204}{\texttt{auswerten.py} \textbullet{} Zeilen 184--207}
+def ereignisse(d):
+    """Wann der Stein losgelassen wurde (t0), wann er umkehrt (t_r) und welche Art Messung es ist:
+    "Umkehr" (angedreht, Spin wechselt das Vorzeichen), "keine Umkehr" (in der stabilen
+    Richtung angedreht) oder "Anstoß" (ohne Spin angestoßen, der Spin baut sich selbst auf)."""
+    t, s, n, rate = d["t"], d["spin_glatt"], d["spin"], d["rate"]
+    e = {"art": "keine Bewegung", "umkehrungen": []}
+    bewegt = np.flatnonzero(np.linalg.norm(d["w"], axis=1) > 0.5)   # auch vor der Ruhephase
+    if len(bewegt) == 0 or t[-1] - t[bewegt[0]] < 1.0:
+        return e
+    i_bew = bewegt[0]
+
+    # Abschnitte, in denen der gemittelte Spin deutlich positiv oder negativ ist. Das Rauschen
+    # des gemittelten Spins liegt unter 0,01 rad/s, 0,1 rad/s ist also sicher echte Drehung.
+    schwelle = max(0.1, 0.1 * np.abs(s[i_bew:]).max())
+    zeichen = np.where(s > schwelle, 1, np.where(s < -schwelle, -1, 0))
+    abschnitte = []   # [Vorzeichen, erster Index, letzter Index]
+    for i in np.flatnonzero(zeichen[i_bew:]) + i_bew:
+        if abschnitte and abschnitte[-1][0] == zeichen[i]:
+            abschnitte[-1][2] = i
+        else:
+            abschnitte.append([zeichen[i], i, i])
+    if not abschnitte:
+        e.update(art="kein Spin", i0=i_bew, t0=t[i_bew])
+        return e
+\end{code}
+
+\begin{zeilen}
+\Z{188} Kurznamen: \Verb{s} = geglätteter Spin, \Verb{n} = roher Spin.
+\Z{189} Standardergebnis: keine Bewegung, keine Umkehr.
+\Z{190} Alle Indizes mit Drehrate über \SI{0.5}{rad/s}, auch vor der Ruhephase.
+\Z{191--192} Gar keine, oder weniger als \SI{1}{s} zwischen erster Bewegung und Ende: fertig.
+\Z{193} \Verb{i_bew}: erster bewegter Messpunkt.
+\Z{197} Schwelle für „deutlich“: 10\,\% des größten Spins nach Bewegungsbeginn, mindestens \SI{0.1}{rad/s}.
+\Z{198} \Verb{zeichen}: $+1$ über der Schwelle, $-1$ unter minus Schwelle, sonst 0. Zwei verschachtelte \Verb{np.where}.
+\Z{199--204} Abschnitte bauen: Alle Indizes ab \Verb{i_bew} mit Zeichen $\ne 0$ durchgehen (\Verb{np.flatnonzero(...) + i_bew}, weil \Verb{flatnonzero} ab 0 zählt). Hat der Index dasselbe Vorzeichen wie der letzte Abschnitt, wird dessen Ende verschoben, sonst beginnt ein neuer Abschnitt \Verb{[Vorzeichen, erster, letzter]}. Kurze Ausflüge in die Nullzone dazwischen unterbrechen einen Abschnitt nicht.
+\Z{205--207} Kein Abschnitt: „kein Spin“, mit $t_0$ beim Bewegungsbeginn.
+\end{zeilen}
+
+\begin{beispiel}
+Zeichenfolge ab \Verb{i_bew}: \texttt{0 0 +1 +1 +1 0 +1 0 0 -1 -1 -1}. Ergebnis: \Verb{[[+1, 2, 6], [-1, 9, 11]]} (Indizes relativ). Zwischen den beiden Abschnitten liegt eine Umkehr.
+\end{beispiel}
+
+\subsection{Teil 2: angedreht oder angestoßen, Loslassen $t_0$ (Z.\,209--225)}
+
+\begin{code}{209}{212-213,217,219-222,224}{\texttt{auswerten.py} \textbullet{} Zeilen 209--225}
+    # Angedreht: Der Spin erreicht kurz nach Bewegungsbeginn sein Maximum, das ist das
+    # Loslassen. Sonst wurde der Stein angestoßen und der Spin baut sich langsam auf.
+    erster = abschnitte[0]
+    i_max = erster[1] + int(np.argmax(np.abs(s[erster[1]:erster[2] + 1])))
+    angedreht = t[i_max] - t[i_bew] < 1.5
+    if angedreht:
+        # Das gemittelte Maximum liegt etwas zu spät, weil der Spin von Hand schnell steigt
+        # und danach langsam fällt. Deshalb das Maximum im kaum geglätteten Spin suchen.
+        fein = np.sign(s[i_max]) * glaetten(n, rate, 0.04)
+        von, bis = max(i_bew, i_max - int(0.6 * rate)), min(len(t), i_max + int(0.3 * rate))
+        i0 = von + int(np.argmax(fein[von:bis]))
+        nah = von + np.flatnonzero(fein[von:bis] >= 0.99 * fein[i0])
+        dt0 = 0.5 * (t[nah[-1]] - t[nah[0]]) + 1 / rate   # wie flach das Maximum ist
+        n_i = np.sign(s[i_max]) * fein[i0]
+    else:
+        i0, dt0, n_i = i_bew, 0.05, s[i_bew]
+    e.update(i0=i0, t0=t[i0], dt0=dt0, n_i=n_i, i_bew=i_bew, i_max=i_max)
+\end{code}
+
+\begin{zeilen}
+\Z{211--212} \Verb{i_max}: Index des betragsgrößten geglätteten Spins im ersten Abschnitt.
+\Z{213} Angedreht, wenn dieses Maximum weniger als \SI{1.5}{s} nach Bewegungsbeginn kommt. Beim Anstoßen baut sich der Spin dagegen langsam auf.
+\Z{217} \Verb{fein}: Spin mit nur \SI{40}{ms} geglättet, mal dem Vorzeichen des Maximums, damit das Maximum immer positiv ist.
+\Z{218} Suchfenster: \SI{0.6}{s} vor bis \SI{0.3}{s} nach \Verb{i_max}, aber nicht vor Bewegungsbeginn und nicht über das Ende.
+\Z{219} \Verb{i0}: das Maximum im Fenster. Das ist das Loslassen: Bis dahin dreht die Hand den Stein auf, danach bremst die Reibung.
+\Z{220--221} Unsicherheit von $t_0$: alle Punkte, die mindestens 99\,\% des Maximums erreichen, bilden ein Plateau. Halbe Breite des Plateaus plus ein Messabstand.
+\Z{222} $n_i$ mit dem richtigen Vorzeichen zurück.
+\Z{223--224} Angestoßen: $t_0$ = Bewegungsbeginn, Unsicherheit pauschal \SI{0.05}{s}, $n_i$ = geglätteter Spin dort.
+\Z{225} Alles ins Wörterbuch \Verb{e}.
+\end{zeilen}
+
+\begin{warum}
+Warum nicht einfach das Maximum des geglätteten Spins? Die \SI{0.25}{s}-Glättung verschmiert das Maximum: Der Spin steigt beim Andrehen schnell und fällt danach langsam, deshalb rutscht das geglättete Maximum etwas nach hinten (Kommentar Z.\,215--216). Mit \SI{40}{ms} Glättung ist das Wackeln noch schwach gedämpft, aber $t_0$ und $n_i$ werden kaum verfälscht.
+\end{warum}
+
+\subsection{Teil 3: Umkehrpunkte $t_r$ (Z.\,227--238)}
+
+\begin{code}{227}{229-231,233-235}{\texttt{auswerten.py} \textbullet{} Zeilen 227--238}
+    for alt, neu in zip(abschnitte, abschnitte[1:]):
+        bereich = np.arange(alt[2], neu[1] + 1)
+        wechsel = bereich[:-1][np.sign(s[bereich[:-1]]) != np.sign(s[bereich[1:]])]
+        k = wechsel[-1] if len(wechsel) else alt[2]
+        t_r = nulldurchgang(t, s, k)
+        # Unsicherheit: über welche Zeit der ungeglättete Spin um t_r hin und her wechselt
+        roh = (t[:-1] > t_r - 1) & (t[:-1] < t_r + 1) & (np.sign(n[:-1]) != np.sign(n[1:]))
+        roh_t = t[:-1][roh]
+        dt_r = 0.5 * (roh_t.max() - roh_t.min()) if len(roh_t) > 1 else 1 / rate
+        i_nach = neu[1] + int(np.argmax(np.abs(s[neu[1]:neu[2] + 1])))
+        e["umkehrungen"].append({"t_r": t_r, "dt_r": dt_r, "i_r": k, "i_nach": i_nach,
+                                 "t_nach": t[i_nach], "n_nach": s[i_nach]})
+\end{code}
+
+\begin{zeilen}
+\Z{227} Je zwei aufeinanderfolgende Abschnitte (sie haben entgegengesetzte Vorzeichen).
+\Z{228} \Verb{bereich}: vom Ende des alten bis zum Anfang des neuen Abschnitts.
+\Z{229} Stellen im Bereich, an denen der geglättete Spin das Vorzeichen wechselt (\Verb{np.sign} von je zwei Nachbarn vergleichen).
+\Z{230} Der letzte Wechsel ist die Umkehr (davor kann der Spin um null zittern). Gibt es keinen, das Ende des alten Abschnitts.
+\Z{231} Genauer Zeitpunkt durch lineare Interpolation.
+\Z{233--235} Unsicherheit $\Delta t_r$: Im \emph{ungeglätteten} Spin wird in $\pm\SI{1}{s}$ um $t_r$ nach Vorzeichenwechseln gesucht (\Verb{&} verknüpft drei Bedingungen elementweise). Der rohe Spin wechselt wegen des Wackelns dort mehrmals hin und her. Die halbe Zeitspanne dieser Wechsel ist die Unsicherheit, sonst ein Messabstand.
+\Z{236} \Verb{i_nach}: größter Spin im neuen Abschnitt (wie weit er nach der Umkehr anwächst).
+\Z{237--238} Alles zu dieser Umkehr als kleines Wörterbuch an die Liste hängen.
+\end{zeilen}
+
+\subsection{Teil 4: Art und Anpassungsbereich (Z.\,240--258)}
+
+\begin{code}{240}{243-244,250-252,255-257}{\texttt{auswerten.py} \textbullet{} Zeilen 240--258}
+    if not angedreht:
+        # Angepasst wird nur der Anstieg bis zur Hälfte des größten Spins. Danach bestimmt
+        # die Reibung den Verlauf, und die kommt im Spinmodell nicht vor.
+        halb = i0 + int(np.argmax(np.abs(s[i0:i_max + 1]) >= 0.5 * abs(s[i_max])))
+        e.update(art="Anstoß", fit=(i0, min(i_max, max(halb, i0 + int(rate)))))
+    elif e["umkehrungen"]:
+        erste = e["umkehrungen"][0]
+        dauer = erste["t_r"] - t[i0]
+        # Das Spinmodell kennt keine Verluste. Nach der Umkehr bremst die Reibung den Spin immer
+        # stärker, deshalb wird es nur bis kurz nach der Umkehr angepasst.
+        ende = min(erste["i_nach"], erste["i_r"] + int(0.3 * dauer * rate))
+        e.update(art="Umkehr", fit=(i0, ende), umkehrzeit=dauer,
+                 umkehrzeit_fehler=float(np.hypot(dt0, erste["dt_r"])))
+    else:
+        e["art"] = "keine Umkehr"
+        halb = np.flatnonzero(np.abs(s[i0:]) < 0.5 * abs(s[i0]))
+        if len(halb):
+            e["halbwertszeit"] = t[i0 + halb[0]] - t[i0]
+    return e
+\end{code}
+
+\begin{zeilen}
+\Z{240--244} \textbf{Anstoß}: Für das Spinmodell wird nur der Anstieg bis zur halben Höhe des größten Spins benutzt (danach bremst die Reibung, die im Modell fehlt). \Verb{np.argmax(np.abs(s[i0:i_max + 1]) >= ...)} findet den ersten Index, an dem die halbe Höhe erreicht ist. Der Bereich ist mindestens \SI{1}{s} lang, aber nicht länger als bis \Verb{i_max}.
+\Z{245--252} \textbf{Umkehr}: \Verb{dauer} $= t_r - t_0$ ist die gemessene Umkehrzeit. Angepasst wird bis zum Spin-Maximum nach der Umkehr, aber höchstens 30\,\% der Umkehrzeit über $t_r$ hinaus. Die Unsicherheit ist $\sqrt{\Delta t_0^2 + \Delta t_r^2}$ (Fehlerfortpflanzung für eine Differenz unabhängiger Größen).
+\Z{253--257} \textbf{Keine Umkehr}: Zeit, bis der Spin auf die Hälfte von $|n(t_0)|$ gefallen ist (Halbwertszeit), falls das passiert.
+\end{zeilen}
+
+\subsection{Energie beim Loslassen (Z.\,261--264)}
+
+\begin{code}{261}{}{\texttt{auswerten.py} \textbullet{} Zeilen 261--264}
+def startenergie(d, e, E):
+    """Gesamt- und Schwingungsenergie direkt nach dem Loslassen, gemittelt über 0,5 s."""
+    j = slice(e["i0"], e["i0"] + int(0.5 * d["rate"]))
+    return float(np.mean(E["E_ges"][j])), float(np.mean(E["E_0"][j]))
+\end{code}
+
+\begin{zeilen}
+\Z{263} Fenster von \SI{0.5}{s} ab $t_0$ als \Verb{slice}.
+\Z{264} Mittelwerte von $E$ und $E_0$ darin, als normale Python-\Verb{float}s.
+\end{zeilen}
+
+\subsection{\texttt{spinmodell\_anpassen}: Gl.\,(45) an den Spin anpassen (Z.\,267--295)}
+
+\begin{code}{267}{281,286,288-289,294-295}{\texttt{auswerten.py} \textbullet{} Zeilen 267--295}
+def spinmodell_anpassen(d, e, E):
+    """Passt das Spinmodell Gl. (45) an den gemessenen Spin an.
+
+    n0 steht nach Gl. (43) für die gesamte Energie, ½ I_3 n0² = E. Es wird deshalb aus der
+    gemessenen Energie beim Loslassen genommen, mit dem Vorzeichen der Drehrichtung danach.
+    Angepasst werden nur K und t_r, daraus folgt der Anteil p der Anfangsenergie im Spin.
+    """
+    if "fit" not in e:
+        return None
+    i0, i1 = e["fit"]
+    t, n, s = d["t"][i0:i1 + 1], d["spin"][i0:i1 + 1], d["spin_glatt"]
+    if len(t) < 0.5 * d["rate"]:
+        return None
+    E_ges, _ = startenergie(d, e, E)
+    n0 = np.sign(s[i1]) * np.sqrt(2 * E_ges / d["stein"].J[2, 2])
+    if e["art"] == "Umkehr":
+        i_ref, t_r = e["umkehrungen"][0]["i_r"], e["umkehrungen"][0]["t_r"]
+    else:
+        i_ref, t_r = min(i0 + int(0.2 * d["rate"]), i1), t[0]
+    K = 2 * np.gradient(s, d["t"])[i_ref] / n0 ** 2   # die Steigung bei t_r ist K n0² / 2
+    try:
+        (K, t_r), kov = curve_fit(lambda tt, K, t_r: stein.spinmodell(tt, n0, K, t_r), t, n,
+                                  p0=[K, t_r], maxfev=20000)
+    except (RuntimeError, ValueError):
+        return None
+    modell = stein.spinmodell(t, n0, K, t_r)
+    return {"n0": n0, "K": K, "t_r": t_r, "fehler": np.sqrt(np.diag(kov)), "t": t, "modell": modell,
+            "eps": float(np.linalg.norm(n - modell) / np.linalg.norm(n)),     # Gl. (54)
+            "p": (stein.spinmodell(t[0], n0, K, t_r) / n0) ** 2, "umkehrzeit": t_r - t[0]}
+\end{code}
+
+\begin{zeilen}
+\Z{274--279} Ohne Anpassungsbereich oder mit weniger als \SI{0.5}{s} Daten: \Verb{None}.
+\Z{277} \Verb{t}, \Verb{n}: Zeit und roher Spin im Bereich. \Verb{s}: der ganze geglättete Spin.
+\Z{280} Gesamtenergie direkt nach dem Loslassen.
+\Z{281} $n_0 = \pm\sqrt{2E/I_3}$, mit dem Vorzeichen des Spins am Ende des Bereichs (nach der Umkehr). $n_0$ wird also \emph{nicht} angepasst, sondern aus der gemessenen Energie genommen.
+\Z{282--285} Startwerte: bei einer Umkehr der gemessene Umkehrpunkt, sonst (Anstoß) Bezug \SI{0.2}{s} nach $t_0$ und $t_r \approx t_0$ (der Spin startet bei null).
+\Z{286} Startwert für $K$ aus der Steigung des geglätteten Spins: $\dot n(t_r) = \tfrac12 K n_0^2$, also $K = 2\dot n / n_0^2$.
+\Z{287--291} \Verb{curve_fit} passt nur $K$ und $t_r$ an. Die \Verb{lambda}-Funktion hält $n_0$ fest. Klappt es nicht (\Verb{RuntimeError}: keine Konvergenz, \Verb{ValueError}: ungültige Werte): \Verb{None}. \Verb{(K, t_r), kov = ...} packt die Parameter direkt aus.
+\Z{292} Modellkurve mit den angepassten Werten.
+\Z{293--295} Ergebnis. \Verb{"fehler"}: Standardfehler von $K$ und $t_r$. \Verb{"eps"}: $\varepsilon_\text{rms}$ nach Gl.\,(54). \Verb{"p"}: $(n_\text{Modell}(t_0)/n_0)^2$, der Spin-Anteil der Energie beim Loslassen laut Modell. \Verb{"umkehrzeit"}: $t_r - t_0$ laut Modell.
+\end{zeilen}
+
+\subsection{\texttt{drehmoment\_test}: Gl.\,(41) direkt prüfen (Z.\,298--310)}
+
+\begin{code}{298}{305-307,310}{\texttt{auswerten.py} \textbullet{} Zeilen 298--310}
+def drehmoment_test(d, e, E_glatt):
+    """Gl. (41) direkt an den Messdaten: I_3 dn/dt gegen E_0, beide über die Schwingungen
+    gemittelt. Die Steigung einer Geraden durch den Ursprung ist K. Die erste halbe Sekunde
+    nach dem Loslassen bleibt weg, weil die Mittelung dort noch die Hand mitnimmt."""
+    if "fit" not in e:
+        return None
+    i0, i1 = e["fit"]
+    i0 += int(2 * GLAETTUNG_S * d["rate"])
+    x = E_glatt["E_0"][i0:i1 + 1]
+    y = d["stein"].J[2, 2] * np.gradient(d["spin_glatt"], d["t"])[i0:i1 + 1]
+    if len(x) < 10 or np.sum(x * x) == 0:
+        return None
+    return {"K": float(np.sum(x * y) / np.sum(x * x)), "x": x, "y": y, "t": d["t"][i0:i1 + 1]}
+\end{code}
+
+\begin{zeilen}
+\Z{305} Anfang um $2\sigma = \SI{0.5}{s}$ nach hinten schieben: Die Glättung reicht so weit, und davor würde die Hand noch mitgemittelt.
+\Z{306} $x$: geglättete Schwingungsenergie $E_0$.
+\Z{307} $y$: $I_3 \cdot \mathrm{d}\bar n / \mathrm{d}t$ aus dem geglätteten Spin (\Verb{np.gradient}).
+\Z{308--309} Zu wenige Punkte oder $E_0$ überall 0: \Verb{None}.
+\Z{310} $K = \sum xy / \sum x^2$ (Ausgleichsgerade durch den Ursprung, Herleitung in Abschnitt~\ref{sec:physik}).
+\end{zeilen}
+
+\subsection{\texttt{theorie\_K}: $K$ aus dem Modell, mit Zwischenspeicher (Z.\,313--327)}
+
+\begin{code}{313}{313,324-326}{\texttt{auswerten.py} \textbullet{} Zeilen 313--327}
+_K_SPEICHER = {}
+
+
+def theorie_K(modell):
+    """K für Kipp- und Rollschwingung aus den Bewegungsgleichungen, für die Amplituden in
+    AMPLITUDEN_GRAD (einmal pro Stablänge gerechnet). Spalten: K_kipp, K_roll.
+
+    Gl. (41) und (42) meinen den Grenzwert kleiner Amplituden (erste Zeile). Bei diesem Stein
+    hängt K_kipp aber deutlich von der Amplitude ab: Die Unterseite ist lang gestreckt und zum
+    Rand hin flacher gekrümmt, bei großem Ausschlag ist die "Kippfeder" also weicher.
+    """
+    if modell.eisenstab_mm not in _K_SPEICHER:
+        _K_SPEICHER[modell.eisenstab_mm] = np.array(
+            [stein.drehmomentkonstanten(modell, amplitude) for amplitude in AMPLITUDEN_GRAD])
+    return _K_SPEICHER[modell.eisenstab_mm]
+\end{code}
+
+\begin{zeilen}
+\Z{313} Leeres Wörterbuch auf Modulebene. Es bleibt bestehen, solange das Programm läuft.
+\Z{324} Noch nicht für diese Stablänge berechnet?
+\Z{325--326} Für jede der 8 Amplituden $(K_\text{kipp}, K_\text{roll})$ simulieren und als Array der Form \texttt{(8, 2)} speichern. Das dauert einige Sekunden, deshalb nur einmal pro Stablänge, auch wenn viele Messungen ausgewertet werden.
+\Z{327} Tabelle zurück. Zeile 0 gehört zu \SI{0.3}{\degree}, also zum Grenzfall kleiner Amplituden, den Gl.\,(41) und (42) meinen.
+\end{zeilen}
+
+\begin{physik}[Warum $K$ von der Amplitude abhängt]
+Gl.\,(42) gilt nur für sehr kleine Ausschläge. Die Unterseite dieses Steins ist lang gestreckt und zum Rand hin flacher gekrümmt. Bei großem Kippen wird die „Kippfeder“ weicher, und $K_\text{kipp}$ wird kleiner (beim \SI{20}{mm}-Stein etwa $-0{,}58$ bei \SI{0.3}{\degree}, aber nur $-0{,}22$ bei \SI{8}{\degree}). Deshalb zeigt Bild 4 $K$ über der Amplitude, und Bild 3 nennt auch $K$ bei der gemessenen Amplitude.
+\end{physik}
+
+\subsection{\texttt{vorhersage}: Umkehrzeit nach Gl.\,(46') (Z.\,330--344)}
+
+\begin{code}{330}{338,341-342,344}{\texttt{auswerten.py} \textbullet{} Zeilen 330--344}
+def vorhersage(d, e, E, K_theo):
+    """Umkehrzeit nach Gl. (46') mit K aus dem Modell (kleine Amplitude) und n0, p aus den
+    gemessenen Energien direkt nach dem Loslassen."""
+    if e["art"] not in ("Umkehr", "keine Umkehr"):
+        return None
+    n_i = e["n_i"]
+    E_ges, E_0 = startenergie(d, e, E)
+    I3 = d["stein"].J[2, 2]
+    p = float(np.clip(1 - E_0 / E_ges, 0, 1 - 1e-12))
+    # Die Schwingung, deren Drehmoment gegen den Spin wirkt, treibt die Umkehr
+    K_kipp, K_roll = K_theo
+    mode, K = ("Kippen", K_kipp) if np.sign(K_kipp) == -np.sign(n_i) else ("Rollen", K_roll)
+    n0 = -np.sign(n_i) * np.sqrt(2 * E_ges / I3)
+    return {"K": K, "mode": mode, "n0": n0, "p": p, "E_ges": E_ges,
+            "umkehrzeit": float(stein.umkehrzeit_gh(K, n0, p))}
+\end{code}
+
+\begin{zeilen}
+\Z{333--334} Nur sinnvoll, wenn angedreht wurde.
+\Z{336} Energien beim Loslassen.
+\Z{338} $p = 1 - E_0/E$: Anteil der Energie im Spin. \Verb{np.clip} hält ihn zwischen 0 und knapp unter 1 (bei $p = 1$ stünde in Gl.\,46' eine Division durch null).
+\Z{340--341} Welche Schwingung treibt die Umkehr? Die, deren $K$ das \emph{entgegengesetzte} Vorzeichen von $n_i$ hat: Ihr mittleres Drehmoment bremst den Spin. Mit Kippen anfangen, sonst Rollen.
+\Z{342} $n_0$: Betrag aus der Gesamtenergie, Vorzeichen \emph{gegen} $n_i$ (so dreht der Stein nach der Umkehr). Damit ist $K n_0 > 0$.
+\Z{343--344} Vorhersage mit $K$ bei kleiner Amplitude.
+\end{zeilen}
+
+\begin{beispiel}
+$E = \SI{1.054}{mJ}$, $E_0 = \SI{0.0123}{mJ}$ (Beispielmessung) ergibt $1 - p = 0{,}0117$. Mit $I_3 \approx \SI{1.57e-4}{kg\,m^2}$ ist $|n_0| = \sqrt{2E/I_3} \approx \SI{3.66}{rad/s}$, und mit $|K| = 0{,}581$:
+$\Delta t_r = \frac{1}{0{,}581\cdot 3{,}66}\ln\frac{(1+\sqrt{0{,}9883})^2}{0{,}0117} \approx \frac{1}{2{,}13}\cdot 5{,}83 \approx \SI{2.74}{s}$, wie \texttt{vorhersage\_umkehrzeit\_s} in der JSON.
+\end{beispiel}
+
+\subsection{\texttt{simulation}: Bewegungsgleichungen lösen (Z.\,347--373)}
+
+\begin{code}{347}{352,356-357,360-361,372-373}{\texttt{auswerten.py} \textbullet{} Zeilen 347--373}
+def simulation(d, e):
+    """Löst die Bewegungsgleichungen (Gl. 8a) ab dem Loslassen mit dem gemessenen Zustand."""
+    if e["art"] in ("keine Bewegung", "kein Spin"):
+        return None
+    i0, rate, t = e["i0"], d["rate"], d["t"]
+    dauer = float(np.clip(3 * e.get("umkehrzeit", 5.0), 8, 40))
+    i1 = min(len(t) - 1, i0 + int(rate * dauer))
+    if i1 - i0 < rate:
+        return None
+    tt, w, u = stein.simuliere(d["stein"], d["w"][i0], d["u"][i0], t[i0:i1 + 1])
+    n = np.sum(u * w, axis=1)
+    E = stein.energien(d["stein"], u, w)
+    s = glaetten(n, rate)
+    wechsel = np.flatnonzero(np.sign(s[:-1]) != np.sign(s[1:]))
+    umkehrzeit = nulldurchgang(tt, s, wechsel[0]) - tt[0] if len(wechsel) else None
+    # Verglichen wird nur, solange das Modell ohne Verluste passen kann: bei Umkehr und Anstoß
+    # über denselben Zeitraum wie beim Spinmodell, ohne Umkehr bis der Spin auf die Hälfte fällt
+    if "fit" in e:
+        bis = min(len(n), e["fit"][1] - i0 + 1)
+    elif "halbwertszeit" in e:
+        bis = min(len(n), int(e["halbwertszeit"] * rate) + 1)
+    else:
+        bis = len(n)
+    gemessen = d["spin"][i0:i0 + bis]
+    return {"t": tt, "w": w, "u": u, "n": n, "E": E, "umkehrzeit": umkehrzeit, "vergleich_s": bis / rate,
+            "eps": float(np.linalg.norm(gemessen - n[:bis]) / np.linalg.norm(gemessen)),   # Gl. (54)
+            "drift": float(np.ptp(E["E_ges"]) / np.mean(E["E_ges"]))}
+\end{code}
+
+\begin{zeilen}
+\Z{349--350} Ohne Bewegung oder Spin nichts zu simulieren.
+\Z{352} Simulierte Dauer: dreimal die Umkehrzeit (Standard \SI{5}{s}, falls es keine gibt), aber mindestens 8 und höchstens \SI{40}{s}.
+\Z{353--355} Ende-Index, und mindestens \SI{1}{s} Daten.
+\Z{356} Simulieren ab dem gemessenen Zustand beim Loslassen: Drehrate \Verb{d["w"][i0]} und Senkrechte \Verb{d["u"][i0]}, an denselben Zeitpunkten wie die Messung.
+\Z{357--359} Spin, Energien und geglätteter Spin der Simulation.
+\Z{360--361} Erster Vorzeichenwechsel: Umkehrzeit der Simulation (\Verb{None}, wenn sie nicht umkehrt).
+\Z{364--369} Vergleichsbereich: wie beim Spinmodell, bzw.\ bis zur Halbwertszeit, sonst alles. Das Modell hat keine Verluste, über längere Zeit kann es also nicht passen.
+\Z{372} $\varepsilon_\text{rms}$ nach Gl.\,(54) zwischen gemessenem und simuliertem Spin.
+\Z{373} \Verb{drift}: relative Schwankung der Gesamtenergie in der Simulation. Ohne Verluste müsste sie konstant sein, der Wert zeigt also die Genauigkeit der numerischen Lösung.
+\end{zeilen}
+
+\subsection{\texttt{modalkoordinaten}: Kippen und Rollen trennen (Z.\,376--384)}
+
+\begin{code}{376}{380-383}{\texttt{auswerten.py} \textbullet{} Zeilen 376--384}
+def modalkoordinaten(d):
+    """Zerlegt Kipp- und Rollwinkel in die beiden Schwingungsformen des linearen Modells.
+    Weil die Hauptachsen um den Kielwinkel gedreht sind, steckt in jedem der beiden Winkel
+    auch etwas von der anderen Schwingung. Die Modalkoordinaten trennen das wieder."""
+    _, formen = stein.lineare_moden(d["stein"])
+    formen = np.diag([1.0, -1.0]) @ formen          # Zeilen (Rollwinkel, Kippwinkel) statt (um x, um y)
+    formen = formen / formen[[1, 0], [0, 1]]        # Kippform: Kippanteil 1, Rollform: Rollanteil 1
+    kipp_mode, roll_mode = np.linalg.solve(formen, np.vstack([d["roll"], d["kipp"]]))
+    return {"kipp": kipp_mode, "roll": roll_mode}
+\end{code}
+
+\begin{physik}
+Für kleine Winkel ist die Drehung des Steins $\vec q = (q_x, q_y)$ (um $x$ und um $y$). Daraus folgt die Senkrechte im Körpersystem $\vec u \approx (-q_y,\ q_x,\ 1)$, also Rollwinkel $\theta_R = q_x$ und Kippwinkel $\theta_K = -q_y$. Jede Bewegung ist eine Überlagerung der beiden Schwingungsformen:
+\[ \begin{pmatrix}\theta_R\\\theta_K\end{pmatrix} = \underbrace{\begin{pmatrix}\text{Rollanteil der Kippform} & 1\\ 1 & \text{Kippanteil der Rollform}\end{pmatrix}}_{\text{\texttt{formen}}} \begin{pmatrix}\eta_\text{kipp}\\\eta_\text{roll}\end{pmatrix}. \]
+Wegen des Kielwinkels sind die Nebendiagonalen-Einträge klein, aber nicht null. Lösen nach $\eta$ trennt die Schwingungen sauber.
+\end{physik}
+
+\begin{zeilen}
+\Z{380} Schwingungsformen aus \texttt{stein.py}: Spalten = Formen [Kippen, Rollen], Zeilen = (um $x$, um $y$).
+\Z{381} \Verb{np.diag([1.0, -1.0]) @ formen}: zweite Zeile mal $-1$. Jetzt sind die Zeilen (Rollwinkel, Kippwinkel), wie in der Physik-Box hergeleitet.
+\Z{382} Normieren: \Verb{formen[[1, 0], [0, 1]]} holt den Kippanteil der Kippform und den Rollanteil der Rollform. Geteilt wird spaltenweise (Broadcasting), danach sind diese beiden Einträge 1.
+\Z{383} Gleichungssystem für alle Zeitpunkte auf einmal lösen: rechte Seite ist die \texttt{(2, N)}-Matrix aus Roll- und Kippwinkel. Ergebnis zwei Zeilen: $\eta_\text{kipp}(t)$, $\eta_\text{roll}(t)$.
+\end{zeilen}
+
+\subsection{\texttt{moden}, Teil 1: Frequenzen messen (Z.\,387--404)}
+
+\begin{code}{387}{393-394,400-402,403}{\texttt{auswerten.py} \textbullet{} Zeilen 387--404}
+def moden(d, e, f_theo):
+    """Frequenzen und Amplituden der Kipp- und der Rollschwingung, Wachstumsrate (Einlage 4)."""
+    t, rate = d["t"], d["rate"]
+    i0 = e.get("i0", int(d["kalibrierung"][1] * rate))
+    eta = modalkoordinaten(d)
+    # Frequenz dort messen, wo der Spin klein ist (bei der Umkehr), sonst kurz nach t0
+    mitte = e["umkehrungen"][0]["i_r"] if e.get("umkehrungen") else min(len(t) - 1, i0 + int(2 * rate))
+    von, bis = max(i0, mitte - int(1.2 * rate)), min(len(t), mitte + int(1.2 * rate))
+    m = {"eta": eta}
+    for name, f in (("kipp", f_theo[0]), ("roll", f_theo[1])):
+        f_mess = np.nan
+        x = eta[name][von:bis]
+        if len(x) > rate:
+            fr, P = welch(x - x.mean(), fs=rate, nperseg=len(x), nfft=16 * len(x))
+            band = (fr > 0.5 * f) & (fr < 1.6 * f)
+            f_mess = float(fr[band][np.argmax(P[band])])
+        huelle = einhuellende(eta[name], rate, f_mess if np.isfinite(f_mess) else f)
+        m[name] = {"f_theo": float(f), "f_mess": f_mess, "huelle": huelle}
+\end{code}
+
+\begin{zeilen}
+\Z{390} Bezugspunkt: $t_0$, oder (ohne Ereignis) das Ende der Kalibrierung.
+\Z{393--394} Messfenster $\pm\SI{1.2}{s}$ um die Umkehr (dort ist der Spin klein und die Frequenzen liegen nahe am Modell ohne Spin), sonst um $t_0 + \SI{2}{s}$.
+\Z{396} Für beide Schwingungen, jeweils mit der Modellfrequenz.
+\Z{399--402} Hat das Fenster mehr als \SI{1}{s}: Leistungsspektrum, nur im Band $0{,}5f$ bis $1{,}6f$ suchen, die Frequenz mit der größten Leistung ist \Verb{f_mess}. Sonst bleibt \Verb{np.nan}.
+\Z{403} Einhüllende der Modalkoordinate um die gemessene (oder die Modell-)Frequenz.
+\Z{404} Speichern.
+\end{zeilen}
+
+\subsection{Teil 2: Wachstum der treibenden Schwingung (Z.\,406--429)}
+
+\begin{code}{406}{416-419,422,424,428}{\texttt{auswerten.py} \textbullet{} Zeilen 406--429}
+    # Wachstum A = A0 e^(γt) der Schwingung, die die Umkehr treibt (bzw. Abklingen nach Anstoß)
+    if e["art"] in ("Umkehr", "Anstoß", "keine Umkehr"):
+        if e["art"] == "Umkehr":
+            ende = e["umkehrungen"][0]["i_r"] + int(0.3 * rate)
+        elif e["art"] == "Anstoß":
+            ende = e["i_max"]
+        else:
+            ende = i0 + int(5 * rate)
+        ende = min(ende, len(t) - 1)
+        if ende - i0 > rate:
+            if e["art"] == "Umkehr":   # die Schwingung, die am stärksten gewachsen ist
+                wer = max(("kipp", "roll"), key=lambda k: m[k]["huelle"][ende] / max(m[k]["huelle"][i0], 1e-9))
+            else:                      # die Schwingung, die am Anfang am größten ist
+                wer = max(("kipp", "roll"), key=lambda k: m[k]["huelle"][i0])
+            A = m[wer]["huelle"]
+            von = i0 + int(0.3 * rate)
+            bis = von + int(np.argmax(A[von:ende + 1])) if e["art"] == "Umkehr" else ende
+            if bis - von > 0.5 * rate:
+                gamma, lnA0 = np.polyfit(t[von:bis] - t[i0], np.log(A[von:bis]), 1)
+                m["wachstum"] = {"mode": wer, "gamma": float(gamma), "A0": float(np.exp(lnA0)),
+                                 "von": t[von], "bis": t[bis]}
+            # größte Amplitude jeder Schwingung zwischen t0 und kurz nach der Umkehr, in Grad
+            m["amplitude_grad"] = {k: float(np.degrees(m[k]["huelle"][i0:ende + 1].max())) for k in ("kipp", "roll")}
+    return m
+\end{code}
+
+\begin{zeilen}
+\Z{408--414} Ende des Auswertebereichs: kurz nach der Umkehr, beim Spin-Maximum (Anstoß) bzw.\ \SI{5}{s} nach $t_0$.
+\Z{415} Mindestens \SI{1}{s}.
+\Z{416--419} Welche Schwingung? Bei einer Umkehr die, die am stärksten gewachsen ist (Verhältnis Amplitude am Ende zu Amplitude am Anfang, mit \Verb{max(..., 1e-9)} gegen Division durch null). Sonst die anfangs größte. \Verb{max(("kipp", "roll"), key=lambda k: ...)} gibt den Namen zurück, für den der Ausdruck am größten ist.
+\Z{421--422} Von \SI{0.3}{s} nach $t_0$ (die Hand ist weg) bis zum Maximum der Amplitude (bei Umkehr) bzw.\ bis zum Ende.
+\Z{424} $\ln A = \ln A_0 + \gamma (t - t_0)$ ist eine Gerade. \Verb{np.polyfit(..., 1)} liefert Steigung $\gamma$ und Achsenabschnitt $\ln A_0$.
+\Z{425--426} Speichern, $A_0 = e^{\ln A_0}$.
+\Z{428} Größte Amplitude jeder Schwingung im Bereich, in Grad. Damit wird später $K$ bei der gemessenen Amplitude abgelesen.
+\end{zeilen}
+
+\subsection{Hilfsfunktionen für die Bilder (Z.\,434--461)}
+
+\begin{code}{434}{435-438,443-444,454-455}{\texttt{auswerten.py} \textbullet{} Zeilen 434--461}
+def figur(d, titel, zeilen, hoehe=1.9, teilen=True, **optionen):
+    fig, achsen = plt.subplots(zeilen, 1, figsize=(6.3, 1.4 + hoehe * zeilen), sharex=teilen,
+                               squeeze=False, layout="constrained", **optionen)
+    fig.suptitle("\n".join([titel] + d["kopf"]))
+    return fig, achsen[:, 0]
+
+
+def zeitmarken(ax, e, beschriften=False):
+    """Senkrechte Linien bei t0 (Loslassen) und t_r (Umkehr)."""
+    marken = [(e["t0"], r"$t_0$", ":")] if "t0" in e else []
+    marken += [(u["t_r"], r"$t_r$", "--") for u in e.get("umkehrungen", [])]
+    for zeit, name, stil in marken:
+        ax.axvline(zeit, color=FARBE["grau"], lw=0.8, ls=stil)
+        if beschriften:
+            ax.text(zeit, 1.0, " " + name, transform=ax.get_xaxis_transform(), va="bottom",
+                    color=FARBE["grau"])
+
+
+def duenn(*arrays, hoechstens=20000):
+    """Für die Bilder höchstens etwa 20000 Punkte pro Kurve (die PDFs bleiben klein)."""
+    schritt = max(1, len(arrays[0]) // hoechstens)
+    return [a[::schritt] for a in arrays]
+
+
+def speichern(fig, ordner, name):
+    fig.savefig(ordner / f"{name}.png")
+    fig.savefig(ordner / f"{name}.pdf")
+    plt.close(fig)
+\end{code}
+
+\begin{zeilen}
+\Z{434--438} \Verb{figur}: neues Bild mit \Verb{zeilen} Diagrammen untereinander, \SI{6.3}{Zoll} breit, Höhe passend. Titel: die eigene Überschrift und darunter die Kopfzeilen der Messung. \Verb{**optionen} reicht weitere Einstellungen an \Verb{plt.subplots} durch. \Verb{achsen[:, 0]} macht aus dem \texttt{(z, 1)}-Array eine einfache Liste von Diagrammen.
+\Z{441--449} \Verb{zeitmarken}: senkrechte Linien bei $t_0$ (gepunktet) und jedem $t_r$ (gestrichelt). Mit \Verb{beschriften=True} steht oben der Name daneben. \Verb{1.0} mit \Verb{get_xaxis_transform()} heißt: ganz oben im Diagramm.
+\Z{452--455} \Verb{duenn}: höchstens etwa 20\,000 Punkte pro Kurve. Bei 40\,000 Messpunkten ist \Verb{schritt} = 2, es wird jeder zweite genommen (\Verb{a[::2]}). Mehr Punkte sieht man ohnehin nicht, aber das PDF würde groß.
+\Z{458--461} \Verb{speichern}: als PNG und PDF, dann schließen (sonst sammeln sich offene Bilder im Speicher).
+\end{zeilen}
+
+\subsection{Bild 1: Rohdaten (Z.\,464--483)}
+
+\begin{code}{464}{468,471-472,481-482}{\texttt{auswerten.py} \textbullet{} Zeilen 464--483}
+def bild_rohdaten(d, e, ordner):
+    fig, (a, b) = figur(d, "Rohdaten: alle 6 Achsen des Sensors (Körpersystem des Steins)", 2, 2.4)
+    t, w, acc = duenn(d["t"], d["w"], d["acc"])
+    for ax in (a, b):
+        kalibrierung = ax.axvspan(*d["kalibrierung"], color=FARBE["gitter"], lw=0)
+        zeitmarken(ax, e, ax is a)
+    # Die Farbe steht in beiden Bildern für dieselbe Achse (Rollen um x, Kippen um y, Spin um z)
+    achsen = [(0, FARBE["roll"], "x (lange Achse)"), (1, FARBE["kipp"], "y (Querachse)"),
+              (2, FARBE["spin"], "z (Hochachse)")]
+    linien = []
+    for spalte, farbe, _ in achsen:
+        linien += a.plot(t, w[:, spalte], color=farbe, lw=0.8)
+        b.plot(t, acc[:, spalte], color=farbe, lw=0.8)
+    a.set_ylabel(r"Drehrate $\omega$ / rad s$^{-1}$")
+    b.set_ylabel(r"Beschleunigung $a$ / m s$^{-2}$")
+    b.set_xlabel("$t$ / s")
+    # eine Legende unter beiden Bildern, so verdeckt sie keine Messwerte
+    fig.legend([kalibrierung] + linien, ["Kalibrierung"] + [name for *_, name in achsen],
+               loc="outside lower center", ncols=4, handlelength=1.2, columnspacing=1.0)
+    speichern(fig, ordner, "1_rohdaten")
+\end{code}
+
+\begin{zeilen}
+\Z{465} Zwei Diagramme, je \SI{2.4}{Zoll} hoch.
+\Z{466} Ausgedünnte Zeit, Drehrate, Beschleunigung.
+\Z{467--469} In beiden Diagrammen: Kalibrierphase als hellgrauer Streifen, Zeitmarken (beschriftet nur oben, \Verb{ax is a}).
+\Z{471--472} Je Achse: Spaltennummer, Farbe, Name. Rollen ist die Drehung um $x$ (orange), Kippen um $y$ (blau), Spin ungefähr um $z$ (grün).
+\Z{474--476} Linien zeichnen. \Verb{a.plot} gibt eine Liste von Linien zurück, die für die Legende gesammelt werden.
+\Z{477--479} Achsenbeschriftungen nach der Konvention „Größe / Einheit“.
+\Z{481--482} Eine gemeinsame Legende unter dem Bild. \Verb{[name for *_, name in achsen]}: aus jedem Tupel nur das letzte Element (\Verb{*_} schluckt die anderen).
+\end{zeilen}
+
+\subsection{Bild 2: Winkel und Spin (Z.\,486--503)}
+
+\begin{code}{486}{495,497-498}{\texttt{auswerten.py} \textbullet{} Zeilen 486--503}
+def bild_winkel(d, e, ordner):
+    fig, achsen = figur(d, "Lage des Steins: Kippen, Rollen, Drehen und Spin", 4, 1.65)
+    t, kipp, roll, dreh, n, s = duenn(d["t"], d["kipp"], d["roll"], d["dreh"], d["spin"], d["spin_glatt"])
+    for ax in achsen:
+        zeitmarken(ax, e, ax is achsen[0])
+    achsen[0].plot(t, np.degrees(kipp), color=FARBE["kipp"], lw=0.8)
+    achsen[0].set_ylabel("Kippen $\\theta_K$ / °\n(> 0: +x-Spitze oben)")
+    achsen[1].plot(t, np.degrees(roll), color=FARBE["roll"], lw=0.8)
+    achsen[1].set_ylabel("Rollen $\\theta_R$ / °\n(> 0: +y-Seite oben)")
+    achsen[2].plot(t, dreh / (2 * np.pi), color=FARBE["spin"])
+    achsen[2].set_ylabel("Drehen $\\psi$ / Umdr.\n(um die Senkrechte)")
+    achsen[3].plot(t, n, color=FARBE["spin"], lw=0.6, alpha=0.35, label="gemessen")
+    achsen[3].plot(t, s, color=FARBE["spin"], lw=1.6, label=f"gemittelt (Gauß, σ = {z(GLAETTUNG_S)} s)")
+    achsen[3].axhline(0, color=FARBE["grau"], lw=0.6)
+    achsen[3].set_ylabel("Spin $n$ / rad s$^{-1}$\n(Drehrate um die Senkrechte)")
+    achsen[3].set_xlabel("$t$ / s")
+    achsen[3].legend(loc="upper right", ncols=2)
+    speichern(fig, ordner, "2_winkel")
+\end{code}
+
+\begin{zeilen}
+\Z{487--490} Vier Diagramme, Zeitmarken in allen.
+\Z{491--494} Kipp- und Rollwinkel in Grad. \Verb{\n} in der Beschriftung bricht die Zeile um.
+\Z{495} Drehwinkel in Umdrehungen: $\psi / 2\pi$.
+\Z{497--498} Roher Spin dünn und blass (\Verb{alpha=0.35}), geglätteter Spin kräftig darüber. Die Legende nennt die Glättung.
+\Z{499} Nulllinie, damit man den Vorzeichenwechsel sieht.
+\end{zeilen}
+
+\subsection{\texttt{umkehr\_text}, Teil 1: Messung und Spinmodell (Z.\,506--531)}
+
+\begin{code}{506}{511,527-529}{\texttt{auswerten.py} \textbullet{} Zeilen 506--531}
+def umkehr_text(d, e, fit, test, vorh, sim):
+    """Die Zahlen zur Umkehr in kurzen Zeilen (für Bild 3, ergebnis.txt und das Terminal)."""
+    zeilen = []
+    if e["art"] == "Umkehr":
+        u = e["umkehrungen"][0]
+        zeilen += [f"Umkehrzeit gemessen:  Δt_r = t_r − t₀ = {z(e['umkehrzeit'])} s ± {z(e['umkehrzeit_fehler'])} s",
+                   f"    t₀ = {z(e['t0'])} s (Loslassen, n_i = {z(e['n_i'], '+.2f')} rad/s),  t_r = {z(u['t_r'])} s",
+                   f"    nach der Umkehr bis {z(u['n_nach'], '+.2f')} rad/s"]
+        if len(e["umkehrungen"]) > 1:
+            zeilen.append("    weitere Vorzeichenwechsel bei t = " + ", ".join(z(w["t_r"]) for w in e["umkehrungen"][1:]) + " s")
+    elif e["art"] == "keine Umkehr":
+        zeilen.append(f"Keine Umkehr: angedreht mit n_i = {z(e['n_i'], '+.2f')} rad/s bei t₀ = {z(e['t0'])} s")
+        if "halbwertszeit" in e:
+            zeilen.append(f"    Spin nach {z(e['halbwertszeit'], '.1f')} s auf die Hälfte gefallen")
+    elif e["art"] == "Anstoß":
+        zeilen += [f"Anstoß ohne Spin bei t₀ = {z(e['t0'])} s,",
+                   f"    Spin baut sich auf bis {z(d['spin_glatt'][e['i_max']], '+.2f')} rad/s bei t = {z(d['t'][e['i_max']])} s"]
+    else:
+        zeilen.append("Keine auswertbare Drehung erkannt." if e["art"] == "kein Spin"
+                      else "Keine Bewegung in dieser Messung.")
+    if fit:
+        zeilen += [f"Spinmodell Gl. (45):  K = {z(fit['K'], '+.3f')} ± {z(fit['fehler'][0], '.1g')},"
+                   f"  n₀ = {z(fit['n0'], '+.2f')} rad/s (aus der Energie)",
+                   f"    1 − p = {z(1 - fit['p'], '.2g')},  ε_rms = {z(fit['eps'], '.3f')} (Gl. 54)"]
+    if test:
+        zeilen.append(f"Gl. (41) direkt (I₃ dn/dt gegen E₀):  K = {z(test['K'], '+.3f')}")
+\end{code}
+
+\begin{zeilen}
+\Z{508--515} Umkehr: gemessene Umkehrzeit mit Unsicherheit, $t_0$, $n_i$, $t_r$, wie groß der Spin danach wird, und gegebenenfalls weitere Vorzeichenwechsel. \Verb{z(...)} schreibt die Zahlen mit Komma. Die Zeichen \texttt{Δ}, \texttt{−}, \texttt{₀} sind echte Unicode-Zeichen im Text.
+\Z{516--519} Keine Umkehr: $n_i$, $t_0$, Halbwertszeit.
+\Z{520--522} Anstoß: $t_0$ und bis wohin sich der Spin aufbaut.
+\Z{523--525} Sonst: nichts Auswertbares.
+\Z{526--529} Spinmodell: $K$ mit Fehler (\Verb{'.1g'}: eine gültige Ziffer), $n_0$, $1 - p$ (\Verb{'.2g'}: zwei gültige Ziffern) und $\varepsilon_\text{rms}$.
+\Z{530--531} Gl.\,(41) direkt.
+\end{zeilen}
+
+\subsection{Teil 2: Modell, Vorhersage, Simulation (Z.\,532--545)}
+
+\begin{code}{532}{537,539}{\texttt{auswerten.py} \textbullet{} Zeilen 532--545}
+    if vorh:
+        spalte = 0 if vorh["mode"] == "Kippen" else 1
+        zeile = f"Modell-K ({vorh['mode']}, aus Gl. 8a):  {z(d['K_tabelle'][0, spalte], '+.3f')} bei kleiner Amplitude"
+        if d.get("amplitude"):
+            A = d["amplitude"]["kipp" if spalte == 0 else "roll"]
+            zeile += f", {z(np.interp(A, AMPLITUDEN_GRAD, d['K_tabelle'][:, spalte]), '+.3f')} bei {z(A, '.1f')}°"
+        zeilen += [zeile,
+                   f"Vorhersage Gl. (46′):  Δt_r = {z(vorh['umkehrzeit'])} s",
+                   f"    (K bei kleiner Amplitude, 1 − p = {z(1 - vorh['p'], '.2g')} aus den Energien bei t₀)"]
+    if sim:
+        zeilen.append("Simulation Gl. (8a) ab t₀:  "
+                      + (f"Δt_r = {z(sim['umkehrzeit'])} s" if sim["umkehrzeit"] is not None else "keine Umkehr")
+                      + f",  ε_rms = {z(sim['eps'], '.3f')} (Gl. 54, über {z(sim['vergleich_s'], '.1f')} s)")
+    return zeilen
+\end{code}
+
+\begin{zeilen}
+\Z{533} Spalte 0 der $K$-Tabelle für Kippen, 1 für Rollen.
+\Z{534} $K$ des Modells bei kleiner Amplitude.
+\Z{535--537} Ist die gemessene Amplitude bekannt: $K$ bei dieser Amplitude, linear interpoliert in der Tabelle.
+\Z{538--540} Vorhersage nach Gl.\,(46') und die verwendeten Werte.
+\Z{541--544} Simulation: Umkehrzeit (oder „keine Umkehr“) und $\varepsilon_\text{rms}$ über den Vergleichsbereich.
+\Z{545} Liste der Zeilen zurück. Sie wird für Bild 3, \texttt{ergebnis.txt} und das Terminal benutzt.
+\end{zeilen}
+
+\subsection{Bild 3: Umkehrzeit, Teil 1 (Z.\,548--570)}
+
+\begin{code}{548}{551,563-567}{\texttt{auswerten.py} \textbullet{} Zeilen 548--570}
+def bild_umkehr(d, e, fit, test, vorh, sim, ordner):
+    fig = plt.figure(figsize=(6.3, 9.2), layout="constrained")
+    fig.suptitle("\n".join(["Umkehrzeit: Spin um die Senkrechte"] + d["kopf"]))
+    a, b, c = fig.subplots(3, 1, height_ratios=[3, 1.2, 2.2])
+    t, n, s = duenn(d["t"], d["spin"], d["spin_glatt"])
+    a.plot(t, n, color=FARBE["spin"], lw=0.6, alpha=0.35, label="gemessen")
+    a.plot(t, s, color=FARBE["spin"], lw=1.8, label="gemessen, gemittelt")
+    if fit:
+        a.plot(fit["t"], fit["modell"], color=FARBE["grau"], ls="--", lw=1.4, label="Spinmodell Gl. (45)")
+    if sim:
+        a.plot(*duenn(sim["t"], sim["n"]), color=FARBE["text"], lw=0.8, label="Simulation Gl. (8a)")
+    a.axhline(0, color=FARBE["grau"], lw=0.6)
+    zeitmarken(a, e, True)
+    if e["art"] == "Umkehr":
+        # Pfeil auf der Seite der Nulllinie, wo vor der Umkehr nichts liegt
+        hoehe = -0.35 * e["n_i"]
+        a.annotate("", xy=(e["umkehrungen"][0]["t_r"], hoehe), xytext=(e["t0"], hoehe),
+                   arrowprops={"arrowstyle": "<->", "color": FARBE["text"], "lw": 1})
+        a.text(e["t0"] + 0.5 * e["umkehrzeit"], hoehe, rf"$\Delta t_r$ = {z(e['umkehrzeit'])} s",
+               ha="center", va="bottom" if e["n_i"] > 0 else "top")
+    a.set_ylabel(r"Spin $n$ / rad s$^{-1}$")
+    a.set_xlabel("$t$ / s")
+    a.legend(loc="best")
+\end{code}
+
+\begin{zeilen}
+\Z{549--551} Bild von \SI{9.2}{Zoll} Höhe, drei Diagramme im Höhenverhältnis 3 : 1,2 : 2,2.
+\Z{553--558} Roher und geglätteter Spin, Spinmodell (gestrichelt, nur im Anpassungsbereich), Simulation (dünn, schwarz).
+\Z{561--567} Bei einer Umkehr: Doppelpfeil von $t_0$ bis $t_r$ in der Höhe $-0{,}35\,n_i$. Das liegt auf der anderen Seite der Nulllinie als der Anfangsspin, dort ist vor der Umkehr noch keine Kurve. Darüber (oder darunter) die Umkehrzeit als Text.
+\end{zeilen}
+
+\subsection{Bild 3, Teil 2: Residuen und Textfeld (Z.\,571--589)}
+
+\begin{code}{571}{572,585-587}{\texttt{auswerten.py} \textbullet{} Zeilen 571--589}
+    if fit:
+        b.plot(fit["t"], d["spin"][e["fit"][0]:e["fit"][1] + 1] - fit["modell"], color=FARBE["grau"], lw=0.6)
+        b.axhline(0, color=FARBE["text"], lw=0.6)
+        b.set_xlim(a.get_xlim())
+        b.set_ylabel("Residuum\n" + r"$n - n_\mathrm{Modell}$ / rad s$^{-1}$")
+        b.set_xlabel("$t$ / s")
+    else:
+        b.axis("off")
+        b.text(0.5, 0.5, "Spinmodell nicht angepasst (keine Umkehr und kein Anstoß)", ha="center",
+               va="center", transform=b.transAxes, color=FARBE["grau"])
+    c.axis("off")
+    zeilen = []   # lange Zeilen umbrechen, sonst schneidet der Bildrand sie ab
+    for zeile in umkehr_text(d, e, fit, test, vorh, sim):
+        # geschützte Leerzeichen: "Gl. 54" und "K = -0,2" nicht auseinanderreißen
+        zeile = zeile.replace("Gl. ", "Gl. ").replace(" = ", " = ")
+        einzug = len(zeile) - len(zeile.lstrip()) + 4
+        zeilen += textwrap.wrap(zeile, 70, subsequent_indent=" " * einzug)
+    c.text(0, 1, "\n".join(zeilen), va="top", linespacing=1.4)
+    speichern(fig, ordner, "3_umkehrzeit")
+\end{code}
+
+\begin{zeilen}
+\Z{571--576} Residuen: gemessener Spin minus Modell im Anpassungsbereich. Sie sollten um null streuen. Gleicher Zeitbereich wie oben (\Verb{set_xlim(a.get_xlim())}).
+\Z{577--580} Ohne Fit: Diagramm aus, Hinweis in der Mitte.
+\Z{581} Unteres Feld ist nur Text.
+\Z{583--587} Jede Zeile aus \Verb{umkehr_text} auf 70 Zeichen umbrechen. Vorher werden in \texttt{"Gl. "} und \texttt{" = "} die normalen Leerzeichen durch \textbf{geschützte Leerzeichen} (U+00A0) ersetzt. \Verb{textwrap} bricht nur an normalen Leerzeichen um, so bleiben „Gl.\,54“ und „K = −0,2“ zusammen. Im Code sehen die Ersatzzeichen genauso aus wie Leerzeichen, deshalb wirkt die Zeile auf den ersten Blick sinnlos. Folgezeilen werden um 4 Zeichen mehr eingerückt als die Zeile selbst.
+\Z{588} Text oben links ins Feld, Zeilenabstand 1,4.
+\end{zeilen}
+
+\begin{achtung}
+In Z.\,585 sind die Zeichenketten \texttt{"Gl. "} und \texttt{" = "} jeweils \emph{zweimal} vorhanden: das erste Mal mit normalem Leerzeichen (gesucht), das zweite Mal mit geschütztem Leerzeichen (Ersatz). Beim Abschreiben oder Bearbeiten geht dieser Unterschied leicht verloren.
+\end{achtung}
+
+\subsection{Bild 4: Spinmodell und Energieaustausch, Teil 1 (Z.\,592--620)}
+
+\begin{code}{592}{606-607,610,612-613}{\texttt{auswerten.py} \textbullet{} Zeilen 592--620}
+def bild_spinmodell(d, e, E_glatt, test, fit, ordner):
+    fig = plt.figure(figsize=(6.3, 9.4), layout="constrained")
+    fig.suptitle("\n".join(["Energie zwischen Spin und Schwingung (Gl. 41 und 43)"] + d["kopf"]))
+    a, b, c = fig.subplots(3, 1)
+    t, E_ges, E_spin, E_0 = duenn(d["t"], E_glatt["E_ges"], E_glatt["E_spin"], E_glatt["E_0"])
+    a.plot(t, E_ges * 1e3, color=FARBE["text"], label=r"gesamt $E$")
+    a.plot(t, E_spin * 1e3, color=FARBE["spin"], label=r"Spin $\frac{1}{2} I_3 n^2$")
+    a.plot(t, E_0 * 1e3, color=FARBE["grau"], ls="--", label=r"Schwingung $E_0$")
+    zeitmarken(a, e, True)
+    a.set_ylabel("$E$ / mJ")
+    a.set_xlabel("$t$ / s   (über die Schwingungen gemittelt)")
+    a.legend(loc="upper right")
+
+    if test:
+        punkte = b.scatter(test["x"][::20] * 1e3, test["y"][::20] * 1e3, c=test["t"][::20], s=8,
+                           cmap=LinearSegmentedColormap.from_list("spin", ["#c6eedf", FARBE["spin"], "#0b4a33"]))
+        fig.colorbar(punkte, ax=b, label="$t$ / s")
+        x = np.linspace(0, test["x"].max() * 1e3, 50)
+        b.plot(x, test["K"] * x, color=FARBE["grau"], ls="--", label=f"Gerade, K = {z(test['K'], '+.3f')}")
+        K_theo = d["K_tabelle"][0]
+        for K, name, stil in ((K_theo[0], "Kippen", ":"), (K_theo[1], "Rollen", "-.")):
+            b.plot(x, K * x, color=FARBE["text"], ls=stil, lw=0.9, label=f"Modell {name}, K = {z(K, '+.3f')}")
+        b.set_xlabel(r"Schwingungsenergie $E_0$ / mJ")
+        b.set_ylabel(r"$I_3\,\mathrm{d}n/\mathrm{d}t$ / mN m")
+        b.legend(loc="best")
+    else:
+        b.axis("off")
+        b.text(0.5, 0.5, "Gl. (41) nur bei Umkehr oder Anstoß auswertbar", ha="center", va="center",
+               transform=b.transAxes, color=FARBE["grau"])
+\end{code}
+
+\begin{zeilen}
+\Z{596--603} Oben: geglättete Gesamtenergie, Spin-Energie und Schwingungsenergie in mJ. Man sieht, wie Energie zwischen Spin und Schwingung hin- und herwandert.
+\Z{605--608} Mitte: jeder 20.\ Punkt als $(E_0,\ I_3\dot n)$, eingefärbt nach der Zeit (Farbskala hell- bis dunkelgrün), mit Farbbalken.
+\Z{609--610} Die angepasste Gerade $y = Kx$.
+\Z{611--613} Zum Vergleich die Geraden mit den Modell-$K$ für Kippen und Rollen.
+\Z{617--620} Ohne Test: Hinweis.
+\end{zeilen}
+
+\subsection{Bild 4, Teil 2: $K$ gegen Amplitude (Z.\,622--640)}
+
+\begin{code}{622}{624-625,627,629,639}{\texttt{auswerten.py} \textbullet{} Zeilen 622--640}
+    # K hängt von der Amplitude ab (Bewegungsgleichungen, ohne Spin gestartet)
+    tabelle = d["K_tabelle"]
+    c.plot(AMPLITUDEN_GRAD, tabelle[:, 0], "o-", color=FARBE["kipp"], ms=4, label="Modell, Kippschwingung")
+    c.plot(AMPLITUDEN_GRAD, tabelle[:, 1], "s-", color=FARBE["roll"], ms=4, label="Modell, Rollschwingung")
+    if fit:
+        c.axhline(fit["K"], color=FARBE["grau"], ls="--", lw=1, label=f"Fit Gl. (45): {z(fit['K'], '+.3f')}")
+    if test:
+        c.axhline(test["K"], color=FARBE["text"], ls=":", lw=1, label=f"Gl. (41) direkt: {z(test['K'], '+.3f')}")
+    if d.get("amplitude"):
+        for name in ("kipp", "roll"):
+            c.axvline(d["amplitude"][name], color=FARBE[name], ls="--", lw=0.8)
+        c.text(d["amplitude"]["kipp"], 1.0, " gemessene Amplitude", transform=c.get_xaxis_transform(),
+               va="bottom", color=FARBE["grau"])
+    c.axhline(0, color=FARBE["grau"], lw=0.6)
+    c.set_xlabel("Amplitude der Schwingung / °")
+    c.set_ylabel("$K$")
+    # Legende unter das Bild, die waagrechten K-Linien laufen über die ganze Breite
+    fig.legend(*c.get_legend_handles_labels(), loc="outside lower center", ncols=2)
+    speichern(fig, ordner, "4_spinmodell")
+\end{code}
+
+\begin{zeilen}
+\Z{623--625} Modell-$K$ über der Amplitude, Kippen als Kreise, Rollen als Quadrate.
+\Z{626--629} Waagrechte Linien: $K$ aus dem Fit und aus dem direkten Test.
+\Z{630--634} Senkrechte Linien bei den gemessenen Amplituden. An dieser Stelle sollte die Kurve die waagrechten Linien schneiden, wenn Modell und Messung zusammenpassen.
+\Z{639} Legende unter dem Bild. \Verb{*c.get_legend_handles_labels()} packt (Linien, Texte) als zwei Argumente aus.
+\end{zeilen}
+
+\subsection{Bild 5: Energien und Rollbedingung (Z.\,643--679)}
+
+\begin{code}{643}{646-647}{\texttt{auswerten.py} \textbullet{} Zeilen 643--655}
+def bild_energie(d, e, E, E_glatt, mu, ordner):
+    fig, (a, b, c) = figur(d, "Energien und Rollbedingung", 3, 2.2)
+    modell = d["stein"]
+    t, E_ges_roh = duenn(d["t"], E["E_ges"])
+    tg, rot, trans, pot, ges = duenn(d["t"], E_glatt["E_rot"], E_glatt["E_trans"], E_glatt["E_pot"], E_glatt["E_ges"])
+    a.plot(t, E_ges_roh * 1e3, color=FARBE["hell"], lw=0.5, label="gesamt, ungemittelt")
+    a.plot(tg, ges * 1e3, color=FARBE["text"], label="gesamt")
+    a.plot(tg, rot * 1e3, color=FARBE["rot"], label="Drehung")
+    a.plot(tg, trans * 1e3, color=FARBE["trans"], label="Schwerpunktbewegung")
+    a.plot(tg, pot * 1e3, color=FARBE["pot"], label="Lage")
+    a.set_ylabel("$E$ / mJ")
+    a.legend(loc="upper right", ncols=2)
+
+\end{code}
+
+\begin{zeilen}
+\Z{646--652} Oben: ungeglättete Gesamtenergie (hell) und die geglätteten Anteile Drehung, Schwerpunktbewegung, Lage. Ohne Verluste wäre die Gesamtenergie konstant, ihr Abfall zeigt die Reibung.
+\end{zeilen}
+
+\begin{code}{656}{657-658,662,669,673}{\texttt{auswerten.py} \textbullet{} Zeilen 656--679}
+    tg, E0, Ek, Er = duenn(d["t"], E_glatt["E_0"], E_glatt["E_kipp"], E_glatt["E_roll"])
+    E_ms = stein.max_schwingungsenergie(modell, REIBUNG_ANGENOMMEN)
+    positiv = lambda x: np.where(x > 0, x, np.nan)
+    b.semilogy(tg, positiv(E0) * 1e3, color=FARBE["grau"], ls="--", label="Schwingung $E_0$")
+    b.semilogy(tg, positiv(Ek) * 1e3, color=FARBE["kipp"], label="Kippen")
+    b.semilogy(tg, positiv(Er) * 1e3, color=FARBE["roll"], label="Rollen")
+    b.axhline(E_ms * 1e3, color=FARBE["text"], lw=0.9, ls=":",
+              label=f"Rutschgrenze Gl. (22), μ = {z(REIBUNG_ANGENOMMEN, '.1f')}")
+    oben = max(np.nanmax(E0), E_ms) * 1e3 * 3
+    b.set_ylim(oben * 1e-5, oben)
+    b.set_ylabel("$E$ / mJ")
+    b.legend(loc="center right")
+
+    tm, mu_d, mu_max = duenn(d["t"], mu, maximum_filter1d(mu, int(0.25 * d["rate"])))
+    c.plot(tm, mu_d, color=FARBE["hell"], lw=0.5, label="nötig, momentan")
+    c.plot(tm, mu_max, color=FARBE["text"], lw=1, label="nötig, Maximum über 0,25 s")
+    c.axhline(REIBUNG_ANGENOMMEN, color=FARBE["grau"], ls="--", lw=0.8, label="Haftreibung angenommen")
+    c.set_ylim(0, max(1.6 * REIBUNG_ANGENOMMEN, min(1.0, np.nanpercentile(mu, 99.5) * 1.3)))
+    c.set_ylabel(r"$f_t/f_n$")
+    c.set_xlabel("$t$ / s   (oberhalb der gestrichelten Linie müsste der Stein rutschen)")
+    c.legend(loc="upper right")
+    for ax in (a, b, c):
+        zeitmarken(ax, e, ax is a)
+    speichern(fig, ordner, "5_energie")
+\end{code}
+
+\begin{zeilen}
+\Z{656} Geglättete Schwingungsenergie und ihre beiden Anteile.
+\Z{657} Rutschgrenze $E_\text{ms}$ mit $\mu = 0{,}3$.
+\Z{658} \Verb{positiv}: Hilfsfunktion, die Werte $\le 0$ durch \Verb{nan} ersetzt (ein Logarithmus von null oder Negativem geht nicht, \Verb{nan} wird nicht gezeichnet).
+\Z{659--663} Logarithmisch: $E_0$, $E_\text{kipp}$, $E_\text{roll}$ und die Rutschgrenze als Linie. Liegt $E_0$ darüber, müsste der Stein rutschen.
+\Z{664--665} $y$-Bereich: fünf Zehnerpotenzen bis knapp über das Größte.
+\Z{669} Nötige Reibung, roh und als gleitendes Maximum über \SI{0.25}{s} (zeigt die Spitzen deutlicher).
+\Z{672} Angenommene Haftreibung als gestrichelte Linie.
+\Z{673} $y$-Bereich: mindestens bis $1{,}6\mu$, höchstens bis 1, sonst knapp über das 99,5-Perzentil.
+\end{zeilen}
+
+\subsection{Bild 6: Moden (Z.\,682--713)}
+
+\begin{code}{682}{688-691,693,704-706}{\texttt{auswerten.py} \textbullet{} Zeilen 682--713}
+def bild_moden(d, e, m, ordner):
+    fig, (a, b, c) = figur(d, "Moden: Kipp- und Rollschwingung (Modalkoordinaten)", 3, 2.2)
+    for ax, name, farbkarte, titel in ((a, "kipp", "Blues", "Kippen"), (b, "roll", "Oranges", "Rollen")):
+        x = m["eta"][name]
+        nper = int(2 * d["rate"])
+        if len(x) > nper:
+            f, t, P = spectrogram(x - x.mean(), fs=d["rate"], nperseg=nper, noverlap=int(0.9 * nper))
+            sichtbar = f <= 2.5 * m["kipp"]["f_theo"]
+            leistung = 10 * np.log10(P[sichtbar] + 1e-20)
+            ax.pcolormesh(t, f[sichtbar], leistung, cmap=farbkarte, shading="auto",
+                          vmin=np.percentile(leistung, 40), vmax=leistung.max(), rasterized=True)
+        ax.axhline(m[name]["f_theo"], color=FARBE["text"], ls="--", lw=0.8)
+        gemessen = f"gemessen {z(m[name]['f_mess'])} Hz, " if np.isfinite(m[name]["f_mess"]) else ""
+        ax.text(0.005, 0.95, f"{titel}: {gemessen}Modell {z(m[name]['f_theo'])} Hz (gestrichelt)",
+                transform=ax.transAxes, va="top", bbox={"fc": "white", "ec": "none", "alpha": 0.8, "pad": 1})
+        ax.set_ylabel("$f$ / Hz")
+        ax.grid(False)
+    t, Ak, Ar = duenn(d["t"], m["kipp"]["huelle"], m["roll"]["huelle"])
+    c.semilogy(t, np.degrees(Ak), color=FARBE["kipp"], label="Kippen")
+    c.semilogy(t, np.degrees(Ar), color=FARBE["roll"], label="Rollen")
+    if "wachstum" in m:
+        g = m["wachstum"]
+        tt = np.linspace(g["von"], g["bis"], 50)
+        c.semilogy(tt, np.degrees(g["A0"] * np.exp(g["gamma"] * (tt - e["t0"]))), color=FARBE["text"], ls="--",
+                   label=rf"$A_0 e^{{\gamma t}}$, γ = {z(g['gamma'], '+.2f')} s$^{{-1}}$")
+    c.set_ylim(bottom=max(1e-3, 1e-3 * np.degrees(max(Ak.max(), Ar.max()))))
+    c.set_ylabel("Amplitude / °")
+    c.set_xlabel("$t$ / s   (Modell: lineare Schwingung, kleine Winkel, ohne Spin)")
+    c.legend(loc="upper right")
+    for ax in (a, b, c):
+        zeitmarken(ax, e, ax is a)
+    speichern(fig, ordner, "6_moden")
+\end{code}
+
+\begin{zeilen}
+\Z{684} Oben Kippen (blaue Skala), Mitte Rollen (orange Skala).
+\Z{686--688} Spektrogramm der Modalkoordinate: Abschnitte von \SI{2}{s}, 90\,\% Überlappung.
+\Z{689} Nur Frequenzen bis zum 2,5-Fachen der Kippfrequenz zeigen.
+\Z{690} Leistung in Dezibel: $10\log_{10}P$ (\Verb{+ 1e-20} verhindert $\log 0$).
+\Z{691--692} Als Farbfläche, Farbbereich vom 40.\ Perzentil bis zum Maximum, damit das Rauschen hell bleibt.
+\Z{693--697} Modellfrequenz als gestrichelte Linie und ein Textfeld mit gemessener und Modellfrequenz (halbtransparenter weißer Kasten).
+\Z{699--701} Unten: Einhüllende beider Schwingungen in Grad, logarithmisch.
+\Z{702--706} Die angepasste Exponentialfunktion $A_0 e^{\gamma t}$. Auf logarithmischer Achse ist sie eine Gerade. In \Verb{rf"$A_0 e^{{\gamma t}}$"} stehen doppelte Klammern, weil einfache im f-String Platzhalter wären.
+\Z{707} Untere Grenze, damit Rauschen nahe null die Skala nicht über viele Zehnerpotenzen streckt.
+\end{zeilen}
+
+\subsection{Bild 7: Simulation (Z.\,716--745)}
+
+\begin{code}{716}{726,730,738-739}{\texttt{auswerten.py} \textbullet{} Zeilen 716--745}
+def bild_simulation(d, e, sim, ordner):
+    fig = plt.figure(figsize=(6.3, 9.0), layout="constrained")
+    fig.suptitle("\n".join(["Vergleich mit den Bewegungsgleichungen (Gl. 8a, ohne Verluste)"] + d["kopf"]))
+    a, b, c, dd = fig.subplots(4, 1)
+    i0 = e["i0"]
+    n_sim = len(sim["t"])
+    t = d["t"][i0:i0 + n_sim]
+    a.plot(*duenn(t, d["spin"][i0:i0 + n_sim]), color=FARBE["spin"], lw=0.8, label="gemessen")
+    a.plot(*duenn(sim["t"], sim["n"]), color=FARBE["text"], lw=0.8, label="Simulation")
+    a.axhline(0, color=FARBE["grau"], lw=0.6)
+    a.axvspan(t[0], t[0] + sim["vergleich_s"], color=FARBE["gitter"], lw=0, zorder=0)
+    a.set_ylabel(r"Spin $n$ / rad s$^{-1}$")
+    a.legend(loc="best", title=rf"$\varepsilon_\mathrm{{rms}}$ = {z(sim['eps'], '.3f')} (Gl. 54)"
+                               "\nim grau hinterlegten Bereich")
+    E0_mess = glaetten(stein.energien(d["stein"], d["u"][i0:i0 + n_sim], d["w"][i0:i0 + n_sim])["E_0"], d["rate"])
+    b.plot(*duenn(t, E0_mess * 1e3), color=FARBE["grau"], ls="--", label="gemessen")
+    b.plot(*duenn(sim["t"], glaetten(sim["E"]["E_0"], d["rate"]) * 1e3), color=FARBE["text"], label="Simulation")
+    b.set_ylabel(r"$E_0$ / mJ")
+    b.set_xlabel("$t$ / s")
+    b.legend(loc="best", title=f"Energie der Simulation\nschwankt um {z(sim['drift'], '.0e')}")
+    fenster = min(n_sim, int(2.5 * d["rate"]))
+    for ax, name, spalte, farbe in ((c, "Kippen", 0, FARBE["kipp"]), (dd, "Rollen", 1, FARBE["roll"])):
+        ax.plot(t[:fenster], np.degrees(np.arcsin(d["u"][i0:i0 + fenster, spalte])), color=farbe)
+        ax.plot(sim["t"][:fenster], np.degrees(np.arcsin(sim["u"][:fenster, spalte])), color=FARBE["text"], lw=0.8)
+        ax.set_ylabel(f"{name} / °")
+    # eine gemeinsame Legende über den beiden Winkelbildern, damit sie keine Schwingung verdeckt
+    c.legend([c.lines[0], dd.lines[0], c.lines[1]], ["Kippen gemessen", "Rollen gemessen", "Simulation"],
+             loc="lower left", bbox_to_anchor=(0, 1), ncols=3)
+    dd.set_xlabel("$t$ / s   (die ersten 2,5 s nach dem Loslassen)")
+    speichern(fig, ordner, "7_simulation")
+\end{code}
+
+\begin{zeilen}
+\Z{720--722} Gemessene Daten auf denselben Zeitbereich wie die Simulation.
+\Z{723--729} Spin gemessen und simuliert. Der Vergleichsbereich für $\varepsilon_\text{rms}$ ist grau hinterlegt (\Verb{zorder=0}: hinter den Kurven), und sein Wert steht als Titel der Legende.
+\Z{730--735} Schwingungsenergie gemessen und simuliert, beide geglättet. Die Legende nennt die Energieschwankung der Simulation (\Verb{'.0e'}: Exponentialschreibweise, z.\,B. \texttt{3e-07}).
+\Z{736--740} Die ersten \SI{2.5}{s}: Kipp- und Rollwinkel als $\arcsin u_x$ bzw.\ $\arcsin u_y$, gemessen (farbig) und simuliert (schwarz).
+\Z{742--743} Eine gemeinsame Legende über dem Kippdiagramm (\Verb{bbox_to_anchor=(0, 1)}: Ankerpunkt oben links).
+\end{zeilen}
+
+\subsection{Bild 8: Position (Z.\,748--772)}
+
+\begin{code}{748}{754,761}{\texttt{auswerten.py} \textbullet{} Zeilen 748--772}
+def bild_position(d, e, ordner):
+    fig = plt.figure(figsize=(6.3, 8.2), layout="constrained")
+    fig.suptitle("\n".join(["Position des Sensors auf dem Boden (aus der Rollbedingung)"] + d["kopf"]))
+    a, b = fig.subplots(2, 1, height_ratios=[2.2, 1])
+    t, pos = duenn(d["t"], d["pos"], hoechstens=6000)
+    karte = LinearSegmentedColormap.from_list("zeit", ["#bcd6f5", FARBE["kipp"], "#0d2f5c"])
+    punkte = a.scatter(pos[:, 0], pos[:, 1], c=t, cmap=karte, s=3, lw=0)
+    fig.colorbar(punkte, ax=a, label="$t$ / s")
+    a.plot(0, 0, "o", color=FARBE["text"], ms=6, label="Start (Kalibrierung)")
+    marken = [(e["i0"], "s", r"$t_0$ (Loslassen)")] if "i0" in e else []
+    marken += [(e["umkehrungen"][0]["i_r"], "D", r"$t_r$ (Umkehr)")] if e.get("umkehrungen") else []
+    for i, form, name in marken:
+        a.plot(*d["pos"][i], form, color=FARBE["text"], mfc="white", ms=6, label=name)
+    a.set_aspect("equal", adjustable="datalim")
+    a.set_xlabel("$x$ / mm  (Richtung der langen Achse bei der Kalibrierung)")
+    a.set_ylabel("$y$ / mm")
+    a.legend(loc="best")
+    t, pos = duenn(d["t"], d["pos"])
+    b.plot(t, pos[:, 0], color=FARBE["text"], label="$x$")
+    b.plot(t, pos[:, 1], color=FARBE["grau"], ls="--", label="$y$")
+    zeitmarken(b, e, True)
+    b.set_xlabel("$t$ / s")
+    b.set_ylabel("Position / mm")
+    b.legend(loc="upper left", ncols=2)
+    speichern(fig, ordner, "8_position")
+\end{code}
+
+\begin{zeilen}
+\Z{752} Höchstens 6000 Punkte für die Bahn (Streudiagramme werden schnell schwer).
+\Z{753--755} Bahn als Punkte, eingefärbt nach der Zeit (hell = früh, dunkel = spät), mit Farbbalken.
+\Z{756} Startpunkt (Ruhephase) als schwarzer Punkt bei $(0, 0)$.
+\Z{757--760} Marken bei $t_0$ (Quadrat) und $t_r$ (Raute), weiß gefüllt.
+\Z{761} Gleicher Maßstab in $x$ und $y$, damit Kreise rund aussehen.
+\Z{765--771} Unten $x(t)$ und $y(t)$.
+\end{zeilen}
+
+\subsection{\texttt{als\_zahl} (Z.\,777--781)}
+
+\begin{code}{777}{}{\texttt{auswerten.py} \textbullet{} Zeilen 777--781}
+def als_zahl(wert):
+    if wert is None:
+        return None
+    wert = float(wert)
+    return wert if np.isfinite(wert) else None
+\end{code}
+
+\begin{zeilen}
+\Z{777--781} Wandelt einen Wert für die JSON-Datei um: \Verb{None} bleibt \Verb{None}, sonst \Verb{float}. \Verb{nan} und unendlich werden zu \Verb{None}, denn JSON kennt kein \texttt{NaN}. In der Datei steht dann \texttt{null}.
+\end{zeilen}
+
+\subsection{\texttt{auswerten}, Teil 1: alles rechnen und zeichnen (Z.\,784--814)}
+
+\begin{code}{784}{788-793,795-804}{\texttt{auswerten.py} \textbullet{} Zeilen 784--814}
+def auswerten(pfad, ziel):
+    d = messung_laden(pfad)
+    ziel.mkdir(parents=True, exist_ok=True)
+    modell, rate = d["stein"], d["rate"]
+    d["spin_glatt"] = glaetten(d["spin"], rate)
+    E = stein.energien(modell, d["u"], d["w"])
+    E_glatt = {name: glaetten(werte, rate) for name, werte in E.items()}
+    fenster = int(0.025 * rate) | 1
+    w_punkt = savgol_filter(d["w"], fenster, 2, deriv=1, delta=1 / rate, axis=0)
+    mu = stein.noetige_reibung(modell, d["u"], d["w"], w_punkt)
+
+    e = ereignisse(d)
+    f_theo, _ = stein.lineare_moden(modell)
+    d["K_tabelle"] = theorie_K(modell)
+    K_theo = d["K_tabelle"][0]
+    fit = spinmodell_anpassen(d, e, E)
+    test = drehmoment_test(d, e, E_glatt)
+    vorh = vorhersage(d, e, E, K_theo)
+    sim = simulation(d, e)
+    m = moden(d, e, f_theo)
+    d["amplitude"] = m.get("amplitude_grad")
+
+    bild_rohdaten(d, e, ziel)
+    bild_winkel(d, e, ziel)
+    bild_umkehr(d, e, fit, test, vorh, sim, ziel)
+    bild_spinmodell(d, e, E_glatt, test, fit, ziel)
+    bild_energie(d, e, E, E_glatt, mu, ziel)
+    bild_moden(d, e, m, ziel)
+    if sim:
+        bild_simulation(d, e, sim, ziel)
+    bild_position(d, e, ziel)
+\end{code}
+
+\begin{zeilen}
+\Z{785--786} Messung laden, Zielordner anlegen (\Verb{parents=True}: auch übergeordnete Ordner).
+\Z{788} Geglätteter Spin ins Wörterbuch.
+\Z{789--790} Energien, und jede davon geglättet (Dict-Comprehension).
+\Z{791} Fensterlänge für die Ableitung: \SI{25}{ms} in Messpunkten, \Verb{| 1} macht sie ungerade (Savitzky-Golay verlangt das). Bei \SI{421.7}{Hz}: \Verb{int(10.5) | 1} = 11.
+\Z{792} Geglättete Ableitung der Drehrate $\dot{\vec\omega}$.
+\Z{793} Nötige Reibung $f_t/f_n$ zu jedem Zeitpunkt.
+\Z{795--804} Die Rechenschritte in dieser Reihenfolge: Ereignisse, Modellfrequenzen, $K$-Tabelle, $K$ bei kleiner Amplitude (Zeile 0), Spinmodell, Gl.\,(41)-Test, Vorhersage, Simulation, Moden. Jede Funktion kann \Verb{None} liefern, wenn sie für diese Messung nicht passt.
+\Z{806--814} Die Bilder. Bild 7 nur, wenn es eine Simulation gibt.
+\end{zeilen}
+
+\subsection{Teil 2: das Ergebnis-Wörterbuch (Z.\,816--857)}\label{sec:json}
+
+\begin{code}{816}{821,855}{\texttt{auswerten.py} \textbullet{} Zeilen 816--857}
+    i0 = e.get("i0", 0)
+    j = slice(i0, i0 + int(0.5 * rate))
+    gh = modell.parameter_gh()
+    erste = e["umkehrungen"][0] if e.get("umkehrungen") else {}
+    wachstum, amplitude = m.get("wachstum", {}), m.get("amplitude_grad", {})
+    ergebnis = {
+        "datei": pfad.name, "person": d["person"], "eisenstab_mm": d["stab"],
+        "datum": d["meta"].get("datum", ""), "rate_hz": rate, "dauer_s": float(d["t"][-1]),
+        "hochgehoben_s": als_zahl(d["hochgehoben_s"]),
+        "art": e["art"], "t0_s": als_zahl(e.get("t0")), "t0_fehler_s": als_zahl(e.get("dt0")),
+        "n_i_rad_s": als_zahl(e.get("n_i")),
+        "t_r_s": als_zahl(erste.get("t_r")), "umkehrzeit_s": als_zahl(e.get("umkehrzeit")),
+        "umkehrzeit_fehler_s": als_zahl(e.get("umkehrzeit_fehler")),
+        "n_nach_umkehr_rad_s": als_zahl(erste.get("n_nach")),
+        "anzahl_vorzeichenwechsel": len(e.get("umkehrungen", [])),
+        "halbwertszeit_spin_s": als_zahl(e.get("halbwertszeit")),
+        "fit_K": als_zahl(fit["K"]) if fit else None,
+        "fit_K_fehler": als_zahl(fit["fehler"][0]) if fit else None,
+        "fit_n0_rad_s": als_zahl(fit["n0"]) if fit else None,
+        "fit_1_minus_p": als_zahl(1 - fit["p"]) if fit else None,
+        "fit_umkehrzeit_s": als_zahl(fit["umkehrzeit"]) if fit else None,
+        "fit_eps_rms": als_zahl(fit["eps"]) if fit else None,
+        "gl41_K": als_zahl(test["K"]) if test else None,
+        "modell_K_kipp": als_zahl(K_theo[0]), "modell_K_roll": als_zahl(K_theo[1]),
+        "amplitude_kipp_grad": als_zahl(amplitude.get("kipp")),
+        "amplitude_roll_grad": als_zahl(amplitude.get("roll")),
+        "vorhersage_mode": vorh["mode"] if vorh else None,
+        "vorhersage_1_minus_p": als_zahl(1 - vorh["p"]) if vorh else None,
+        "vorhersage_umkehrzeit_s": als_zahl(vorh["umkehrzeit"]) if vorh else None,
+        "simulation_umkehrzeit_s": als_zahl(sim["umkehrzeit"]) if sim else None,
+        "simulation_eps_rms": als_zahl(sim["eps"]) if sim else None,
+        "f_kipp_gemessen_hz": als_zahl(m["kipp"]["f_mess"]), "f_kipp_modell_hz": als_zahl(f_theo[0]),
+        "f_roll_gemessen_hz": als_zahl(m["roll"]["f_mess"]), "f_roll_modell_hz": als_zahl(f_theo[1]),
+        "wachstum_mode": wachstum.get("mode"), "wachstum_gamma_1_s": als_zahl(wachstum.get("gamma")),
+        "E_ges_t0_mJ": als_zahl(1e3 * np.mean(E["E_ges"][j])) if "i0" in e else None,
+        "E_0_t0_mJ": als_zahl(1e3 * np.mean(E["E_0"][j])) if "i0" in e else None,
+        "E_ms_mJ": als_zahl(1e3 * stein.max_schwingungsenergie(modell, REIBUNG_ANGENOMMEN)),
+        "reibung_noetig_max": als_zahl(np.nanpercentile(mu[i0:], 99)),
+        "masse_g": modell.masse * 1e3, "a_mm": modell.a * 1e3, "kielwinkel_grad": modell.kielwinkel_grad,
+        **{f"gh_{k}": float(v) for k, v in gh.items()}, "modell_quelle": modell.quelle,
+        "funkluecken": d["luecken"],
+    }
+\end{code}
+
+\begin{zeilen}
+\Z{816--817} Fenster von \SI{0.5}{s} ab $t_0$ für die Energien.
+\Z{818} Parameter aus Gl.\,(9).
+\Z{819--820} Erste Umkehr, Wachstum und Amplituden, jeweils ein leeres Wörterbuch, wenn es sie nicht gibt (dann liefert \Verb{.get} einfach \Verb{None}).
+\Z{821--857} \Verb{ergebnis}: Jede Zahl wird mit \Verb{als_zahl} JSON-tauglich gemacht. Muster \Verb{als_zahl(fit["K"]) if fit else None}: nur, wenn es einen Fit gibt.
+\Z{855} \Verb{**{f"gh_{k}": float(v) for k, v in gh.items()}}: fügt für jeden Parameter aus Gl.\,(9) einen Eintrag \texttt{gh\_alpha}, \texttt{gh\_beta}, \dots\ ein.
+\end{zeilen}
+
+\begin{tabelle}{L{5.0cm}L{11.1cm}}{\sffamily\bfseries Schlüssel in \texttt{ergebnis.json} & \sffamily\bfseries Bedeutung}
+\texttt{datei, person, eisenstab\_mm, datum} & woher \\
+\texttt{rate\_hz, dauer\_s, hochgehoben\_s} & Messrate, ausgewertete Dauer, Zeitpunkt des Hochhebens \\
+\texttt{art} & Art der Messung (Abschnitt 3.2) \\
+\texttt{t0\_s, t0\_fehler\_s, n\_i\_rad\_s} & Loslassen, Unsicherheit, Anfangsspin \\
+\texttt{t\_r\_s, umkehrzeit\_s, umkehrzeit\_fehler\_s} & erste Umkehr, $\Delta t_r$ und Unsicherheit \\
+\texttt{n\_nach\_umkehr\_rad\_s, anzahl\_vorzeichenwechsel} & Spin nach der Umkehr, wie viele Wechsel \\
+\texttt{halbwertszeit\_spin\_s} & nur bei „keine Umkehr“ \\
+\texttt{fit\_K, fit\_K\_fehler, fit\_n0\_rad\_s, fit\_1\_minus\_p, fit\_umkehrzeit\_s, fit\_eps\_rms} & Spinmodell Gl.\,(45) \\
+\texttt{gl41\_K} & $K$ direkt aus Gl.\,(41) \\
+\texttt{modell\_K\_kipp, modell\_K\_roll} & $K$ des Modells bei kleiner Amplitude \\
+\texttt{amplitude\_kipp\_grad, amplitude\_roll\_grad} & größte gemessene Amplituden \\
+\texttt{vorhersage\_mode, vorhersage\_1\_minus\_p, vorhersage\_umkehrzeit\_s} & Gl.\,(46') \\
+\texttt{simulation\_umkehrzeit\_s, simulation\_eps\_rms} & Bewegungsgleichungen \\
+\texttt{f\_kipp\_gemessen\_hz, f\_kipp\_modell\_hz, f\_roll\_\dots} & Frequenzen \\
+\texttt{wachstum\_mode, wachstum\_gamma\_1\_s} & Wachstum der treibenden Schwingung \\
+\texttt{E\_ges\_t0\_mJ, E\_0\_t0\_mJ} & Energien beim Loslassen \\
+\texttt{E\_ms\_mJ, reibung\_noetig\_max} & Rutschgrenze, nötige Reibung (99-Perzentil nach $t_0$) \\
+\texttt{masse\_g, a\_mm, kielwinkel\_grad, gh\_\dots, modell\_quelle} & Daten des Modells \\
+\texttt{funkluecken} & Anzahl der überbrückten Lücken \\
+\end{tabelle}
+
+\subsection{Teil 3: Dateien schreiben (Z.\,858--880)}
+
+\begin{code}{858}{859,869,876,879}{\texttt{auswerten.py} \textbullet{} Zeilen 858--880}
+    with open(ziel / "ergebnis.json", "w", encoding="utf-8") as datei:
+        json.dump(ergebnis, datei, indent=1, ensure_ascii=False)
+    zeilen = umkehr_text(d, e, fit, test, vorh, sim) + [
+        f"Moden (Modell / gemessen):  Kippen {z(f_theo[0])} / {z(m['kipp']['f_mess'])} Hz,"
+        f"  Rollen {z(f_theo[1])} / {z(m['roll']['f_mess'])} Hz",
+        (f"Wachstum der {'Kipp' if wachstum['mode'] == 'kipp' else 'Roll'}schwingung:  "
+         f"γ = {z(wachstum['gamma'], '+.3f')} 1/s" if wachstum else "Kein exponentielles Wachstum ausgewertet."),
+        f"Modell-K bei kleiner Amplitude:  Kippen {z(K_theo[0], '+.4f')},  Rollen {z(K_theo[1], '+.4f')}",
+        f"Rutschgrenze Gl. (22) mit μ = {z(REIBUNG_ANGENOMMEN)}:  E_ms = {z(ergebnis['E_ms_mJ'], '.3f')} mJ,"
+        f"  nötige Reibung (99 % der Zeit nach t₀) bis {z(ergebnis['reibung_noetig_max'])}",
+    ]
+    if e["art"] == "keine Bewegung":   # dann sind Frequenzen und Rutschgrenze nur Rauschen
+        groesste = np.linalg.norm(d["w"], axis=1).max()
+        zeilen = [f"!! Der Stein bewegt sich in dieser Messung nicht (größte Drehrate {z(groesste)} rad/s).",
+                  "   Ausgewertet ist nichts. Lief die Messung, während der Stein gedreht wurde?"]
+        if "kalibrierung_von_s" not in d["meta"]:
+            zeilen.append("   Die Datei stammt vom alten messen.py, das alles vor der Ruhephase verworfen hat. "
+                          "Die Bewegung ist darin nicht enthalten. Bitte messen.command neu starten und neu messen.")
+    text = [d["kopf"][0], re.sub(r"[$\\]", "", d["kopf"][1]), re.sub(r"[$\\]", "", d["kopf"][2]).replace("rho", "ρ"),
+            ""] + zeilen + ["", "Parameter Gl. (9): " + ", ".join(f"{k} = {z(v, '.4g')}" for k, v in gh.items()),
+                            f"Trägheitstensor: {modell.quelle}"]
+    (ziel / "ergebnis.txt").write_text("\n".join(text) + "\n", encoding="utf-8")
+    return ergebnis, zeilen
+\end{code}
+
+\begin{zeilen}
+\Z{858--859} \texttt{ergebnis.json} schreiben.
+\Z{860--868} Textzeilen fürs Terminal und \texttt{ergebnis.txt}: alles aus \Verb{umkehr_text}, dazu Frequenzen, Wachstum, Modell-$K$, Rutschgrenze und nötige Reibung.
+\Z{869--875} Hat sich der Stein gar nicht bewegt, wären diese Zahlen nur Rauschen. Dann stattdessen ein klarer Hinweis, bei ganz alten Dateien (ohne \texttt{kalibrierung\_von\_s} im Kopf) mit der Erklärung, dass das alte Messprogramm die Bewegung verworfen hat.
+\Z{876--878} Text für \texttt{ergebnis.txt}: die Kopfzeilen ohne die Formel-Zeichen (\Verb{re.sub(r"[$\\]", "", ...)} löscht jedes \texttt{\$} und jeden Rückstrich, aus \texttt{\textbackslash rho} wird \texttt{rho} und dann \texttt{ρ}), eine Leerzeile, die Ergebniszeilen, die Parameter aus Gl.\,(9) und die Herkunft des Tensors.
+\Z{879} Schreiben, mit Zeilenumbruch am Ende.
+\Z{880} Ergebnis und Zeilen zurück (für \Verb{main}).
+\end{zeilen}
+
+\subsection{\texttt{zusammenfassung}: alle Messungen (Z.\,883--917)}
+
+\begin{code}{883}{886,891-893,903-906,912}{\texttt{auswerten.py} \textbullet{} Zeilen 883--917}
+def zusammenfassung():
+    """Eine Tabelle und ein Bild über alle ausgewerteten Messungen."""
+    ergebnisse = []
+    for datei in sorted(AUSWERTORDNER.glob("*/ergebnis.json")):
+        with open(datei, encoding="utf-8") as f:
+            ergebnisse.append(json.load(f))
+    if not ergebnisse:
+        return
+    tabelle = pd.DataFrame(ergebnisse)
+    tabelle.to_csv(AUSWERTORDNER / "zusammenfassung.csv", index=False)
+    umkehr = tabelle[tabelle["art"] == "Umkehr"]
+    if umkehr.empty:
+        return
+    fig, (a, b) = plt.subplots(1, 2, figsize=(6.3, 3.6), layout="constrained")
+    fig.suptitle("Umkehrzeiten aller Messungen")
+    staebe = sorted(umkehr["eisenstab_mm"].unique())
+    karte = LinearSegmentedColormap.from_list("stab", ["#9cc3ee", FARBE["kipp"], "#0d2f5c"])
+    for i, stab in enumerate(staebe):
+        farbe = karte(i / max(1, len(staebe) - 1))
+        teil = umkehr[umkehr["eisenstab_mm"] == stab]
+        a.errorbar(teil["n_i_rad_s"].abs(), teil["umkehrzeit_s"], yerr=teil["umkehrzeit_fehler_s"], fmt="o",
+                   color=farbe, ms=5, capsize=2, label=f"{z(stab, 'g')} mm")
+        a.plot(teil["n_i_rad_s"].abs(), teil["vorhersage_umkehrzeit_s"], "o", mfc="none", color=farbe, ms=7)
+        b.plot(teil["vorhersage_umkehrzeit_s"], teil["umkehrzeit_s"], "o", color=farbe, ms=5)
+    a.set_xlabel(r"$|n_i|$ / rad s$^{-1}$")
+    a.set_ylabel(r"$\Delta t_r$ / s")
+    a.legend(title="Eisenstab", loc="upper right")
+    a.text(0.02, 0.02, "voll: gemessen\noffen: Gl. (46′)", transform=a.transAxes)
+    grenze = np.nanmax(np.concatenate([umkehr["umkehrzeit_s"], umkehr["vorhersage_umkehrzeit_s"]])) * 1.1
+    b.plot([0, grenze], [0, grenze], color=FARBE["grau"], ls="--", lw=0.8)
+    b.set_xlabel(r"$\Delta t_r$ nach Gl. (46′) / s")
+    b.set_ylabel(r"$\Delta t_r$ gemessen / s")
+    fig.savefig(AUSWERTORDNER / "umkehrzeiten.png")
+    fig.savefig(AUSWERTORDNER / "umkehrzeiten.pdf")
+    plt.close(fig)
+\end{code}
+
+\begin{zeilen}
+\Z{885--888} Alle \texttt{ergebnis.json} aus allen Unterordnern einlesen, sortiert.
+\Z{889--892} Als Tabelle, eine Zeile pro Messung, und als \texttt{zusammenfassung.csv} speichern.
+\Z{893--895} Nur Messungen mit Umkehr für das Bild. Keine: fertig.
+\Z{896--899} Bild mit zwei Diagrammen nebeneinander. Eine Farbe pro Stablänge, von hell nach dunkel.
+\Z{900--906} Für jede Stablänge: links $\Delta t_r$ über $|n_i|$ mit Fehlerbalken (voll) und die Vorhersage (offen). Rechts gemessen gegen vorhergesagt.
+\Z{911--912} Rechts die Diagonale: Punkte darauf heißen „Vorhersage stimmt“.
+\Z{915--917} Speichern und schließen.
+\end{zeilen}
+
+\subsection{\texttt{main} (Z.\,920--952)}
+
+\begin{code}{920}{926,928,930-931,937,941,943}{\texttt{auswerten.py} \textbullet{} Zeilen 920--952}
+def main():
+    argumente = sys.argv[1:]
+    alle = "--alle" in argumente
+    auswahl = [a for a in argumente if not a.startswith("--")]
+    MESSORDNER.mkdir(exist_ok=True)
+    AUSWERTORDNER.mkdir(exist_ok=True)
+    dateien = [p for p in sorted(MESSORDNER.glob("*.csv")) if not p.stem.endswith("_roh")]
+    if auswahl:
+        dateien = [p for p in dateien if any(p.stem.startswith(a.removesuffix(".csv")) for a in auswahl)]
+    elif not alle:   # nur, was neu ist oder sich seit der letzten Auswertung geändert hat
+        dateien = [p for p in dateien if not (AUSWERTORDNER / p.stem / "ergebnis.json").exists()
+                   or (AUSWERTORDNER / p.stem / "ergebnis.json").stat().st_mtime < p.stat().st_mtime]
+    if not dateien:
+        print("Keine neuen Messungen in messungen/. (Mit --alle wird alles neu ausgewertet.)")
+    for pfad in dateien:
+        print(f"\nWerte {pfad.name} aus ...")
+        try:
+            _, zeilen = auswerten(pfad, AUSWERTORDNER / pfad.stem)
+            print("\n".join("  " + zeile for zeile in zeilen))
+        except Exception as fehler:
+            print(f"  !! Das ging schief: {type(fehler).__name__}: {fehler}")
+    zusammenfassung()
+    print(f"\nFertig. Bilder und Zahlen liegen in {AUSWERTORDNER.relative_to(ORDNER)}/")
+    if "--nicht-oeffnen" not in argumente:   # Ordner gleich im Finder / Explorer zeigen
+        ziel = AUSWERTORDNER / dateien[0].stem if len(dateien) == 1 else AUSWERTORDNER
+        if sys.platform == "darwin":
+            subprocess.run(["open", str(ziel)], check=False)
+        elif sys.platform == "win32":
+            os.startfile(ziel)
+
+
+if __name__ == "__main__":
+    main()
+\end{code}
+
+\begin{zeilen}
+\Z{921--923} Argumente: \texttt{--alle} gesetzt? Alle Wörter ohne \texttt{--} sind die Auswahl.
+\Z{924--925} Ordner anlegen, falls sie fehlen.
+\Z{926} Alle CSV-Dateien in \texttt{messungen/}, sortiert, ohne die Notfall-Rohdaten (\texttt{\_roh}).
+\Z{927--928} Mit Auswahl: nur Dateien, deren Name mit einem der Wörter beginnt (\texttt{.csv} am Wort wird ignoriert).
+\Z{929--931} Ohne Auswahl und ohne \texttt{--alle}: nur Dateien, für die es noch keine \texttt{ergebnis.json} gibt oder deren CSV neuer ist als die JSON (Änderungszeit).
+\Z{934--940} Jede Datei auswerten, Ergebnis eingerückt ausgeben. Ein Fehler bei einer Datei stoppt nicht die anderen.
+\Z{941} Übersicht erneuern.
+\Z{942} Wo die Ergebnisse liegen (relativer Pfad).
+\Z{943--948} Ordner öffnen: bei genau einer Datei deren Unterordner, sonst \texttt{auswertung/}. Auf dem Mac mit \texttt{open}, unter Windows mit \Verb{os.startfile}. \Verb{check=False}: kein Fehler, falls das nicht klappt.
+\Z{951--952} Nur beim direkten Start \Verb{main()} ausführen.
+\end{zeilen}
+
+% ------------------------------------------------------------------
+\section{Spickzettel}
+
+\subsection{Funktionen}
+
+\begin{tabelle}{L{4.4cm}L{3.0cm}L{8.3cm}}{\sffamily\bfseries Funktion & \sffamily\bfseries Rückgabe & \sffamily\bfseries Aufgabe}
+\Verb{z(wert, format)} & \Verb{str} & Zahl mit Dezimalkomma \\
+\Verb{kopf_lesen(pfad)} & \Verb{dict} & Kopfzeilen der CSV \\
+\Verb{aus_dateiname(pfad)} & \Verb{(person, stab)} & aus \texttt{\dots\_kiko\_20mm} \\
+\Verb{messung_laden(pfad)} & \Verb{d} & alles laden und vorbereiten \\
+\Verb{glaetten(x, rate)} & Array & Gauß-Glättung, $\sigma = \SI{0.25}{s}$ \\
+\Verb{einhuellende(x, rate, f)} & Array & Amplitude der Schwingung um $f$ \\
+\Verb{nulldurchgang(t, s, k)} & \Verb{float} & Zeit des Vorzeichenwechsels \\
+\Verb{ereignisse(d)} & \Verb{e} & $t_0$, $t_r$, Art \\
+\Verb{startenergie(d, e, E)} & \Verb{(E, E_0)} & Energien beim Loslassen \\
+\Verb{spinmodell_anpassen} & \Verb{fit} oder \Verb{None} & Gl.\,(45) anpassen \\
+\Verb{drehmoment_test} & \Verb{test} oder \Verb{None} & Gl.\,(41) als Gerade \\
+\Verb{theorie_K(modell)} & Array \texttt{(8, 2)} & $K$ über der Amplitude \\
+\Verb{vorhersage} & \Verb{vorh} oder \Verb{None} & Gl.\,(46') \\
+\Verb{simulation(d, e)} & \Verb{sim} oder \Verb{None} & Gl.\,(8a) lösen und vergleichen \\
+\Verb{modalkoordinaten(d)} & \Verb{dict} & $\eta_\text{kipp}$, $\eta_\text{roll}$ \\
+\Verb{moden(d, e, f_theo)} & \Verb{m} & Frequenzen, Amplituden, Wachstum \\
+\Verb{figur}, \Verb{zeitmarken}, \Verb{duenn}, \Verb{speichern} & & Bild-Hilfen \\
+\Verb{bild_rohdaten} \dots\ \Verb{bild_position} & -- & die acht Bilder \\
+\Verb{umkehr_text} & Liste von \Verb{str} & Zahlen zur Umkehr als Text \\
+\Verb{als_zahl(wert)} & \Verb{float} oder \Verb{None} & JSON-tauglich \\
+\Verb{auswerten(pfad, ziel)} & \Verb{(ergebnis, zeilen)} & eine Messung komplett \\
+\Verb{zusammenfassung()} & -- & CSV und Bild über alle \\
+\Verb{main()} & -- & Dateien auswählen, auswerten, Ordner öffnen \\
+\end{tabelle}
+
+\subsection{Die wichtigsten Zahlen und Grenzen}
+
+\begin{tabelle}{L{8.6cm}L{7.5cm}}{\sffamily\bfseries Größe & \sffamily\bfseries Wert}
+Glättung „über die Schwingungen“ & Gauß, $\sigma = \SI{0.25}{s}$ \\
+Glättung für $t_0$ & Gauß, $\sigma = \SI{0.04}{s}$ \\
+Stein bewegt sich & $|\vec\omega| > \SI{0.5}{rad/s}$ \\
+Spin deutlich & $|\bar n| > \max(0{,}1;\ 10\,\%\ \text{des Maximums})$\,rad/s \\
+angedreht & Spin-Maximum $< \SI{1.5}{s}$ nach Bewegungsbeginn \\
+Unsicherheit $\Delta t_r$ & $\sqrt{\Delta t_0^2 + \Delta t_r^2}$ \\
+Spinmodell angepasst & $t_0$ bis höchstens $t_r + 0{,}3\,\Delta t_r$ \\
+Gl.\,(41)-Test & ab $t_0 + \SI{0.5}{s}$ \\
+Hochgehoben & Neigung $> \SI{45}{\degree}$ \\
+Funklücke & Zeitschritt $> 1{,}5/\text{rate}$ \\
+Haftreibung (angenommen) & $\mu = 0{,}3$ \\
+Amplituden für $K$ & 0,3 / 1 / 2 / 3 / 4 / 6 / 8 / 10\,° \\
+Simulationsdauer & $3\,\Delta t_r$, zwischen 8 und \SI{40}{s} \\
+Frequenzmessung & $\pm\SI{1.2}{s}$ um $t_r$ (sonst um $t_0 + \SI{2}{s}$), Band $0{,}5f$--$1{,}6f$ \\
+\end{tabelle}
+
+\end{document}
