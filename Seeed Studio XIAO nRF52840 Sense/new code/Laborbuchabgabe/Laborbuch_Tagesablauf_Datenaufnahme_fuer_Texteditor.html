@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Laborbuch: Datenaufnahme für den Wackelstein</title>
+<style>
+body { font-family: -apple-system, Helvetica, Arial, sans-serif; max-width: 60em; margin: 2em auto; line-height: 1.45; }
+table { border-collapse: collapse; margin: 0.8em 0; }
+th, td { border: 1px solid #999; padding: 0.3em 0.6em; vertical-align: top; text-align: left; }
+th { background: #eee; }
+pre { background: #f4f4f4; padding: 0.6em; overflow-x: auto; }
+code { font-family: Menlo, Consolas, monospace; font-size: 0.92em; }
+</style>
+</head>
+<body>
+<h1>Laborbuch: Datenaufnahme für den Wackelstein</h1>
+<p><strong>Aufgabe:</strong> Der Wackelstein soll seine Bewegung selbst messen und die Daten kabellos an den Mac schicken. Dort soll pro Versuch eine CSV-Datei entstehen.</p>
+<hr />
+<h2>1. Was will ich messen?</h2>
+<p>Physik dahinter (Garcia &amp; Hubbard [4]): Der Stein dreht sich um die Senkrechte (Spin) und kippt dabei von Spitze zu Spitze bzw. rollt von Seite zu Seite. Über die Kopplung kehrt sich der Spin irgendwann um.</p>
+<p>Für die Auswertung brauche ich:</p>
+<ul>
+<li>den Spin über die Zeit, daraus die Umkehrzeit</li>
+<li>Kipp- und Rollwinkel, also die Schwingungen</li>
+<li>wenn möglich die Lage des Steins und seinen Weg auf dem Boden</li>
+</ul>
+<p>Direkt messen muss ich dafür nur zwei Dinge: die <strong>Drehrate in 3 Achsen</strong> (Gyroskop) und die <strong>Beschleunigung in 3 Achsen</strong>. Die Beschleunigung brauche ich vor allem, um in Ruhe die Senkrechte zu finden. Alles andere lässt sich daraus berechnen.</p>
+<p>Anforderungen:</p>
+<ul>
+<li><strong>Kein Kabel am Stein</strong>, sonst störe ich die Bewegung. Also Funk.</li>
+<li><strong>Messtakt:</strong> Die schnellste Bewegung ist das Kippen mit etwa 7 Hz. Ich brauche also deutlich mehr als 14 Hz, für eine saubere Integration eher einige hundert Hz.</li>
+<li><strong>Zeit jedes Messpunkts genau kennen</strong>, sonst stimmen Umkehrzeit und Winkel nicht.</li>
+<li>Eine Messung dauert bis etwa eine Minute.</li>
+</ul>
+<h2>2. Wie will ich es speichern?</h2>
+<p>Entscheidungen:</p>
+<ul>
+<li><strong>Pro Messung eine CSV-Datei</strong>, eine Zeile pro Messpunkt. CSV kann ich mit Python und Excel öffnen.</li>
+<li><strong>Spalten in SI-Einheiten</strong>, die Einheit steht im Spaltennamen: <code>t_s</code>, <code>ax_m_s2</code>, <code>ay_m_s2</code>, <code>az_m_s2</code>, <code>wx_rad_s</code>, <code>wy_rad_s</code>, <code>wz_rad_s</code>, dazu die berechneten Spalten <code>kipp_grad</code>, <code>roll_grad</code>, <code>dreh_grad</code>, <code>spin_rad_s</code>, <code>x_mm</code>, <code>y_mm</code>.</li>
+<li><strong>Umrechnen erst am Mac.</strong> Das Board schickt nur Rohwerte. Das Board rechnet langsam, und Rohwerte verlieren nichts.</li>
+<li><strong>Dateiname sagt, welcher Versuch:</strong> <code>NAME_PERSON_LÄNGEmm.csv</code>. Die Länge der Eisenstäbe legt fest, welcher Stein es ist.</li>
+<li><strong>Nie überschreiben:</strong> Gibt es den Namen schon, wird <code>_2</code>, <code>_3</code> … angehängt.</li>
+<li>Ablage im Ordner <code>messungen/</code> neben dem Programm.</li>
+<li><strong>Notfall:</strong> Stürzt die Umrechnung ab, werden die Rohdaten als <code>…_roh.csv</code> gesichert.</li>
+</ul>
+<h2>3. Welche Infos nehme ich zusätzlich mit?</h2>
+<p>Oben in jede CSV kommen Kopfzeilen mit <code>#</code>. pandas überspringt sie mit <code>comment=&quot;#&quot;</code>.</p>
+<ul>
+<li><code>name</code>, <code>person</code>, <code>eisenstab_mm</code>, <code>datum</code>: welcher Versuch, wer, welcher Stein, wann</li>
+<li><code>stand</code>, <code>board</code>: Version von Messprogramm und Board-Code</li>
+<li><code>rate_nominal_hz</code>, <code>rate_gemessen_hz</code>: eingestellte und tatsächliche Messrate</li>
+<li><code>bereich_g</code>, <code>bereich_dps</code>: Messbereiche, nötig für die Umrechnung</li>
+<li><code>messwerte</code>, <code>verloren</code>: Datenqualität</li>
+<li><code>kalibrierung_von_s</code>, <code>kalibrierung_bis_s</code>, <code>kalibrierung_ruhig</code>, <code>gyro_offset_rad_s</code>, <code>einbau_korrektur_grad</code>: wie kalibriert wurde</li>
+<li><code>akku_v</code>: Bei leerem Akku bricht der Funk ein, das will ich später erkennen können</li>
+<li><code>modell</code>, <code>achsen</code>: welches Steinmodell und welche Achsen gemeint sind</li>
+</ul>
+<h2>4. Was bietet das Board?</h2>
+<p>Board: Seeed Studio XIAO nRF52840 Sense. Quelle: Seeed-Wiki [2].</p>
+<ul>
+<li>Mikrocontroller <strong>nRF52840</strong>: Arm Cortex-M4, 64 MHz, <strong>Bluetooth LE eingebaut</strong></li>
+<li><strong>IMU LSM6DS3TR-C</strong> (6 Achsen) schon auf der Platine, mit eigenem Strom-Pin <code>IMU_PWR</code> und eigenem I²C-Bus (<code>IMU_SCL</code>, <code>IMU_SDA</code>)</li>
+<li><strong>Ladechip</strong> für einen LiPo, lädt über USB-C. Die Ladeanzeige liegt an <code>CHARGE_STATUS</code> (LOW = lädt)</li>
+<li><strong>Akkuspannung messbar:</strong> Spannungsteiler 1 MΩ / 510 kΩ an <code>VBATT</code>, freigeschaltet mit <code>READ_BATT_ENABLE</code> = LOW. Warnung im Wiki: nie auf HIGH setzen, solange ein Akku dranhängt.</li>
+<li>Lötpads <strong>BAT+ / BAT−</strong> auf der Rückseite. Unser Akku (3,7 V, 250 mAh) passt.</li>
+<li>Mikrofon, das ich nicht brauche</li>
+<li>Programmierbar mit Arduino oder <strong>CircuitPython</strong></li>
+</ul>
+<p><strong>Entscheidung: CircuitPython.</strong> Der Code ist eine Datei <code>code.py</code> auf dem USB-Laufwerk CIRCUITPY und startet von selbst. Es ist dieselbe Sprache wie am Mac. Nachteil: Python auf dem Board ist langsam. Das muss ich im Auge behalten (siehe Schritt 5 und 6).</p>
+<h2>5. IMU anschauen und Datenblatt lesen</h2>
+<p>Datenblatt: STMicroelectronics, LSM6DS3TR-C [1], liegt in <code>Code-Erklaerung/</code>.</p>
+<p>Grob: 3D-Beschleunigung und 3D-Gyroskop, I²C oder SPI, Messrate und Messbereiche einstellbar, eingebauter Zwischenspeicher (FIFO).</p>
+<p><strong>Wichtigste Erkenntnis: der FIFO.</strong> Der Sensor misst selbst in seinem eigenen Takt und legt die Werte in einen 4-KB-Speicher. Ich muss also nicht jeden Messpunkt einzeln im Takt abfragen (das schafft CircuitPython nicht gleichmäßig), sondern hole den Speicher blockweise ab. Die fertige Bibliothek <code>adafruit_lsm6ds</code> kann nur Einzelwerte lesen. Also spreche ich die Register direkt an.</p>
+<p>Was ich aus dem Datenblatt herausschreibe:</p>
+<table>
+<thead>
+<tr>
+<th>Was</th>
+<th>Wert</th>
+<th>Wofür</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>I²C-Adresse</td>
+<td>0x6A</td>
+<td>IMU ansprechen</td>
+</tr>
+<tr>
+<td>I²C-Takt</td>
+<td>Fast Mode, 400 kHz</td>
+<td>Bus so schnell wie möglich</td>
+</tr>
+<tr>
+<td>WHO_AM_I</td>
+<td>Register 0x0F, Antwort 0x6A</td>
+<td>prüfen, ob die IMU antwortet</td>
+</tr>
+<tr>
+<td>CTRL1_XL (0x10)</td>
+<td>Bits 7–4 Messrate, Bits 3–2 Messbereich der Beschleunigung</td>
+<td>einstellen</td>
+</tr>
+<tr>
+<td>CTRL2_G (0x11)</td>
+<td>dasselbe für das Gyroskop</td>
+<td>einstellen</td>
+</tr>
+<tr>
+<td>Bits Messrate</td>
+<td>104 Hz = 0100, 208 Hz = 0101, 416 Hz = 0110, 833 Hz = 0111</td>
+<td></td>
+</tr>
+<tr>
+<td>Bits Bereich Beschleunigung</td>
+<td>±2 g = 00, ±4 g = 10, ±8 g = 11, ±16 g = 01 (Achtung, nicht der Reihe nach)</td>
+<td></td>
+</tr>
+<tr>
+<td>Bits Bereich Gyroskop</td>
+<td>±250 °/s = 00, ±500 = 01, ±1000 = 10, ±2000 = 11</td>
+<td></td>
+</tr>
+<tr>
+<td>CTRL3_C (0x12)</td>
+<td>Bit 0 Reset, Bit 2 Adresse zählt beim Lesen weiter, Bit 6 BDU (nie halb alte, halb neue Werte)</td>
+<td>Grundeinstellung</td>
+</tr>
+<tr>
+<td>FIFO_CTRL3 (0x08)</td>
+<td>was in den FIFO kommt: Gyroskop und Beschleunigung, jeder Wert</td>
+<td></td>
+</tr>
+<tr>
+<td>FIFO_CTRL5 (0x0A)</td>
+<td>Bits 6–3 FIFO-Rate, Bits 2–0 Modus: 000 = aus (leert ihn), 001 = FIFO-Modus (hält an, wenn voll)</td>
+<td></td>
+</tr>
+<tr>
+<td>FIFO_STATUS1–4 (0x3A–0x3D)</td>
+<td>Anzahl ungelesener Werte, Position im Muster</td>
+<td>wie viel ich abholen kann</td>
+</tr>
+<tr>
+<td>FIFO_DATA_OUT (0x3E)</td>
+<td>Ausgang des FIFO</td>
+<td>abholen</td>
+</tr>
+<tr>
+<td>FIFO-Größe</td>
+<td>4 KB = 2048 Werte à 16 Bit, also 341 Messpunkte à 6 Werte</td>
+<td></td>
+</tr>
+<tr>
+<td>Reihenfolge im FIFO</td>
+<td>erst Gyroskop (x, y, z), dann Beschleunigung (x, y, z)</td>
+<td>Rohdaten zerlegen</td>
+</tr>
+<tr>
+<td>Empfindlichkeit</td>
+<td>0,488 mg pro Bit bei ±16 g, 70 m°/s pro Bit bei ±2000 °/s</td>
+<td>Umrechnung am Mac</td>
+</tr>
+<tr>
+<td>Hinweis</td>
+<td>nach dem Umschalten in den FIFO-Modus den ersten Wert verwerfen</td>
+<td>Anfang sauber machen</td>
+</tr>
+</tbody>
+</table>
+<p>Entscheidungen daraus:</p>
+<ul>
+<li><strong>Messrate 416 Hz.</strong> Beim Kippen mit 7 Hz sind das rund 60 Punkte pro Schwingung, das reicht gut. 833 Hz ginge auch, aber da bremst der Funk (siehe Schritt 6).</li>
+<li><strong>Größte Messbereiche, ±16 g und ±2000 °/s.</strong> Andrehen von Hand und Stöße sollen nicht übersteuern. Mit ±250 °/s hat es in einem früheren Versuch übersteuert. Die Auflösung reicht trotzdem: 70 m°/s sind 0,0012 rad/s, 0,488 mg sind 0,0048 m/s².</li>
+<li><strong>Umrechnung</strong> (N = Rohwert):</li>
+</ul>
+<p>$$a = N\cdot 0{,}488\cdot 10^{-3}\cdot 9{,}80665\ \mathrm{m/s^2},\qquad \omega = N\cdot 70\cdot 10^{-3}\cdot\frac{\pi}{180}\ \mathrm{rad/s}$$</p>
+<ul>
+<li><strong>Datenmenge:</strong> 416 Messpunkte/s × 6 Werte × 2 Byte = 5 kB/s. Der FIFO ist nach 341 / 416 Hz = 0,82 s voll. Ich muss also deutlich öfter als alle 0,8 s abholen.</li>
+</ul>
+<h2>6. Recherche: Wie bekomme ich die Daten per Bluetooth zum Mac?</h2>
+<p>Fragen: Wie funktioniert Bluetooth LE? Wie viel schafft es? Was gibt es schon fertig?</p>
+<p>Gefunden:</p>
+<ul>
+<li><strong>Grundprinzip:</strong> Das Board ist das „Peripheral“. Es macht Werbung (Advertising) mit einem Namen und einer Dienst-UUID. Der Mac ist das „Central“, er sucht und verbindet sich. Daten laufen über eine „Characteristic“ in einem „Service“: Board → Mac per Notify, Mac → Board per Write.</li>
+<li><strong>Fertige Lösung <code>UARTService</code></strong> aus <code>adafruit_ble</code>: schickt nur 20 Byte pro Funkpaket. Frühere Versuche mit Textwerten kamen damit nur auf etwa 20 Messpunkte pro Sekunde. Viel zu wenig.</li>
+<li><strong>Besser: <code>_bleio.PacketBuffer</code></strong> aus CircuitPython. Damit wird jedes <code>write()</code> ein ganzes Funkpaket in der ausgehandelten Größe. Beim Mac sind das meist 182 Byte Nutzdaten.</li>
+<li><strong>Binär statt Text:</strong> Als Text braucht ein Messpunkt etwa 48 Byte, roh nur 12 Byte.</li>
+<li><strong>Verbindungsintervall</strong> = wie oft der Funk aufwacht. Das Board kann es anfragen, der Mac entscheidet. macOS erlaubt meist nur 15 ms, Windows 7,5 ms. Unter Windows liefen 833 Hz in einem früheren Test verlustfrei, am Mac können 833 Hz Lücken bekommen. Deshalb <strong>416 Hz</strong>.</li>
+<li><strong>Mac-Seite:</strong> Python-Bibliothek <code>bleak</code> [3]. Läuft auf macOS und Windows und arbeitet asynchron (asyncio).</li>
+</ul>
+<p>Abschätzung: Ein Paket hat 182 Byte. Davon gehen 12 Byte für einen Kopf ab, es bleiben 170 Byte, also 14 Messpunkte pro Paket. Bei 416 Hz sind das etwa 30 Pakete pro Sekunde. Bei 15 ms Intervall gibt es etwa 67 Verbindungsereignisse pro Sekunde. Das passt mit Luft.</p>
+<p><strong>Entscheidung:</strong> eigener Dienst mit eigener UUID und eine einzige Characteristic für beide Richtungen (Notify und Write ohne Antwort), dazu PacketBuffer und binäre Rohdaten.</p>
+<h2>7. Skelett des Board-Codes (<code>Board/code.py</code>)</h2>
+<pre><code>Setup:     IMU-Strom an → I²C mit 400 kHz → WHO_AM_I prüfen → Reset → BDU und Adress-Zählung an → FIFO aus
+Schleife:
+    als „Wackelstein“ werben, auf den Mac warten
+    verbunden → Sensor an
+    solange verbunden:
+        Befehl lesen (START / STOP / AKKU)
+        wenn die Messung läuft: FIFO abholen und senden
+    Verbindung weg → Sensor aus
+</code></pre>
+<p>Warum der Sensor schon beim Verbinden angeht und nicht erst bei START: Direkt nach dem Einschalten wandert der Nullpunkt des Gyroskops noch ein paar Sekunden. So ist er beim Start schon eingeschwungen. Ohne Verbindung schläft der Sensor und braucht nur ein paar µA statt etwa 1 mA.</p>
+<h2>8. Was ich schon festlegen kann</h2>
+<h3>Ablauf der Verbindung</h3>
+<ul>
+<li>Das Board wirbt mit dem Namen <code>Wackelstein</code> und der Dienst-UUID <code>6e57a001-1c4b-4d2e-9f3a-5b8c7d2e1f40</code>. Die Characteristic hat die UUID <code>6e57a002-1c4b-4d2e-9f3a-5b8c7d2e1f40</code>. Beide müssen in <code>code.py</code> und <code>messen.py</code> gleich sein.</li>
+<li>Der Mac verbindet sich, schaltet Notify ein und schickt Textbefehle: <code>START</code>, <code>STOP</code>, <code>AKKU</code>.</li>
+<li>Das Board antwortet mit Textpaketen.</li>
+<li>Verbindungsintervall: beim Messen 15 ms anfragen (Durchsatz), in den Pausen 100 ms (spart Strom).</li>
+</ul>
+<h3>Paketformat (little-endian)</h3>
+<p>Datenpaket:</p>
+<pre><code>'D' (1 Byte) | n (1) | idx (4) | t_us (4) | fifo (2) | n × [gx gy gz ax ay az] (je int16)
+</code></pre>
+<ul>
+<li><code>n</code>: Anzahl der Messpunkte in diesem Paket</li>
+<li><code>idx</code>: Nummer des ersten Messpunkts seit START. Fehlen Nummern, sind Werte verloren.</li>
+<li><code>t_us</code>: Board-Uhr in µs, als der Füllstand gelesen wurde</li>
+<li><code>fifo</code>: so viele Messpunkte lagen da im FIFO. Der neueste davon (Nummer idx + fifo − 1) ist also ungefähr zur Zeit t_us entstanden. Damit bestimme ich am Mac die echte Messrate. Der Sensor hat einen eigenen Taktgeber und ist nicht quarzgenau: In einem früheren Test kamen statt 833 Hz tatsächlich 843 Hz heraus.</li>
+</ul>
+<p>Textpaket:</p>
+<pre><code>'T' | Länge | Text
+</code></pre>
+<p>Beispiele: <code>start,version=wackelstein-1,rate=416,g=16,dps=2000,paket=14</code>, <code>akku,3.912,0</code>, <code>stop,8123</code>, <code>luecke,316</code>, <code>fehler,…</code></p>
+<h3>Wie das Senden abläuft</h3>
+<pre><code>FIFO-Füllstand lesen → k ganze Messpunkte
+angefangener Messpunkt am Ausgang? → Rest bis zum nächsten Anfang wegwerfen (vor allem direkt nach dem Start)
+k ≥ 14 oder 0,1 s vorbei?
+    ja   → n Messpunkte in einem I²C-Rutsch direkt hinter den Kopf lesen → Kopf eintragen → write() → idx += n
+    nein → schlafen, bis genug Punkte da sind (spart Strom)
+FIFO fast voll (ab 1800 Werten) oder 0,25 s nichts gekommen?
+    → FIFO neu starten, idx um die verpasste Zeit weiterzählen, „luecke“ melden
+alle 10 s: Akkuspannung senden
+</code></pre>
+<p>Kleiner Trick: Puffer einmal anlegen und immer wieder benutzen. In CircuitPython kostet jedes neue Objekt Zeit, und der Speicherbereiniger hält das Programm sonst kurz an.</p>
+<h3>Wie der Mac speichert und aufteilt</h3>
+<ul>
+<li>Eine Funknachricht kann mehrere Pakete enthalten, weil kleine Textpakete an ein Datenpaket angehängt werden. Also jede Nachricht Paket für Paket zerlegen.</li>
+<li>Pro Datenpaket merken: die Nummern idx bis idx + n − 1, die Rohwerte (n × 6) und die Zeitmarke (idx + fifo − 1, t_us).</li>
+<li>Erst bei <code>end</code> alles zusammensetzen: Zeitachse → Umrechnung in SI → Kalibrierung → Lage, Winkel und Position (<code>stein.py</code>) → CSV.</li>
+<li>Die Zeitachse kommt aus einer Ausgleichsgeraden durch alle Zeitmarken. Die Steigung ist die echte Zeit pro Messpunkt:</li>
+</ul>
+<p>$$t_\text{Board} = t_0 + k\cdot\Delta t \quad\Rightarrow\quad f_\text{echt} = \frac{1}{\Delta t}$$</p>
+<h2>9. Code am Mac zum Empfangen (<code>messen.py</code>)</h2>
+<ul>
+<li><code>BleakScanner.find_device_by_filter(…)</code>: sucht das Board über die Dienst-UUID oder den Namen</li>
+<li><code>BleakClient.connect()</code>, dann <code>start_notify(KANAL_UUID, callback)</code>: Der Callback bekommt jede Nachricht und zerlegt sie.</li>
+<li>Befehle schicken: <code>write_gatt_char(KANAL_UUID, b&quot;START&quot;, response=False)</code></li>
+<li>Auf Antwort warten: Befehl schicken und auf das passende Textpaket warten (3 s Timeout). So merke ich, wenn das Board nicht antwortet, z. B. weil noch alter Code drauf ist.</li>
+<li>Bricht die Verbindung ab, wird automatisch neu gesucht. Läuft gerade eine Messung, wird gespeichert, was schon da ist.</li>
+<li>Live-Kalibrierung: alle 0,25 s prüfen, ob die letzte Sekunde ruhig war. Dann kommt die Meldung „Kalibriert, jetzt den Stein andrehen“.</li>
+</ul>
+<h2>10. CLI: per Befehl verbinden und das Board immer wieder abfragen</h2>
+<p><strong>Problem:</strong> <code>bleak</code> arbeitet asynchron. Ein normales <code>input()</code> blockiert die ganze Schleife. Während ich tippe, kämen dann keine Pakete an.</p>
+<p><strong>Recherche:</strong> <code>prompt_toolkit</code> [3] hat <code>PromptSession.prompt_async()</code>. Das wartet asynchron auf die Eingabe, und Bluetooth läuft weiter. Mit <code>patch_stdout()</code> zerreißen Statusmeldungen die Eingabezeile nicht.</p>
+<p><strong>Aufbau:</strong></p>
+<ul>
+<li>Hintergrundaufgabe 1: Verbindung halten (suchen, verbinden, nach Abbruch neu verbinden)</li>
+<li>Hintergrundaufgabe 2: Anzeige (Kalibrierung, dann alle 2 s Spin, Wackeln, Messwerte, verlorene Werte)</li>
+<li>Vordergrund: Eingabezeile <code>&gt; </code> und Befehle ausführen</li>
+</ul>
+<p><strong>Befehle:</strong></p>
+<pre><code>-k -csv NAME           Messung starten, Kiko (Eisenstab 20 mm)
+-j -LÄNGE -csv NAME    Messung starten, Janosch, z. B. -j -15 -csv messung1
+end                    Messung beenden und speichern
+abbruch                laufende Messung verwerfen
+akku                   Akkustand des Boards
+hilfe                  alle Befehle
+exit                   Programm beenden
+</code></pre>
+<p>Eingaben werden geprüft: Die Person muss angegeben sein, die Stablänge muss plausibel sein (1 bis 60 mm), und der Dateiname darf nur Buchstaben, Ziffern, - und _ enthalten (Umlaute werden ausgeschrieben).</p>
+<p>Start per Doppelklick: <code>messen.command</code> (Mac) bzw. <code>messen.bat</code> (Windows). Die Startdatei prüft die Python-Umgebung und installiert fehlende Pakete aus <code>requirements.txt</code>.</p>
+<p><strong>Eingebaut.</strong> Ablauf einer Messung jetzt: <code>messen.command</code> starten → <code>-k -csv messung1</code> → Stein ruhig liegen lassen, bis „Kalibriert“ kommt → andrehen → <code>end</code>.</p>
+<h2>Stand und nächste Schritte</h2>
+<ul>
+<li>Fertig: <code>Board/code.py</code> (Version <code>wackelstein-1</code>), <code>messen.py</code> und <code>stein.py</code>, Stand 26.11.2026, im Ordner <code>Seeed Studio XIAO nRF52840 Sense/new code/</code>.</li>
+<li>Nächste Schritte: Testmessungen im Stein (läuft die Kalibrierung? Wie groß ist die echte Messrate? Gehen Werte verloren?), danach die Auswertung (<code>auswerten.py</code>).</li>
+</ul>
+<h2>Quellen</h2>
+<ol>
+<li>STMicroelectronics: <em>LSM6DS3TR-C, iNEMO inertial module: always-on 3D accelerometer and 3D gyroscope.</em> Datenblatt DocID030071 Rev. 3, 2017. https://www.st.com/resource/en/datasheet/lsm6ds3tr-c.pdf</li>
+<li>Seeed Studio: <em>Getting Started with Seeed Studio XIAO nRF52840 Series.</em> https://wiki.seeedstudio.com/XIAO_BLE/</li>
+<li>Dokumentation der Bibliotheken: CircuitPython <code>_bleio</code> und <code>adafruit_ble</code> (Board), <code>bleak</code> (Bluetooth am Mac), <code>prompt_toolkit</code> (Eingabezeile)</li>
+<li>A. Garcia, M. Hubbard: <em>Spin reversal of the rattleback: theory and experiment.</em> Proc. R. Soc. Lond. A <strong>418</strong>, 165–197 (1988)</li>
+</ol>
+</body>
+</html>

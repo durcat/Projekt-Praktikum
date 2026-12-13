@@ -1,0 +1,19 @@
+diy_aufbau_kipp_anstoss_messung_02_kiko_20mm · Kiko · Eisenstab 20 mm · 2026-12-10 15:30
+M = 99,3 g · a = 13,89 mm · Kielwinkel -2,43° · Messrate 421,8 Hz
+I_1/I_2/I_3 = 102,4 / 1541,5 / 1572,5 g cm² · ρ_x = 339 mm · ρ_y = 19,5 mm
+
+Anstoß ohne Spin bei t₀ = 4,66 s,
+    Spin baut sich auf bis -2,45 rad/s bei t = 6,52 s
+Spinmodell Gl. (45):  K = -0,352 ± 0,004,  n₀ = -3,89 rad/s (aus der Energie)
+    1 − p = 0,99,  ε_rms = 0,085 (Gl. 54)
+Gl. (41) direkt (I₃ dn/dt gegen E₀):  K = -0,441
+Simulation Gl. (8a) ab t₀:  keine Umkehr,  ε_rms = 0,967 (Gl. 54, über 1,0 s)
+Moden (Modell / gemessen):  Kippen 6,83 / 6,88 Hz,  Rollen 2,16 / 2,37 Hz
+Wachstum der Kippschwingung:  γ = -0,953 1/s
+Modell-K bei kleiner Amplitude:  Kippen -0,5812,  Rollen +0,0580
+Rutschgrenze Gl. (22) mit μ = 0,30:  E_ms = 2,131 mJ,  nötige Reibung (99 % der Zeit nach t₀) bis 0,20
+Schwerpunkt-Korrektur an: r = (-3,2 | 5,5 | -1,2) mm (fest eingestellt in auswerten_v3.py); aus dieser Messung geschätzt (-1,1 | 3,8 | -0,9) mm; Abweichung von der Rollbedingung 0,31 -> 0,31 m/s²
+Prüfungen:  0 rot, 1 gelb  (Einzelheiten in 0_bericht.pdf)
+
+Parameter Gl. (9): alpha = 9,041, beta = 1,534, gamma = 8,202, theta = 0,7125, phi = 0,04104, xi_grad = -2,427
+Trägheitstensor: Fusion-Tabelle

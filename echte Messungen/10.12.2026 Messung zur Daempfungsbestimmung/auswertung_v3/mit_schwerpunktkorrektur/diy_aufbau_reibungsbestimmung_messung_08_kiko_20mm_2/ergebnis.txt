@@ -1,0 +1,21 @@
+diy_aufbau_reibungsbestimmung_messung_08_kiko_20mm_2 · Kiko · Eisenstab 20 mm · 2026-12-10 15:24
+M = 99,3 g · a = 13,89 mm · Kielwinkel -2,43° · Messrate 421,8 Hz
+I_1/I_2/I_3 = 102,4 / 1541,5 / 1572,5 g cm² · ρ_x = 339 mm · ρ_y = 19,5 mm
+
+Keine Umkehr: angedreht mit n_i = -2,31 rad/s bei t₀ = 5,08 s
+    Spin nach 4,8 s auf die Hälfte gefallen
+Modell-K (Rollen, aus Gl. 8a):  +0,058 bei kleiner Amplitude, +0,058 bei 1,6°
+Vorhersage Gl. (46′):  Δt_r = 25,46 s
+    (K bei kleiner Amplitude, 1 − p = 0,11 aus den Energien bei t₀)
+Simulation Gl. (8a) ab t₀:  keine Umkehr,  ε_rms = 0,522 (Gl. 54, über 4,8 s)
+Moden (Modell / gemessen):  Kippen 6,83 / 7,29 Hz,  Rollen 2,16 / 3,44 Hz
+Wachstum der Rollschwingung:  γ = -1,830 1/s
+Modell-K bei kleiner Amplitude:  Kippen -0,5812,  Rollen +0,0580
+Rutschgrenze Gl. (22) mit μ = 0,30:  E_ms = 2,131 mJ,  nötige Reibung (99 % der Zeit nach t₀) bis 0,02
+Gl. (44) mit K(Amplitude), ohne Verluste:  Δt_r = 25,98 s
+Energieverlust bis zum halben Spin:  53 %
+Schwerpunkt-Korrektur an: r = (-3,2 | 5,5 | -1,2) mm (fest eingestellt in auswerten_v3.py); aus dieser Messung geschätzt (21,7 | 3,9 | -1,1) mm; Abweichung von der Rollbedingung 0,26 -> 0,26 m/s²
+Prüfungen:  0 rot, 5 gelb  (Einzelheiten in 0_bericht.pdf)
+
+Parameter Gl. (9): alpha = 9,041, beta = 1,534, gamma = 8,202, theta = 0,7125, phi = 0,04104, xi_grad = -2,427
+Trägheitstensor: Fusion-Tabelle

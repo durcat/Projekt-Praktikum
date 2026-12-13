@@ -1,0 +1,152 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%  EINLAGE 3: PROTOKOLL EINES PRAKTIKUMSTAGES   Zwischenabgabe: 09.12.2026 (obligatorisch)
+%%  Struktur: Beschreibung (1/4–1/2 S.) + Reflexion (1–2 S.)
+%%  Die Laborjournal-Seiten (unredigiert, ALLE des Tages) kommen in den Anhang.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \Protokolldatum und \Laborbuchlink werden in einstellungen.tex gesetzt
+% Solange in einstellungen.tex noch der Muster-Link steht, erscheint statt des Links ein roter Platzhalter.
+\newcommand{\LaborbuchlinkMuster}{https://link-zum-elektronischen-laborjournal}
+\newcommand{\LaborbuchlinkAusgabe}{%
+  \ifx\Laborbuchlink\LaborbuchlinkMuster
+    \platzhalter{Link zum eLabFTW-Eintrag in einstellungen.tex bei \texttt{\textbackslash Laborbuchlink} eintragen}%
+  \else
+    \expandafter\url\expandafter{\Laborbuchlink}%
+  \fi}
+
+\section{Einlage: Alle Originalseiten ihres Protokolls eines Praktikumstages.}
+\label{sec:protokoll}
+
+\begin{hinweise}
+Diese Einlage muss aus Ihrem elektronischen Laborjournal sein. Sie verwenden alles was Sie an dem gewählten Tag
+aufgeschrieben haben. Sie geben den Link zu Ihrem Laborbucheintrag an.
+Verwenden Sie nicht den gleichen Tag wie Ihre Partnerin / Ihr Partner. Machen Sie sich Gedanken über die
+folgenden Fragen: Was ist ein gutes Protokoll? Ein gutes Protokoll enthält alle Informationen (Gleichungen,
+Literaturhinweise, Handlungsanweisungen, Schaltpläne, Konstruktionszeichnungen, usw.) die notwendig ist, dass
+eine andere Person mit Ihrem Bildungsstand, aber ohne weitere Verbindungen zu Ihnen, Ihre Experimente oder
+Rechnungen wiederholen kann und Ihre Ergebnisse bewerten kann.
+Diese Einlage ist keine Nacherzählung Ihrer Arbeiten an einem Praktikunstag, sondern eine Analyse Ihrer
+Dokumentation Ihrer Arbeiten.
+
+\smallskip\emph{Projektbezug:} Praktikumstage sind donnerstags 10--12\,Uhr (O26/233 bzw.\ O26/234).
+Abgabe am 09.\,12.\,2026, daher kommen die Tage bis 03.\,12.\ in Frage, z.\,B.\ Platine abholen und
+Funktionstest (05.\,11.), Firmware/Kalibrierung des Inertialsensors (12.--26.\,11.) oder die Testmessung
+des kompletten Aufbaus (03.\,12.). Tag mit Janosch absprechen (muss verschieden sein), dann
+\texttt{\textbackslash Protokolldatum} und \texttt{\textbackslash Laborbuchlink} in \texttt{einstellungen.tex}
+setzen.
+\end{hinweise}
+
+\subsection{Beschreibung}
+\begin{hinweise}
+Die Beschreibung gibt alle notwendigen Informationen an, die die Einlage beschreiben, also zum Beispiel das
+Datum, die Art des Laborjournals und eine kurze Inhaltsübersicht, aber keine Nacherzählung ($1/4$ Seite, max.
+$1/2$ Seite!).
+\end{hinweise}
+\begin{umfang}{Einlage 3 (Protokoll): Beschreibung}{0.25}{0.5}
+Die Einlage umfasst alle unredigierten Seiten meines elektronischen Laborjournals vom \Protokolldatum{}
+(Anhang~\ref{anh:protokoll}). Link zum Laborbucheintrag: \LaborbuchlinkAusgabe.
+
+Das Laborjournal führe ich in eLabFTW. Die Einlage ist ein einzelner Eintrag mit dem Titel
+\enquote{Laborbuch: Datenaufnahme für den Wackelstein}, geschrieben im Markdown-Editor.
+
+Der Eintrag ist als Ablauf in zehn Schritten aufgebaut, jeweils mit Frage, Fund und Entscheidung:
+Messgrößen und Anforderungen (Schritt~1), Speicherformat der CSV-Dateien und ihre Kopfzeilen (2--3), das
+Board \cite{SeeedXIAOnRF52840} und der Inertialsensor mit einer Tabelle der Werte aus dem Datenblatt
+\cite{STM2017LSM6DS3TRC} (4--5), die Recherche zu Bluetooth Low Energy mit einer Abschätzung des
+Datendurchsatzes (6), das Skelett des Board-Codes als Pseudocode (7), die Festlegungen zu Verbindung,
+Paketformat, Senden und Speichern (8), das Empfangsprogramm am Mac (9) und die Kommandozeile, mit der eine
+Messung gesteuert wird (10). Am Ende stehen die Quellen.
+\end{umfang}
+
+\subsection{Reflexion}
+\begin{hinweise}
+In der Reflexion sollen Sie sich Gedanken machen über die Wirkung dieser Einlage und der Arbeit mit ihr auf
+Ihren Lernfortschritt.
+\begin{itemize}\itemsep0pt
+\item In welchem Zusammenhang steht die Einlage mit Ihrem Schwerpunktthema und Ihrem Projektthema?
+\item Verstehen Sie noch Ihren Notizen?
+\item Was haben Sie bei der Erstellung dieser Einlage gelernt?
+\item Wie hat Ihnen die Einlage beim Verständnis Ihres Projektthemas geholfen?
+\item Wo gab es Schwierigkeiten bei der Beschäftigung mit der Einlage?
+\item Was wünschen sie sich von Ihren Notizen beim erneuten Lesen?
+\item Was hätten Sie anders gemacht, wenn Sie die Einlage nochmals erstellen müssten?
+\item Was sagen Ihre Kommilitoninnen oder Kommilitonen dazu, als Kommentar oder wenn Sie mit Ihnen über die Einlage diskutieren?
+\item Haben Sie in Ihrem Protokoll logische oder physikalische Fehler entdeckt?
+\item Gab es bei der Beschäftigung mit der Einlage eine überraschende neue Erkenntnis?
+\end{itemize}
+\textbf{Die Reflexion für eine Einlage sollte mindestens eine Seite und maximal 2 Seiten lang sein. Die
+Längenangaben sind ohne Titel, Bilder, Tabellen und Tabellen- oder Bildlegenden zu verstehen.}
+Tipp: Konkrete Stellen im Journal benennen (\enquote{Seite 2 oben fehlt die Verstärkereinstellung \dots}).
+\end{hinweise}
+\begin{umfang}{Einlage 3 (Protokoll): Reflexion}{1}{2}
+Mein Schwerpunkt ist die Simulation der Spin-Umkehr. Die Simulation ist aber nur so viel wert wie der
+Vergleich mit einer Messung, und dieser Eintrag beschreibt, wie die Messdaten dafür entstehen. In der
+Einlage zur wissenschaftlichen Arbeit über \cite{GarciaHubbard1988} hatte ich festgehalten, dass ich die
+Startwerte der Drehrate direkt aus dem Gyroskop und die Lage aus dem Beschleunigungssensor in Ruhe nehmen
+will. Genau das legt Schritt~1 fest: Gemessen werden nur Drehrate und Beschleunigung in drei Achsen. Weil ich
+die Umkehrzeit mit der Simulation vergleichen will, steht die genaue Zeit jedes Messpunkts schon bei den
+Anforderungen. In der Einlage zum Paper bin ich übrigens noch von \SI{833}{Hz} ausgegangen; Schritt~6
+begründet, warum es am Mac \SI{416}{Hz} geworden sind.
+
+\begin{comment}
+Ein gutes Protokoll enthält alles, was eine andere Person mit meinem Wissensstand braucht, um meine Arbeit
+zu wiederholen und die Ergebnisse zu bewerten \cite{Marti2026Portfolio}. Für die Datenaufnahme ist mein
+Eintrag daran gemessen weitgehend vollständig: Die Registerwerte aus dem Datenblatt stehen in einer Tabelle,
+die Umrechnung der Rohwerte und die Zeitachse als Gleichungen, das Paketformat Byte für Byte, und Schritt~10
+enthält die Befehle, mit denen man eine Messung startet. An den Kopfzeilen der CSV kann man außerdem prüfen,
+ob eine Messung gelungen ist. Den Code selbst enthält der Eintrag nicht. Wer die Messung wiederholen will,
+muss die beiden Programme anhand von Registertabelle, Paketformat und Pseudocode selbst schreiben. Das ist
+möglich, kostet aber Zeit. Beim Nachbauen
+bliebe eine fremde Person aber an mehreren Stellen hängen. Es gibt keinen Schaltplan und keine Zeichnung,
+wie das Board im Stein liegt. Dass es kopfüber eingebaut ist und welche Achse zur Spitze zeigt, steht nur in
+den Kopfzeilen der CSV und in der Anleitung zum Code, für Kipp- und Rollwinkel ist es aber entscheidend.
+Es fehlen auch die Versionen: Welche CircuitPython-Version auf dem Board läuft und welches 3D-Modell des
+Steins gedruckt wurde, steht nirgends. Und es steht kein einziges Ergebnis im Eintrag, weder eine
+Beispielausgabe noch der Anfang einer CSV-Datei. Ob die Datenaufnahme funktioniert, kann man deshalb nur
+glauben, aber nicht bewerten.
+\end{comment}
+
+Meine Notizen verstehe ich beim erneuten Lesen gut, weil fast jeder Schritt mit einer Frage beginnt und mit
+einer begründeten Entscheidung endet. Schwächer sind die Stellen, die sich auf frühere Versuche berufen: die
+20 Messpunkte pro Sekunde mit dem alten UART-Verfahren (Schritt~6), die übersteuerten $\pm$\SI{250}{\degree/s}
+(Schritt~5) und die \SI{843}{Hz} statt \SI{833}{Hz} (Schritt~8). Diese Zahlen stammen aus älteren Tests,
+aber im Eintrag steht weder ein Datum noch ein Verweis darauf. Ein Leser kann sie nicht nachprüfen, und in
+einem Jahr könnte ich es vermutlich auch nicht mehr.
+
+Beim Nachlesen sind mir zwei Ungenauigkeiten aufgefallen. In Schritt~1 steht ohne Herkunft, dass das Kippen
+mit etwa \SI{7}{Hz} die schnellste Bewegung ist. Die Zahl kommt aus dem linearen Modell meiner Test-Simulation
+(\SI{6,8}{Hz}), bei großen Ausschlägen ist die Kippfrequenz sogar kleiner. An der Wahl der Messrate ändert
+das nichts, aber ohne Quelle wirkt die Zahl geraten. Außerdem heißt es dort, alles andere lasse sich aus
+Drehrate und Beschleunigung berechnen. Für die Winkel stimmt das, für den Weg auf dem Boden nur mit einer
+Annahme: Das Programm rechnet die Position aktuell so, als rolle der Stein ohne Rutschen über seine Unterseite.
+\begin{comment}
+Gerade aus dem Paper wusste ich, dass er bei kleiner Reibung rutschen kann. Diese Annahme hätte in den
+Eintrag gehört.
+\end{comment}
+Die Abschätzungen in Schritt~5 und~6 habe ich nachgerechnet, sie stimmen: 416 Messpunkte zu
+je \SI{12}{Byte} ergeben etwa \SI{5}{kB/s}, der Zwischenspeicher ist nach \SI{0,82}{s} voll, und 14
+Messpunkte passen in die \SI{170}{Byte} eines Funkpakets.
+
+Überrascht hat mich, wie ungenau der Taktgeber des Sensors ist. In der Messreihe an diesem Tag kamen in
+allen 30 Messungen statt der eingestellten \SI{416}{Hz} etwa \SI{421,8}{Hz} heraus, also \SI{1,4}{\percent}
+mehr. Mit dem Nennwert wäre jede Umkehrzeit systematisch um diesen Anteil falsch. Bemerkt habe ich das nur,
+weil jedes Datenpaket eine Zeitmarke trägt (Schritt~8).
+
+Geholfen hat mir der Eintrag auch beim Verständnis des Projekts. Beim Festlegen der Kopfzeilen (Schritt~3) ist
+mir klar geworden, welche Größen ich für den späteren Vergleich mit der Simulation wirklich brauche: die
+tatsächliche Messrate für die Zeitachse, die Ruhephase für die Kalibrierung und die Einbaukorrektur für die
+Winkel. Fehlt eine davon, lassen sich Messung und Simulation nicht sauber übereinanderlegen.
+
+Gelernt habe ich vor allem, dass ein Laborbucheintrag mehr sein muss als eine Beschreibung des fertigen
+Codes oder eine Sammlung von Gleichungen und Tabellen. Beides würde erklären, was das Programm tut, aber nicht,
+wie ich zu den Entscheidungen gekommen bin. Deshalb habe ich den Eintrag als Ablauf meines Vorgehens
+geschrieben, jeweils mit Frage, Fund und Entscheidung. Nur so kann ein Leser beurteilen, ob eine
+Entscheidung auch für seinen Aufbau gilt.
+Schwierig war das richtige Maß: Die Registertabelle ist lang, ohne sie kann aber niemand die Einstellungen
+des Sensors nachbauen.
+
+Den Eintrag habe ich zu Hause als Markdown-Datei geschrieben, weil ich dort ohne VPN keinen Zugriff auf das
+elektronische Laborbuch hatte, und ihn danach unverändert in eLabFTW übernommen. Das hat gut funktioniert, weil eLabFTW Markdown direkt darstellen kann. Wenn ich den Eintrag noch einmal schreiben müsste, würde ich trotzdem häufiger direkt während der Arbeit mitschreiben, damit auch Zwischenstände festgehalten sind. Als Ergänzung könnte ich mir außerdem eine kleine Skizze des Einbaus mit den Achsen gut vorstellen.
+\end{umfang}
+
+%\subsection{Eigene Bewertungskriterien}
+%...

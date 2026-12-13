@@ -31,7 +31,7 @@ Compiler: pdfLaTeX (Standard), Literatur über biber (erkennt Overleaf automatis
 - `anhaenge/` – PDFs (Paper, Laborjournal-Export, Folien, Messdaten).
 - `abbildungen/` – Grafiken für `\includegraphics`.
 - `literatur.bib` – alle Quellen; `VORLAGE-...`-Einträge sind Muster (Artikel, Buch, Webseite, Datenblatt,
-  Gespräch/Peer-Feedback, fremder Vortrag, Laborjournal, **KI-Nutzung**).
+  Gespräch/Peer-Feedback, fremder Vortrag, Laborjournal).
 
 ## Hilfsmittel der Vorlage
 - `\platzhalter{...}` – roter Platzhalter; bleibt auch im Abgabemodus rot sichtbar + Warnung.

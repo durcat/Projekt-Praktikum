@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Datenaufnahme am Wackelstein: Board-Code und Messprogramm</title>
+<style>
+body { font-family: -apple-system, Helvetica, Arial, sans-serif; max-width: 60em; margin: 2em auto; line-height: 1.45; }
+table { border-collapse: collapse; margin: 0.8em 0; }
+th, td { border: 1px solid #999; padding: 0.3em 0.6em; vertical-align: top; text-align: left; }
+th { background: #eee; }
+pre { background: #f4f4f4; padding: 0.6em; overflow-x: auto; }
+code { font-family: Menlo, Consolas, monospace; font-size: 0.92em; }
+</style>
+</head>
+<body>
+<h1>Datenaufnahme am Wackelstein: Board-Code und Messprogramm</h1>
+<ul>
+<li><strong>Projekt:</strong> Dynamik keltischer Wackelsteine, Projektpraktikum WS 2026/27, Universität Ulm</li>
+<li><strong>Inhalt:</strong> Wie die Bewegung des Wackelsteins gemessen und als CSV-Datei gespeichert wird</li>
+<li><strong>Code:</strong> <code>Board/code.py</code> (auf dem Board, Version <code>wackelstein-1</code>), <code>messen.py</code> und <code>stein.py</code> (am Mac), Stand 26.11.2026</li>
+<li><strong>Ablage:</strong> Ordner <code>Seeed Studio XIAO nRF52840 Sense/new code/</code>, Code hängt an diesem Eintrag</li>
+<li><strong>Erprobt:</strong> 26.11.2026 (7 Testmessungen) und 03.12.2026 (Messreihe 1, 30 Messungen)</li>
+</ul>
+<h2>1. Ziel</h2>
+<p>Die Bewegung des Wackelsteins (Drehrate, Beschleunigung, Lage, Spin) soll zeitaufgelöst gemessen werden, ohne den Stein durch ein Kabel zu stören. Dafür sitzt ein Funk-Sensorboard im Stein. Ergebnis jeder Messung ist eine CSV-Datei, aus der später die Umkehrzeit nach Garcia &amp; Hubbard [3] bestimmt wird (<code>auswerten.py</code>, eigener Eintrag).</p>
+<h2>2. Material und Geräte</h2>
+<table>
+<thead>
+<tr>
+<th>Teil</th>
+<th>Angabe</th>
+<th>Bemerkung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sensorboard</td>
+<td>Seeed Studio XIAO nRF52840 Sense</td>
+<td>Mikrocontroller nRF52840 mit Bluetooth LE, IMU LSM6DS3TR-C auf der Platine [1, 2]</td>
+</tr>
+<tr>
+<td>Akku</td>
+<td>LiPo 3,7 V, 250 mAh (akyga AKY0106, LP502030)</td>
+<td>an BAT+ / BAT− des Boards angeschlossen (Foto <code>Sensor.jpeg</code>)</td>
+</tr>
+<tr>
+<td>Wackelstein</td>
+<td>3D-Druck (PLA), CAD <code>3D Model/wackelstein_v4.f3d</code>, Deckel <code>Deckel_v4.f3d</code></td>
+<td>Maße in Abb. 2</td>
+</tr>
+<tr>
+<td>Ballast</td>
+<td>2 Stahlstäbe, Ø 10 mm, Länge h = 20 mm</td>
+<td>stecken 10 mm tief im Stein</td>
+</tr>
+<tr>
+<td>Unterlage</td>
+<td>glatte, waagrechte Platte</td>
+<td>für Kalibrierung und Messung</td>
+</tr>
+<tr>
+<td>Rechner</td>
+<td>Mac mit Bluetooth LE</td>
+<td>unter Windows geht <code>messen.bat</code> genauso</td>
+</tr>
+<tr>
+<td>Software Board</td>
+<td>CircuitPython mit Bibliothek <code>adafruit_ble</code></td>
+<td>Version steht in <code>CIRCUITPY/boot_out.txt</code>: ________</td>
+</tr>
+<tr>
+<td>Software Mac</td>
+<td>Python ab 3.10, Pakete aus <code>requirements.txt</code></td>
+<td>numpy ≥ 1.26, scipy ≥ 1.11, pandas ≥ 2.0, matplotlib ≥ 3.8, bleak ≥ 0.22, prompt_toolkit ≥ 3.0</td>
+</tr>
+</tbody>
+</table>
+<p>Fotos der Teile: <code>Bilder für ELabbook/Bauteile.jpeg</code> (alle Bauteile) und <code>Sensor.jpeg</code> (Board mit Akku).</p>
+<h2>3. Aufbau</h2>
+<h3>3.1 Schaltung (Abb. 1, Anhang <code>Abb1_Blockschaltbild.png</code>)</h3>
+<p>Bis auf den Akku sitzt alles fertig auf der Platine. Angeschlossen wird nur der Akku an BAT+ / BAT−. Die IMU hängt über I²C (400 kHz, Adresse 0x6A) am Mikrocontroller und hat einen eigenen Versorgungspin <code>IMU_PWR</code>. Die Akkuspannung wird über einen Spannungsteiler 1 MΩ / 510 kΩ am Analogeingang gemessen [2]:</p>
+<p>$$U_\text{Akku} = \frac{N_\text{ADC}}{65535}\cdot U_\text{ref}\cdot\frac{1510}{510},\qquad U_\text{ref} \approx 3{,}3\ \mathrm{V}$$</p>
+<h3>3.2 Einbau und Koordinatensystem (Abb. 2, Anhang <code>Abb2_Stein_Achsen.png</code>)</h3>
+<ul>
+<li>Das Board liegt <strong>kopfüber</strong> (Bauteilseite nach unten) in der Tasche in der Mitte des Steins, die USB-Buchse zeigt zur −x-Spitze. Der Akku liegt in derselben Tasche, darüber der Deckel.</li>
+<li><strong>Körpersystem des Steins:</strong> Ursprung in der Mitte der flachen Oberseite, x lange Achse (+x = Spitze gegenüber der USB-Buchse), y quer, z nach oben.</li>
+<li>Wegen der Kopfüber-Lage gilt für die Achsen des Sensors: x bleibt, y und z wechseln das Vorzeichen (Matrix K in Gl. 1).</li>
+<li>Ort des IMU-Chips: angenommen in der Mitte der Tasche, (0 | 0 | −8,1) mm. Er geht nur in die Position ein (Gl. 7).</li>
+<li>Steindaten für h = 20 mm (aus dem Fusion-Modell, stehen in <code>stein.py</code>): Masse 99,3 g, Schwerpunkt z = −5,6 mm, Unterseite halbes Ellipsoid mit A = 81,25 mm, B = C = 19,5 mm. Der Trägheitstensor steht in <code>stein.py</code> (<code>FUSION_TABELLE</code>).</li>
+<li>Offener Punkt: <code>stein.py</code> nennt als Quelle <code>wackelstein_v6</code>, im Ordner <code>3D Model</code> liegt <code>wackelstein_v4.f3d</code>. Welche Version gedruckt wurde, ist noch zu prüfen.</li>
+</ul>
+<h2>4. Einrichten (einmalig)</h2>
+<ol>
+<li>Board per USB-C anstecken, es erscheint als Laufwerk <strong>CIRCUITPY</strong>. <code>Board/code.py</code> dorthin kopieren (als <code>code.py</code>). In <code>CIRCUITPY/lib</code> muss <code>adafruit_ble</code> liegen (sonst <code>circup install adafruit_ble</code>). Das Board startet neu und meldet sich per Bluetooth als <strong>Wackelstein</strong>.</li>
+<li>Am Mac <code>messen.command</code> doppelklicken. Beim ersten Start werden fehlende Pakete in die Umgebung <code>~/venvs/science</code> installiert (braucht Internet). Von Hand: <code>~/venvs/science/bin/python -m pip install -r requirements.txt</code>.</li>
+<li>Beim ersten Start fragt macOS nach Bluetooth für das Terminal: erlauben (Systemeinstellungen → Datenschutz &amp; Sicherheit → Bluetooth).</li>
+<li>Akku vor dem Messen über USB-C laden. Unter etwa 3,7 V bricht die Spannung beim Funken ein, dann kann der Datenstrom abreißen.</li>
+</ol>
+<h2>5. Durchführung einer Messung</h2>
+<ol>
+<li>Stein mit Board auf die waagrechte Unterlage legen, USB abziehen.</li>
+<li><code>messen.command</code> starten. Es muss erscheinen: <code>Verbunden mit dem Board. Akku … V (etwa … %)</code> und <code>Bereit</code>.</li>
+<li>Messung starten: <code>-k -csv NAME</code> (Kiko, Stäbe 20 mm) oder <code>-j -LÄNGE -csv NAME</code> (Janosch, z. B. <code>-j -15 -csv messung1</code>). Die Datei heißt <code>messungen/NAME_PERSON_LÄNGEmm.csv</code>. Gibt es sie schon, wird <code>_2</code>, <code>_3</code> … angehängt, es wird also nichts überschrieben.</li>
+<li>Stein nicht berühren, bis <code>Kalibriert (Gyro-Nullpunkt …, Sensor in Ruhe um … ° geneigt)</code> erscheint (nach etwa 1,3 s Ruhe).</li>
+<li>Stein andrehen und loslassen. Das Terminal zeigt alle 2 s Spin, Wackeln, Anzahl der Messwerte und verlorene Werte.</li>
+<li>Wenn der Stein ruht: <code>end</code> eingeben. Das Programm rechnet und zeigt eine Zusammenfassung (Dauer, Messrate, verloren, Spin-Bereich, Umkehr ja/nein).</li>
+<li>Sonstige Befehle: <code>abbruch</code> (Messung verwerfen), <code>akku</code>, <code>hilfe</code>, <code>exit</code>.</li>
+</ol>
+<p><strong>Nach jeder Messung prüfen und notieren:</strong> <code>verloren</code> = 0? <code>kalibrierung_ruhig</code> = ja? Gab es Warnungen mit <code>!!</code> im Terminal?</p>
+<h2>6. Funktionsweise des Codes (symbolisch)</h2>
+<pre><code>IMU (misst) → FIFO (Zwischenspeicher) → code.py (Board) → Bluetooth → messen.py (Mac) → CSV
+</code></pre>
+<h3>6.1 Board: code.py</h3>
+<p>Das Board misst, sammelt kurz und sendet. Es speichert nichts und rechnet nichts um.</p>
+<pre><code>Sensor einschalten, prüfen (WHO_AM_I), Grundeinstellungen setzen
+wiederhole:
+    warten, bis der Mac verbunden ist → Sensor an (416 Hz, ±16 g, ±2000 °/s)
+    solange verbunden:
+        START → FIFO leeren und starten, Zähler idx = 0, Einstellungen und Akku an den Mac
+        STOP  → FIFO aus, Anzahl der Messpunkte an den Mac
+        während der Messung:
+            k = ganze Messpunkte im FIFO
+            wenn ein Paket voll ist (spätestens nach 0,1 s):
+                n Messpunkte aus dem FIFO lesen
+                senden: [idx, Board-Zeit, k | gx gy gz ax ay az, …]
+                idx = idx + n
+            alle 10 s: Akkuspannung senden
+            FIFO fast voll (Funk zu langsam): FIFO neu starten, Lücke melden
+    Verbindung weg → Sensor schlafen legen
+</code></pre>
+<ul>
+<li><strong>FIFO:</strong> Der Sensor misst selbstständig im festen Takt und legt die Werte in seinen eigenen Zwischenspeicher (4 KB, bei 416 Hz etwa 0,8 s). Das Board holt sie blockweise ab, der Messtakt hängt also nicht am Programm.</li>
+<li><strong>Datenpaket</strong> (little-endian): Kopf <code>'D', n, idx, t_us, fifo</code> (12 Byte), danach n Messpunkte zu je 6 Rohwerten int16 <code>gx gy gz ax ay az</code>. <code>idx</code> ist die laufende Nummer des ersten Messpunkts, <code>t_us</code> die Board-Uhr in µs, <code>fifo</code> der Füllstand. Fehlen Nummern, sind Werte verloren. Textpakete: <code>'T', Länge, Text</code> (Start-Info, Akku, Lücken, Fehler).</li>
+<li><strong>Warum laufend senden:</strong> 416 Messpunkte/s × 12 Byte sind 5 kB/s. Dafür reichen weder der FIFO noch der Arbeitsspeicher des Boards.</li>
+</ul>
+<h3>6.2 Mac: messen.py</h3>
+<pre><code>verbinden, Befehl eingeben → START ans Board
+während der Messung: Pakete zerlegen, Rohwerte, Nummern und Zeitmarken sammeln
+                     live prüfen, ob der Stein ruhig liegt → „Kalibriert“
+bei end → STOP ans Board, dann:
+    1. Zeitachse    Board-Zeit über Messpunktnummer (Ausgleichsgerade) → echte Messrate   (Gl. 2)
+    2. Umrechnen    Rohwert × Empfindlichkeit → m/s² und rad/s                           (Gl. 1)
+    3. Kalibrieren  erste ruhige Sekunde → Gyro-Nullpunkt, Senkrechte, Einbaukorrektur    (Gl. 3, 4)
+    4. Lage         Drehrate aufintegrieren, in Ruhephasen mit der Schwerkraft korrigieren  (Gl. 5)
+    5. Größen       Kipp-, Roll-, Drehwinkel, Spin, Position                              (Gl. 6, 7)
+    6. CSV schreiben (geht etwas schief: Rohdaten als …_roh.csv sichern)
+</code></pre>
+<h2>7. Auswertegleichungen</h2>
+<p><strong>Umrechnung der Rohwerte.</strong> N sind die Rohwerte (int16), $g_n = 9{,}80665\ \mathrm{m/s^2}$. Die Empfindlichkeiten stammen aus dem Datenblatt [1].</p>
+<p>$$\vec a = 0{,}488\cdot 10^{-3}\cdot g_n\cdot K\vec N_a,\qquad \vec\omega = 70\cdot 10^{-3}\cdot\frac{\pi}{180}\cdot K\vec N_\omega,\qquad K = \mathrm{diag}(1,-1,-1) \tag{1}$$</p>
+<p>Probe: 1 g entspricht 2049 LSB, 1 rad/s entspricht 818,5 LSB.</p>
+<p><strong>Zeitachse.</strong> Jedes Paket liefert eine Zeitmarke: Messpunkt Nummer $k_j = \mathrm{idx} + \mathrm{fifo} - 1$ lag zur Board-Zeit $t_j$ im FIFO. Durch alle Zeitmarken wird eine Ausgleichsgerade gelegt (kleinste Quadrate). Die Steigung ist für alle gleich, nach einer Funklücke bekommt jedes lückenlose Stück s einen eigenen Achsenabschnitt.</p>
+<p>$$t_j = t_{0,s} + k_j\cdot\Delta t \quad\Rightarrow\quad f_\text{gem} = \frac{1}{\Delta t},\qquad t_k = k\cdot\Delta t \tag{2}$$</p>
+<p>Nötig, weil der Sensor-Takt etwa 1,4 % neben 416 Hz liegt, die Board-Uhr aber quarzgenau ist. Gibt es weniger als 20 Zeitmarken oder weniger als 1 s Daten, wird mit 416 Hz gerechnet.</p>
+<p><strong>Kalibrierung.</strong> Gesucht wird das erste 1-s-Fenster (in Schritten von 0,1 s, die ersten 0,3 s ausgenommen), in dem der Stein ruht:</p>
+<p>$$\max_i \sigma(\omega_i) \lt 0{,}015\ \mathrm{rad/s} \quad\text{und}\quad \sigma(|\vec a|) \lt 0{,}15\ \mathrm{m/s^2} \tag{3}$$</p>
+<p>Der Mittelwert des Gyroskops in diesem Fenster ist sein Nullpunkt $\vec\omega_0$ und wird von allen Werten abgezogen. Die mittlere Beschleunigung zeigt die Senkrechte $\hat g$. Damit die Senkrechte genau auf z liegt, werden alle Werte um die Achse $\hat n$ mit dem Winkel $\beta$ gedreht (Einbaukorrektur):</p>
+<p>$$\hat n = \frac{\hat g\times\hat z}{|\hat g\times\hat z|},\qquad \beta = \operatorname{atan2}\left(|\hat g\times\hat z|,\ \hat g\cdot\hat z\right) \tag{4}$$</p>
+<p><strong>Lage.</strong> Die Lage ist ein Quaternion $q_k$ (Drehung Körper → Welt). In der Ruhephase ist $q = 1$, von dort wird vorwärts und rückwärts integriert (rückwärts: $t \to -t$, $\vec\omega \to -\vec\omega$):</p>
+<p>$$\vec\Omega_k = \frac{\vec\omega_{k-1}+\vec\omega_k}{2} + c_k\cdot(\hat a_k\times\hat u_k),\qquad q_k = q_{k-1}\otimes\left(\cos\frac{\Omega_k\Delta t}{2},\ \frac{\vec\Omega_k}{\Omega_k}\sin\frac{\Omega_k\Delta t}{2}\right) \tag{5}$$</p>
+<p>Dabei ist $\hat u_k$ die Senkrechte, wie sie die bisherige Lage im Körpersystem sieht, und $\hat a_k$ die gemessene. Die Korrektur $c_k = 1\ \mathrm{s^{-1}}$ wirkt nur in Ruhephasen (Fenster 0,3 s: Drehrate höchstens 0,05 rad/s, Streuung des Beschleunigungsbetrags unter 0,08 m/s²), sonst ist $c_k = 0$. In Bewegung zählt also nur das Gyroskop, weil die Beschleunigung des Schwerpunkts die Senkrechte verfälschen würde.</p>
+<p><strong>Winkel und Spin.</strong> Mit der Drehmatrix R aus $q$ und der Welt-Senkrechten im Körpersystem $\hat u$:</p>
+<p>$$\hat u = R^\mathsf{T}\hat z,\qquad \theta_\text{kipp} = \arcsin u_x,\qquad \varphi_\text{roll} = \arcsin u_y,\qquad \psi_\text{dreh} = \operatorname{atan2}(R_{yx}, R_{xx}),\qquad n_\text{spin} = \vec\omega\cdot\hat u \tag{6}$$</p>
+<p>Der Drehwinkel wird über mehrere Umdrehungen stetig fortgesetzt und ist in der Ruhephase 0.</p>
+<p><strong>Position.</strong> Annahme Rollen ohne Gleiten: Der Stein dreht sich in jedem Moment um den Kontaktpunkt $\vec p$ mit dem Boden. Für die Ellipsoid-Unterseite und den Sensorort $\vec s$ gilt:</p>
+<p>$$\vec p = -\frac{D\hat u}{\sqrt{\hat u\cdot D\hat u}},\quad D = \mathrm{diag}(A^2,B^2,C^2),\qquad \vec v = R\left(\vec\omega\times(\vec s-\vec p)\right),\qquad \vec r(t) = \int_0^t \vec v\ \mathrm{d}t' \tag{7}$$</p>
+<p>Integriert wird mit der Trapezregel, Position 0 ist der Ort in der Ruhephase.</p>
+<h2>8. Einstellungen und woher sie kommen</h2>
+<table>
+<thead>
+<tr>
+<th>Größe</th>
+<th>Wert</th>
+<th>Herkunft</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Messrate (ODR)</td>
+<td>416 Hz, Bitmuster <code>0110</code></td>
+<td>Wert gewählt (Kippschwingung etwa 7 Hz, Funk schafft es), Bitmuster aus Datenblatt [1]</td>
+</tr>
+<tr>
+<td>Messbereich Beschleunigung</td>
+<td>±16 g, Bitmuster <code>01</code></td>
+<td>gewählt, Bitmuster [1]</td>
+</tr>
+<tr>
+<td>Messbereich Drehrate</td>
+<td>±2000 °/s, Bitmuster <code>11</code></td>
+<td>gewählt, Bitmuster [1]</td>
+</tr>
+<tr>
+<td>Empfindlichkeit</td>
+<td>0,488 mg/LSB und 70 m°/s pro LSB</td>
+<td>Datenblatt [1]</td>
+</tr>
+<tr>
+<td>I²C</td>
+<td>400 kHz, Adresse 0x6A, Kennung WHO_AM_I (0x0F) = 0x6A</td>
+<td>Datenblatt [1]</td>
+</tr>
+<tr>
+<td>CTRL3_C</td>
+<td>Reset, BDU (nie halb alte, halb neue Werte), Adresse zählt beim Lesen weiter</td>
+<td>Datenblatt [1]</td>
+</tr>
+<tr>
+<td>FIFO</td>
+<td>4 KB, Modus „hält an, wenn voll“, Füllstand aus FIFO_STATUS1–4, Reihenfolge erst Gyroskop, dann Beschleunigung</td>
+<td>Datenblatt [1], Abschnitt 5.5</td>
+</tr>
+<tr>
+<td>Neustart des FIFO</td>
+<td>ab 1800 Werten (etwa 0,72 s) oder 0,25 s ohne Daten</td>
+<td>gewählt</td>
+</tr>
+<tr>
+<td>Paketgröße</td>
+<td>so viele Messpunkte, wie in ein Bluetooth-Paket passen (beim Mac meist 182 Byte, also 14), spätestens alle 0,1 s</td>
+<td>gewählt</td>
+</tr>
+<tr>
+<td>Bluetooth-Verbindungsintervall</td>
+<td>15 ms beim Messen, 100 ms in Pausen</td>
+<td>gewählt (Durchsatz bzw. Strom sparen)</td>
+</tr>
+<tr>
+<td>Strom-Pin <code>IMU_PWR</code>, Spannungsteiler, <code>READ_BATT_ENABLE</code> = LOW</td>
+<td>1 MΩ / 510 kΩ</td>
+<td>Seeed-Wiki [2]</td>
+</tr>
+<tr>
+<td>Ruhegrenzen Kalibrierung</td>
+<td>0,015 rad/s und 0,15 m/s²</td>
+<td>aus alten Messungen (Ruhestreuung etwa 0,003 rad/s und 0,03 m/s²)</td>
+</tr>
+<tr>
+<td>Ruhegrenzen Lagekorrektur</td>
+<td>0,05 rad/s und 0,08 m/s², Fenster 0,3 s</td>
+<td>gewählt (<code>stein.py</code>)</td>
+</tr>
+<tr>
+<td>Normfallbeschleunigung</td>
+<td>9,80665 m/s²</td>
+<td>Bezug der Einheit g im Datenblatt [1]</td>
+</tr>
+</tbody>
+</table>
+<h2>9. Aufbau der CSV-Datei</h2>
+<p>Die CSV enthält alles ab START, also auch die Ruhephase am Anfang. Oben stehen Kopfzeilen mit <code>#</code>, Beispiel aus Messreihe 1:</p>
+<pre><code># name,messreihe1_messung01
+# person,kiko
+# eisenstab_mm,20
+# datum,2026-12-03 12:23:51
+# board,wackelstein-1
+# rate_nominal_hz,416
+# rate_gemessen_hz,421.7677
+# bereich_g,16
+# bereich_dps,2000
+# messwerte,10537
+# verloren,0
+# kalibrierung_von_s,5.349
+# kalibrierung_bis_s,6.335
+# kalibrierung_ruhig,ja
+# gyro_offset_rad_s,0.01744,0.04192,-0.01180
+# einbau_korrektur_grad,7.23
+# akku_v,4.061
+# modell,Fusion-Tabelle
+</code></pre>
+<p>Darunter eine Zeile pro Messpunkt (Achsen im Körpersystem des Steins):</p>
+<table>
+<thead>
+<tr>
+<th>Spalte</th>
+<th>Bedeutung</th>
+<th>Einheit</th>
+<th>Gl.</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>t_s</code></td>
+<td>Zeit ab Start</td>
+<td>s</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>ax_m_s2</code>, <code>ay_m_s2</code>, <code>az_m_s2</code></td>
+<td>Beschleunigung (mit Schwerkraft)</td>
+<td>m/s²</td>
+<td>1, 4</td>
+</tr>
+<tr>
+<td><code>wx_rad_s</code>, <code>wy_rad_s</code>, <code>wz_rad_s</code></td>
+<td>Drehrate, Nullpunkt abgezogen</td>
+<td>rad/s</td>
+<td>1, 3, 4</td>
+</tr>
+<tr>
+<td><code>kipp_grad</code></td>
+<td>Kippen von Spitze zu Spitze</td>
+<td>°</td>
+<td>6</td>
+</tr>
+<tr>
+<td><code>roll_grad</code></td>
+<td>Rollen von Seite zu Seite</td>
+<td>°</td>
+<td>6</td>
+</tr>
+<tr>
+<td><code>dreh_grad</code></td>
+<td>Richtung der langen Achse von oben, fortlaufend</td>
+<td>°</td>
+<td>6</td>
+</tr>
+<tr>
+<td><code>spin_rad_s</code></td>
+<td>Drehrate um die Senkrechte</td>
+<td>rad/s</td>
+<td>6</td>
+</tr>
+<tr>
+<td><code>x_mm</code>, <code>y_mm</code></td>
+<td>Position des Sensors auf dem Boden</td>
+<td>mm</td>
+<td>7</td>
+</tr>
+</tbody>
+</table>
+<h2>10. Ergebnisse der Erprobung</h2>
+<table>
+<thead>
+<tr>
+<th>Tag</th>
+<th>Messungen</th>
+<th>Dauer je Messung</th>
+<th>gemessene Rate</th>
+<th>verloren</th>
+<th>Akku</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>26.11.2026</td>
+<td>7 Testmessungen (kiko)</td>
+<td>2 bis 34 s</td>
+<td>421,68 bis 421,76 Hz</td>
+<td>einmal 309 Werte (<code>testmessung4</code>)</td>
+<td>3,55 bis 3,75 V</td>
+</tr>
+<tr>
+<td>03.12.2026</td>
+<td>30 Messungen, Messreihe 1 (kiko)</td>
+<td>14 bis 27 s, Mittel 18 s</td>
+<td>421,78 Hz, Streuung 0,007 Hz</td>
+<td>einmal 316 Werte (<code>messung23</code>), sonst 0</td>
+<td>4,05 bis 4,06 V</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Die echte Messrate liegt reproduzierbar 1,4 % über dem Nennwert 416 Hz. Ohne Gl. 2 wären alle Zeiten um 1,4 % zu lang.</li>
+<li>Der Gyro-Nullpunkt ist über die Messreihe stabil, etwa (0,017 | 0,042 | −0,012) rad/s.</li>
+<li>Die Einbaukorrektur liegt am 03.12. bei 7,2° bis 7,6°: Das Board sitzt etwa 7° schräg in der Tasche, oder die Unterlage war geneigt (nicht geprüft).</li>
+<li>Am 03.12. war die Kalibrierung in allen 30 Messungen ruhig.</li>
+<li>Datenverlust gab es an beiden Tagen nur einmal, jeweils etwa 0,75 s. Die Zeitachse bleibt dabei richtig, in <code>t_s</code> ist die Lücke sichtbar.</li>
+</ul>
+<h2>11. Grenzen und Fehlerquellen</h2>
+<ul>
+<li>In Bewegung kommt die Lage nur aus dem Gyroskop. Ein Rest-Nullpunktfehler wächst daher linear mit der Zeit im Winkel. Korrigiert wird nur in Ruhephasen.</li>
+<li>Die Position stimmt nur bei Rollen ohne Gleiten. Rutscht der Stein oder wird er angefasst, sind <code>x_mm</code> und <code>y_mm</code> falsch.</li>
+<li>Der Sensorort ist angenommen (Mitte der Tasche). Er geht nur in die Position ein.</li>
+<li>Die Einbaukorrektur setzt eine waagrechte Unterlage voraus. Die Neigung der Unterlage wurde nicht gemessen.</li>
+<li>Auflösung: 70 m°/s entsprechen 0,0012 rad/s, 0,488 mg entsprechen 0,0048 m/s².</li>
+</ul>
+<h2>12. Literatur und Quellen</h2>
+<ol>
+<li>STMicroelectronics: <em>LSM6DS3TR-C, iNEMO inertial module: always-on 3D accelerometer and 3D gyroscope.</em> Datenblatt DocID030071 Rev. 3, 2017. https://www.st.com/resource/en/datasheet/lsm6ds3tr-c.pdf (abgerufen am 03.12.2026). Lokal: <code>Code-Erklaerung/Datenblatt_LSM6DS3TR-C.pdf</code>.</li>
+<li>Seeed Studio: <em>Getting Started with Seeed Studio XIAO nRF52840 Series.</em> https://wiki.seeedstudio.com/XIAO_BLE/ (abgerufen am 09.12.2026).</li>
+<li>A. Garcia, M. Hubbard: <em>Spin reversal of the rattleback: theory and experiment.</em> Proc. R. Soc. Lond. A <strong>418</strong>, 165–197 (1988). doi:10.1098/rspa.1988.0078</li>
+<li>Software: CircuitPython mit <code>adafruit_ble</code> (Board), <code>bleak</code> (Bluetooth am Mac), numpy, scipy, pandas (Rechnung).</li>
+</ol>
+<p>Ausführliche Erklärung des Codes Zeile für Zeile: <code>Code-Erklaerung/01_board_code.pdf</code> und <code>02_messen.pdf</code>.</p>
+<h2>13. Anhänge an diesem Eintrag</h2>
+<ul>
+<li><code>Abb1_Blockschaltbild.png</code>, <code>Abb2_Stein_Achsen.png</code></li>
+<li><code>Bauteile.jpeg</code>, <code>Sensor.jpeg</code></li>
+<li><code>Board/code.py</code>, <code>messen.py</code>, <code>stein.py</code>, <code>requirements.txt</code></li>
+<li>Beispieldatei <code>messreihe1_messung01_kiko_20mm.csv</code></li>
+<li>Datenblatt <code>Datenblatt_LSM6DS3TR-C.pdf</code></li>
+</ul>
+</body>
+</html>

@@ -1,0 +1,9 @@
+\contentsline {chapter}{\numberline {1}Hauptteil}{4}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Einlage: Alle Originalseiten ihres Protokolls eines Praktikumstages.}{4}{section.1.1}%
+\contentsline {subsection}{\numberline {1.1.1}Beschreibung}{4}{subsection.1.1.1}%
+\contentsline {subsection}{\numberline {1.1.2}Reflexion}{4}{subsection.1.1.2}%
+\contentsline {chapter}{\nonumberline Referenzen und Literaturverzeichnis}{6}{chapter*.2}%
+\def \@chapapp {\appendixname }
+\contentsline {chapter}{Anh\"{a}nge}{7}{chapter*.3}%
+\contentsline {chapter}{\numberline {A}Laborjournal vom 03.\,12.\,2026{} (Einlage 3)}{8}{appendix.A}%
+\providecommand \tocbasic@end@toc@file {}\tocbasic@end@toc@file 

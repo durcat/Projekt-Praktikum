@@ -1,0 +1,13 @@
+%%  ANHANG zu Einlage 3: ALLE unredigierten Originalseiten des Laborjournals dieses Tages
+%%  Den eLabFTW-Eintrag als PDF exportieren und als anhaenge/laborjournal.pdf ablegen.
+%%  Liegt die Datei dort, wird sie automatisch eingebunden. Sonst erscheint ein kurzer Hinweis
+%%  (laut Aufgabenstellung dürfen die eLab-PDFs auch als eigene Dateien abgegeben werden).
+
+\IfFileExists{anhaenge/laborjournal.pdf}{%
+  \anhangpdf{Laborjournal vom \Protokolldatum{} (Einlage 3)}{anh:protokoll}{anhaenge/laborjournal.pdf}%
+}{%
+  \chapter{Laborjournal vom \Protokolldatum{} (Einlage 3)}\label{anh:protokoll}
+  Die Originalseiten des Eintrags \enquote{Laborbuch: Datenaufnahme für den Wackelstein} liegen im
+  elektronischen Laborbuch eLabFTW (Link: \LaborbuchlinkAusgabe) und werden als eigene PDF-Datei
+  zusammen mit dieser Abgabe hochgeladen.
+}

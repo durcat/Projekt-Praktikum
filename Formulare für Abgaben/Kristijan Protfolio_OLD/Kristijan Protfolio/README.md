@@ -28,7 +28,7 @@ Jeder Text wird **einmal** geschrieben und landet automatisch in der Zwischenabg
   und mit Janosch abgleichen (Janosch darf nicht dasselbe Paper nehmen; Alternative `GarciaHubbard1988`).
 - Antworten des Motivationsformulars (Abgabe vom 21.10.2026) – liegen nicht im Projektordner.
 - Alle Fließtexte (Beschreibungen, Diskussionen, Reflexionen) selbst formulieren: Die roten Platzhalter
-  enthalten nur Stichpunkte. KI-formulierte Texte müssten laut Zitierregeln gekennzeichnet und zitiert werden.
+  enthalten nur Stichpunkte.
 - Laborbuch-Link, Protokolldatum, Messdaten, Folien, fremder Vortrag (später im Semester).
 
 ## Overleaf einrichten
@@ -57,7 +57,7 @@ Compiler: pdfLaTeX (Standard), Literatur über biber (erkennt Overleaf automatis
 - `anhaenge/` – PDFs (Paper, Laborjournal-Export, Folien, Messdaten).
 - `abbildungen/` – Grafiken für `\includegraphics`.
 - `literatur.bib` – alle Quellen; `VORLAGE-...`-Einträge sind Muster (Artikel, Buch, Webseite, Datenblatt,
-  Gespräch/Peer-Feedback, fremder Vortrag, Laborjournal, **KI-Nutzung**).
+  Gespräch/Peer-Feedback, fremder Vortrag, Laborjournal).
 
 ## Hilfsmittel der Vorlage
 - `\platzhalter{...}` – roter Platzhalter; bleibt auch im Abgabemodus rot sichtbar + Warnung.
